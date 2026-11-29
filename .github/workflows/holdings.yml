@@ -79,6 +79,12 @@ jobs:
       - name: Build analytics
         run: node scripts/build-analytics.mjs
 
+      # The tests read the committed holdings, and both data jobs run them as a
+      # gate. Holdings that fail them must stop here: committed, they would fail
+      # that gate on every later run and stall prices too (2026-10, 2026-11).
+      - name: Verify the new holdings before committing them
+        run: npm test
+
       - uses: ./.github/actions/commit-data
         with:
           message: update fund holdings
