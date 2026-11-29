@@ -416,7 +416,9 @@ test('the committed holdings match the tickers the exchange actually lists', asy
     // plausible on screen, and only a wrong price gave them away.
     for (const holding of fund.holdings) {
       if (!quoteFor(holding, quotes)) continue;
-      if (!/^H[İI]SSE/.test(String(holding.group ?? '').toUpperCase())
+      // ETFs are filed both as a subgroup ("Borsa Y.Fonu Türk") and as a group
+      // ("BORSA YATIRIM FONU /"); both are quoted like shares.
+      if (!/^H[İI]SSE|^BORSA/.test(String(holding.group ?? '').toUpperCase())
         && !/^H[İI]SSE|^BORSA/.test(String(holding.subgroup ?? '').toUpperCase())) {
         mispriced.push(`${fund.code}: ${holding.code} under ${holding.group}`);
       }
