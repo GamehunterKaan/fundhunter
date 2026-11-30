@@ -1,18 +1,18 @@
 {
-  "lastUpdated": "2026-11-30T04:25:01.419Z",
-  "latestDate": "2026-11-27",
+  "lastUpdated": "2026-11-30T16:03:11.062Z",
+  "latestDate": "2026-11-30",
   "lastWideRead": "2026-11-29T12:29:26.909Z",
-  "rangeStart": "2025-11-27",
+  "rangeStart": "2025-11-30",
   "months": 12,
   "source": "https://www.tefas.gov.tr",
   "counts": {
-    "funds": 2020,
+    "funds": 2021,
     "priced": 2019,
-    "lagging": 1,
-    "implausible": 4,
-    "carried": 523,
+    "lagging": 2,
+    "implausible": 3,
+    "carried": 525,
     "byKind": {
-      "YAT": 1984,
+      "YAT": 1985,
       "BYF": 36
     }
   },
@@ -1268,11 +1268,11 @@
         0.174
       ],
       [
-        "ISBTR",
+        "ISCTR",
         0.0959
       ],
       [
-        "ISCTR",
+        "ISBTR",
         0.0959
       ],
       [
@@ -1564,11 +1564,11 @@
         0.1058
       ],
       [
-        "EKGYO",
+        "DMLKT",
         0.0774
       ],
       [
-        "DMLKT",
+        "EKGYO",
         0.0774
       ],
       [
@@ -3852,152 +3852,151 @@
     "sectors": [
       {
         "id": "semis",
-        "move": 4,
+        "move": 3.83,
         "of": 4
       },
       {
         "id": "chemicals",
-        "move": 2.81,
+        "move": 0.63,
         "of": 12
       },
       {
-        "id": "construction",
-        "move": -0.18,
-        "of": 35
-      },
-      {
         "id": "defence",
-        "move": -0.69,
+        "move": 0.24,
         "of": 5
       },
       {
-        "id": "autos",
-        "move": -1.45,
-        "of": 14
-      },
-      {
-        "id": "textile",
-        "move": -1.52,
-        "of": 33
-      },
-      {
-        "id": "metals",
-        "move": -1.65,
-        "of": 37
-      },
-      {
-        "id": "tourism",
-        "move": -1.69,
-        "of": 28
+        "id": "construction",
+        "move": 0.11,
+        "of": 35
       },
       {
         "id": "energy",
-        "move": -2.12,
+        "move": -0.4,
         "of": 44
       },
       {
+        "id": "metals",
+        "move": -0.66,
+        "of": 37
+      },
+      {
+        "id": "autos",
+        "move": -1.14,
+        "of": 14
+      },
+      {
+        "id": "tourism",
+        "move": -1.47,
+        "of": 28
+      },
+      {
+        "id": "retail",
+        "move": -2.71,
+        "of": 27
+      },
+      {
         "id": "industrial",
-        "move": -2.34,
+        "move": -2.85,
         "of": 105
       },
       {
-        "id": "health",
-        "move": -2.89,
-        "of": 16
+        "id": "telecom",
+        "move": -2.98,
+        "of": 9
+      },
+      {
+        "id": "textile",
+        "move": -3.42,
+        "of": 33
+      },
+      {
+        "id": "food",
+        "move": -3.77,
+        "of": 67
       },
       {
         "id": "transport",
-        "move": -3.11,
+        "move": -4.05,
         "of": 13
       },
       {
         "id": "realEstate",
-        "move": -3.25,
+        "move": -4.82,
         "of": 63
       },
       {
-        "id": "retail",
-        "move": -3.39,
-        "of": 27
-      },
-      {
-        "id": "telecom",
-        "move": -3.61,
-        "of": 9
-      },
-      {
-        "id": "food",
-        "move": -3.66,
-        "of": 67
-      },
-      {
-        "id": "tech",
-        "move": -5.47,
-        "of": 28
-      },
-      {
         "id": "banks",
-        "move": -6.02,
+        "move": -5.43,
         "of": 12
       },
       {
+        "id": "tech",
+        "move": -5.99,
+        "of": 28
+      },
+      {
         "id": "finance",
-        "move": -6.38,
+        "move": -6.17,
         "of": 60
+      },
+      {
+        "id": "health",
+        "move": -8.16,
+        "of": 16
       }
     ],
     "shares": [
       {
-        "c": "NETGL",
-        "n": "Net Global Endustriyel Yatirimlar A.S.",
-        "move": 25.3,
-        "th": "industrial"
-      },
-      {
         "c": "EFOR",
         "n": "Efor Yatirim Sanayi Ticaret A.S.",
-        "move": 20.4,
+        "move": 19.7,
         "th": "food"
-      },
-      {
-        "c": "CWENE",
-        "n": "CW ENERJI MUHENDISLIK TICARET VE SANAYI A.S.",
-        "move": 13.7,
-        "th": "semis"
       },
       {
         "c": "BAHKM",
         "n": "Bahadir Kimya Sanayi Ve Ticaret Anonim Sirketi",
-        "move": 12.9,
-        "th": "industrial",
-        "spec": 1
-      },
-      {
-        "c": "PENTA",
-        "n": "Penta Teknoloji Urunleri Dagitim Ticaret AS",
-        "move": 11.9,
+        "move": 18.5,
         "th": "industrial"
       },
       {
-        "c": "KATMR",
-        "n": "Katmerciler Arac Ustu Ekipman Sanayi ve Ticaret A.S.",
-        "move": 11.8,
-        "th": "defence"
+        "c": "CWENE",
+        "n": "CW ENERJI MUHENDISLIK TICARET VE SANAYI A.S.",
+        "move": 13.4,
+        "th": "semis"
       },
       {
-        "c": "GEREL",
-        "n": "Gersan Elektrik Ticaret ve Sanayi A.S.",
-        "move": 10.1,
+        "c": "SANFM",
+        "n": "SANIFOAM ENDUSTRI VE TUKETIM URUNLERI SANAYI TICARET A.S.",
+        "move": 12.4,
         "th": "industrial"
       },
       {
-        "c": "BALSU",
-        "n": "Balsu Gida Sanayi ve Ticaret Anonim Sirketi",
-        "move": 9.9,
+        "c": "HUNER",
+        "n": "Hun Yenilenebilir Enerji Uretim AS",
+        "move": 11,
+        "th": "energy"
+      },
+      {
+        "c": "EPLAS",
+        "n": "Egeplast Ege Plastik Ticaret ve Sanayi A.S.",
+        "move": 11,
+        "th": "industrial"
+      },
+      {
+        "c": "GZNMI",
+        "n": "Gezinomi Seyahat Turizm Ticaret A.S.",
+        "move": 10.6,
+        "th": "tourism"
+      },
+      {
+        "c": "OTTO",
+        "n": "OTTO HOLDING A.S",
+        "move": 10.5,
         "th": "food"
       }
     ],
-    "floor": 23302766,
+    "floor": 22669588,
     "of": 310
   },
   "peerGroups": [
@@ -4044,55 +4043,55 @@
   ],
   "peerStats": {
     "equity": {
-      "count": 593,
-      "medianY1": 6.8241,
-      "medianVol": 23.81
+      "count": 600,
+      "medianY1": 8.921299999999999,
+      "medianVol": 23.9
     },
     "metals": {
       "count": 55,
-      "medianY1": 1.67815,
-      "medianVol": 24.759999999999998
+      "medianY1": 3.33,
+      "medianVol": 24.81
     },
     "foreign": {
       "count": 37,
-      "medianY1": 15.6938,
-      "medianVol": 18.54
+      "medianY1": 17.8349,
+      "medianVol": 19.36
     },
     "bonds": {
-      "count": 533,
-      "medianY1": 21.88125,
+      "count": 537,
+      "medianY1": 22.004550000000002,
       "medianVol": 3.06
     },
     "cash": {
-      "count": 329,
-      "medianY1": 28.7446,
-      "medianVol": 2.23
+      "count": 330,
+      "medianY1": 28.3249,
+      "medianVol": 2.3
     },
     "fundOfFunds": {
-      "count": 143,
-      "medianY1": 22.4241,
-      "medianVol": 9.94
+      "count": 140,
+      "medianY1": 22.945,
+      "medianVol": 9.825
     },
     "balanced": {
-      "count": 132,
-      "medianY1": 18.4266,
-      "medianVol": 15.35
+      "count": 129,
+      "medianY1": 22.432299999999998,
+      "medianVol": 15.14
     },
     "conservative": {
-      "count": 198,
-      "medianY1": 35.777100000000004,
-      "medianVol": 2.9699999999999998
+      "count": 193,
+      "medianY1": 35.3935,
+      "medianVol": 3.14
     }
   },
-  "cashReturn": 43.77,
+  "cashReturn": 43.46,
   "cashReturns": {
-    "m1": 2.4,
-    "m3": 7.89,
-    "m6": 19.45,
-    "ytd": 38.78,
-    "y1": 43.77,
-    "y3": 254.17,
-    "y5": 446.56
+    "m1": 2.43,
+    "m3": 7.78,
+    "m6": 18.94,
+    "ytd": 39.07,
+    "y1": 43.46,
+    "y3": 253.71,
+    "y5": 447.61
   },
   "cashBasis": {
     "m1": {
@@ -4129,5 +4128,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-11-30T04:25:16.674Z"
+  "analyticsBuiltAt": "2026-11-30T16:04:16.557Z"
 }
