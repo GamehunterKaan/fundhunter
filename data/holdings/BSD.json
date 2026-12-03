@@ -2,30 +2,17 @@
  "code": "BSD",
  "kapCode": null,
  "name": "BSD BV PORTFÖY SERBEST (DÖVİZ) FON",
- "period": "Ekim-2026",
- "prevPeriod": "2026-09",
- "publishedAt": "04.11.2026 18:00:37",
- "disclosure": 1692528,
+ "period": "Kasım-2026",
+ "prevPeriod": "2026-10",
+ "publishedAt": "02.12.2026 17:52:26",
+ "disclosure": 1705573,
  "form": "A",
- "portfolioValue": 68646438.25,
- "netAssetValue": 107162911.78,
+ "portfolioValue": 67342945.8,
+ "netAssetValue": 82506968.14,
  "warnings": [
-  "Portfolio weights sum to 96.06%, not 100%"
+  "Portfolio weights sum to 98.16%, not 100%"
  ],
  "holdings": [
-  {
-   "code": "AKCNS",
-   "isin": "TRAAKCNS91F3",
-   "ref": null,
-   "name": "AKÇANSA ÇIMENTO SANAYI VETICARET A.Ş.",
-   "currency": "TL",
-   "group": "HİSSE SENETLERİ",
-   "subgroup": "Hisse Türk",
-   "nominal": 6000,
-   "value": 1056600,
-   "weight": 1.54,
-   "prevWeight": 1.5
-  },
   {
    "code": "XS3443169886",
    "isin": "XS3443169886",
@@ -35,22 +22,35 @@
    "group": "BORÇLANMA SENETLERİ",
    "subgroup": "Eurobond Türk",
    "nominal": 1000000,
-   "value": 51077801.65,
-   "weight": 74.4,
-   "prevWeight": 56.77
+   "value": 51983780.81,
+   "weight": 77.19,
+   "prevWeight": 76.67
+  },
+  {
+   "code": "TRFGKYHA2614",
+   "isin": "TRFGKYHA2614",
+   "ref": null,
+   "name": "INVEO YATIRIMHOLDINGA.Ş.",
+   "currency": "TL",
+   "group": "T.REPO",
+   "subgroup": null,
+   "nominal": 9800000,
+   "value": 9833830.14,
+   "weight": 14.6,
+   "prevWeight": 8.67
   },
   {
    "code": "TRDGLVKA2613",
    "isin": "TRDGLVKA2613",
    "ref": null,
-   "name": "GOLDEN GLOBAL VARLIK KİRALAMKURUM A.Ş.",
+   "name": "GOLDEN GLOBAL VARLIK KURUM KİRALAMA.Ş.",
    "currency": "TL",
-   "group": "BORÇLANMA SENETLERİ",
+   "group": "KİRA SERTİFİKALARI",
    "subgroup": "Özel Sektör Kira Sertifikaları",
    "nominal": 5000,
-   "value": 5456.32,
+   "value": 5639.65,
    "weight": 0.01,
-   "prevWeight": 8.82
+   "prevWeight": 0.01
   },
   {
    "code": "FW EUR/USD BSD",
@@ -60,23 +60,10 @@
    "currency": "USD",
    "group": "TÜREV",
    "subgroup": "Forward",
-   "nominal": -690903.63,
+   "nominal": -268499.04,
    "value": 0,
    "weight": 0,
    "prevWeight": 0
-  },
-  {
-   "code": "F_USDTRY1226",
-   "isin": null,
-   "ref": null,
-   "name": null,
-   "currency": "TL",
-   "group": "Uzun",
-   "subgroup": null,
-   "nominal": 300,
-   "value": 15733500,
-   "weight": 0,
-   "prevWeight": null
   },
   {
    "code": "VIOP Nakit Teminatı",
@@ -86,23 +73,10 @@
    "currency": null,
    "group": "VIOP Nakit Teminatı",
    "subgroup": null,
-   "nominal": 2352283.79,
-   "value": 2352283.79,
-   "weight": 3.43,
-   "prevWeight": 3.21
-  },
-  {
-   "code": "Yurtdışı Futures USD",
-   "isin": null,
-   "ref": null,
-   "name": null,
-   "currency": null,
-   "group": "Yurtdışı Futures USD Nakit Teminatı",
-   "subgroup": null,
-   "nominal": 30479.71,
-   "value": 1517118.42,
-   "weight": 0.04,
-   "prevWeight": 0.03
+   "nominal": 2479208.12,
+   "value": 2479208.12,
+   "weight": 3.68,
+   "prevWeight": 3.61
   },
   {
    "code": "VIOP USD Nakit",
@@ -113,22 +87,9 @@
    "group": "VIOP USD Nakit Teminatı",
    "subgroup": null,
    "nominal": 25000,
-   "value": 1244367.5,
+   "value": 1265110,
    "weight": 0.04,
-   "prevWeight": null
-  },
-  {
-   "code": "ZGOLD - ZİRAAT",
-   "isin": "TRYZIPO00162",
-   "ref": null,
-   "name": "ZİRAAT PORTFÖY YÖNETİMİA.Ş.",
-   "currency": "TL",
-   "group": "DİĞER",
-   "subgroup": "Borsa Y.Fonu Türk",
-   "nominal": 6,
-   "value": 3816,
-   "weight": 0.01,
-   "prevWeight": 9.11
+   "prevWeight": 0.04
   },
   {
    "code": "BVF - BV PORTFÖY",
@@ -138,10 +99,10 @@
    "currency": "TL",
    "group": "DİĞER",
    "subgroup": "Y.Fonu Türk",
-   "nominal": 7912975,
-   "value": 11388994.57,
-   "weight": 16.59,
-   "prevWeight": 12.08
+   "nominal": 1538555,
+   "value": 1775377.08,
+   "weight": 2.64,
+   "prevWeight": 6.28
   },
   {
    "code": "EUR",
@@ -151,8 +112,8 @@
    "currency": "EUR",
    "group": "DİĞER",
    "subgroup": "Döviz",
-   "nominal": 690903.63,
-   "value": 38493626.66,
+   "nominal": 268499.04,
+   "value": 14903254.01,
    "weight": 0,
    "prevWeight": 0
   },
@@ -164,8 +125,8 @@
    "currency": "USD",
    "group": "DİĞER",
    "subgroup": "Döviz",
-   "nominal": 57890.18,
-   "value": 2881466.34,
+   "nominal": 31817.59,
+   "value": 1610110.05,
    "weight": 0,
    "prevWeight": 0
   }
