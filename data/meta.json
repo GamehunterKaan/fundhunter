@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-04T13:54:37.239Z",
+  "lastUpdated": "2026-12-04T15:13:29.929Z",
   "latestDate": "2026-12-04",
   "lastWideRead": "2026-11-29T12:29:26.909Z",
   "rangeStart": "2025-12-04",
@@ -3852,97 +3852,97 @@
     "sectors": [
       {
         "id": "defence",
-        "move": 5.51,
+        "move": 5.41,
         "of": 5
       },
       {
+        "id": "finance",
+        "move": 3.81,
+        "of": 60
+      },
+      {
         "id": "energy",
-        "move": 3.56,
+        "move": 3.58,
         "of": 44
       },
       {
         "id": "industrial",
-        "move": 2.99,
+        "move": 2.64,
         "of": 105
       },
       {
-        "id": "finance",
-        "move": 2.74,
-        "of": 60
-      },
-      {
         "id": "construction",
-        "move": 2.69,
+        "move": 2.47,
         "of": 35
       },
       {
-        "id": "transport",
-        "move": 2.24,
-        "of": 13
-      },
-      {
-        "id": "food",
-        "move": 2.23,
-        "of": 67
-      },
-      {
         "id": "autos",
-        "move": 2.1,
+        "move": 2.01,
         "of": 14
       },
       {
         "id": "metals",
-        "move": 2.07,
+        "move": 1.97,
         "of": 37
       },
       {
+        "id": "transport",
+        "move": 1.71,
+        "of": 13
+      },
+      {
+        "id": "food",
+        "move": 1.64,
+        "of": 67
+      },
+      {
         "id": "retail",
-        "move": 1.66,
+        "move": 1.06,
         "of": 27
       },
       {
+        "id": "tourism",
+        "move": -0.17,
+        "of": 28
+      },
+      {
         "id": "banks",
-        "move": 0.25,
+        "move": -0.48,
+        "of": 12
+      },
+      {
+        "id": "chemicals",
+        "move": -0.73,
         "of": 12
       },
       {
         "id": "telecom",
-        "move": -0.18,
+        "move": -1.37,
         "of": 9
       },
       {
-        "id": "tourism",
-        "move": -0.2,
-        "of": 28
-      },
-      {
-        "id": "chemicals",
-        "move": -0.97,
-        "of": 12
-      },
-      {
         "id": "realEstate",
-        "move": -1.61,
+        "move": -1.42,
         "of": 63
       },
       {
         "id": "semis",
-        "move": -1.86,
+        "move": -2.35,
         "of": 4
       },
       {
         "id": "health",
-        "move": -3.08,
+        "move": -2.97,
         "of": 16
       },
       {
         "id": "tech",
-        "move": -3.52,
+        "move": -3.54,
         "of": 28
       },
       {
         "id": "textile",
-        "move": -3.89,
+        "move": -4.54,
         "of": 33
       }
     ],
@@ -3950,33 +3950,27 @@
       {
         "c": "BIGEN",
         "n": "Birlesim Grup Enerji Yatirimlari AS",
-        "move": 67.4,
+        "move": 68.1,
         "th": "energy",
         "spec": 1
       },
       {
         "c": "POLHO",
         "n": "Polisan Holding AS",
-        "move": 28.9,
+        "move": 26.9,
         "th": "industrial"
       },
       {
         "c": "KTLEV",
         "n": "KATILIMEVIM TASARRUF FINANSMAN A.S.",
-        "move": 24.5,
+        "move": 25.6,
         "th": "finance"
       },
       {
-        "c": "DSTKF",
-        "n": "Destek Finans Faktoring A.S.",
-        "move": 19.1,
-        "th": "finance"
-      },
-      {
-        "c": "DUNYH",
-        "n": "Dunya Holding Anonim Sirketi",
-        "move": 18.9,
-        "th": "food"
+        "c": "ANELE",
+        "n": "Anel Elektrik Proje Taahhut ve Ticaret A.S.",
+        "move": 17.3,
+        "th": "construction"
       },
       {
         "c": "ESCAR",
@@ -3986,19 +3980,25 @@
         "spec": 1
       },
       {
-        "c": "QUAGR",
-        "n": "Qua Granite Hayal Yapi ve Urunleri Sanayi Ticaret AS",
-        "move": 17,
-        "th": "construction"
+        "c": "RUZYE",
+        "n": "Ruzy Madencilik Ve Enerji Yatirimlari Sanayi Ve Ticaret A.S.",
+        "move": 16.8,
+        "th": "food"
       },
       {
-        "c": "ANELE",
-        "n": "Anel Elektrik Proje Taahhut ve Ticaret A.S.",
-        "move": 16.8,
-        "th": "construction"
+        "c": "DUNYH",
+        "n": "Dunya Holding Anonim Sirketi",
+        "move": 16.5,
+        "th": "food"
+      },
+      {
+        "c": "ASUZU",
+        "n": "Anadolu Isuzu Otomotiv Sanayi ve Ticaret A.S. Class C",
+        "move": 16,
+        "th": "autos"
       }
     ],
-    "floor": 21150449,
+    "floor": 21384803,
     "of": 310
   },
   "peerGroups": [
@@ -4130,5 +4130,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-04T13:55:43.465Z"
+  "analyticsBuiltAt": "2026-12-04T15:14:36.222Z"
 }
