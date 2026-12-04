@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-04T15:13:29.929Z",
+  "lastUpdated": "2026-12-04T19:41:45.644Z",
   "latestDate": "2026-12-04",
   "lastWideRead": "2026-11-29T12:29:26.909Z",
   "rangeStart": "2025-12-04",
@@ -3852,67 +3852,67 @@
     "sectors": [
       {
         "id": "defence",
-        "move": 5.41,
+        "move": 5.52,
         "of": 5
       },
       {
         "id": "finance",
-        "move": 3.81,
+        "move": 3.76,
         "of": 60
       },
       {
         "id": "energy",
-        "move": 3.58,
+        "move": 3.51,
         "of": 44
       },
       {
         "id": "industrial",
-        "move": 2.64,
+        "move": 2.84,
         "of": 105
       },
       {
         "id": "construction",
-        "move": 2.47,
+        "move": 2.65,
         "of": 35
       },
       {
         "id": "autos",
-        "move": 2.01,
+        "move": 2.03,
         "of": 14
       },
       {
         "id": "metals",
-        "move": 1.97,
+        "move": 1.92,
         "of": 37
       },
       {
-        "id": "transport",
-        "move": 1.71,
-        "of": 13
-      },
-      {
         "id": "food",
-        "move": 1.64,
+        "move": 1.67,
         "of": 67
       },
       {
+        "id": "transport",
+        "move": 1.56,
+        "of": 13
+      },
+      {
         "id": "retail",
-        "move": 1.06,
+        "move": 1.23,
         "of": 27
       },
       {
         "id": "tourism",
-        "move": -0.17,
+        "move": -0.23,
         "of": 28
       },
       {
         "id": "banks",
-        "move": -0.48,
+        "move": -0.47,
         "of": 12
       },
       {
         "id": "chemicals",
-        "move": -0.73,
+        "move": -0.53,
         "of": 12
       },
       {
@@ -3922,7 +3922,7 @@
       },
       {
         "id": "realEstate",
-        "move": -1.42,
+        "move": -1.59,
         "of": 63
       },
       {
@@ -3932,17 +3932,17 @@
       },
       {
         "id": "health",
-        "move": -2.97,
+        "move": -3.09,
         "of": 16
       },
       {
         "id": "tech",
-        "move": -3.54,
+        "move": -3.59,
         "of": 28
       },
       {
         "id": "textile",
-        "move": -4.54,
+        "move": -4.55,
         "of": 33
       }
     ],
@@ -3955,16 +3955,23 @@
         "spec": 1
       },
       {
-        "c": "POLHO",
-        "n": "Polisan Holding AS",
-        "move": 26.9,
-        "th": "industrial"
-      },
-      {
         "c": "KTLEV",
         "n": "KATILIMEVIM TASARRUF FINANSMAN A.S.",
         "move": 25.6,
         "th": "finance"
+      },
+      {
+        "c": "POLHO",
+        "n": "Polisan Holding AS",
+        "move": 24.6,
+        "th": "industrial"
+      },
+      {
+        "c": "ESCAR",
+        "n": "Escar Filo Kiralama Hizmetleri Anonim Sirketi",
+        "move": 19.8,
+        "th": "finance",
+        "spec": 1
       },
       {
         "c": "ANELE",
@@ -3973,32 +3980,25 @@
         "th": "construction"
       },
       {
-        "c": "ESCAR",
-        "n": "Escar Filo Kiralama Hizmetleri Anonim Sirketi",
-        "move": 17.1,
-        "th": "finance",
-        "spec": 1
-      },
-      {
-        "c": "RUZYE",
-        "n": "Ruzy Madencilik Ve Enerji Yatirimlari Sanayi Ve Ticaret A.S.",
-        "move": 16.8,
-        "th": "food"
-      },
-      {
         "c": "DUNYH",
         "n": "Dunya Holding Anonim Sirketi",
         "move": 16.5,
         "th": "food"
       },
       {
+        "c": "QUAGR",
+        "n": "Qua Granite Hayal Yapi ve Urunleri Sanayi Ticaret AS",
+        "move": 16.3,
+        "th": "construction"
+      },
+      {
         "c": "ASUZU",
         "n": "Anadolu Isuzu Otomotiv Sanayi ve Ticaret A.S. Class C",
-        "move": 16,
+        "move": 15.9,
         "th": "autos"
       }
     ],
-    "floor": 21384803,
+    "floor": 21419961,
     "of": 310
   },
   "peerGroups": [
@@ -4130,5 +4130,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-04T19:04:21.544Z"
+  "analyticsBuiltAt": "2026-12-04T19:41:54.770Z"
 }
