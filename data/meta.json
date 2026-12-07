@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-07T09:36:16.204Z",
+  "lastUpdated": "2026-12-07T20:03:23.341Z",
   "latestDate": "2026-12-07",
   "lastWideRead": "2026-12-07T09:36:16.204Z",
   "rangeStart": "2025-12-07",
@@ -10,7 +10,7 @@
     "priced": 2019,
     "lagging": 2,
     "implausible": 9,
-    "carried": 526,
+    "carried": 527,
     "byKind": {
       "YAT": 1985,
       "BYF": 36
@@ -2191,15 +2191,15 @@
         0.0449
       ],
       [
+        "KRDMA",
+        0.0403
+      ],
+      [
         "KRDMB",
         0.0403
       ],
       [
         "KRDMD",
-        0.0403
-      ],
-      [
-        "KRDMA",
         0.0403
       ],
       [
@@ -3843,98 +3843,98 @@
     "sectors": [
       {
         "id": "finance",
-        "move": 3.43,
+        "move": 2.19,
         "of": 60
       },
       {
-        "id": "energy",
-        "move": 0.39,
-        "of": 44
-      },
-      {
         "id": "defence",
-        "move": -0.19,
+        "move": -0.23,
         "of": 5
       },
       {
-        "id": "banks",
-        "move": -0.97,
-        "of": 12
-      },
-      {
-        "id": "industrial",
-        "move": -0.98,
-        "of": 105
-      },
-      {
-        "id": "metals",
-        "move": -1.08,
-        "of": 37
-      },
-      {
-        "id": "construction",
-        "move": -1.11,
-        "of": 35
-      },
-      {
-        "id": "food",
-        "move": -1.78,
-        "of": 67
+        "id": "energy",
+        "move": -1.07,
+        "of": 44
       },
       {
         "id": "tourism",
-        "move": -1.88,
+        "move": -2.4,
         "of": 28
       },
       {
         "id": "transport",
-        "move": -2.4,
+        "move": -2.48,
         "of": 13
       },
       {
-        "id": "realEstate",
-        "move": -2.63,
-        "of": 63
+        "id": "food",
+        "move": -2.56,
+        "of": 67
       },
       {
-        "id": "autos",
+        "id": "banks",
         "move": -2.77,
-        "of": 14
-      },
-      {
-        "id": "retail",
-        "move": -2.88,
-        "of": 27
-      },
-      {
-        "id": "chemicals",
-        "move": -3.69,
         "of": 12
       },
       {
+        "id": "metals",
+        "move": -3.22,
+        "of": 37
+      },
+      {
+        "id": "industrial",
+        "move": -3.28,
+        "of": 105
+      },
+      {
+        "id": "realEstate",
+        "move": -3.37,
+        "of": 63
+      },
+      {
+        "id": "construction",
+        "move": -3.47,
+        "of": 35
+      },
+      {
+        "id": "retail",
+        "move": -3.92,
+        "of": 27
+      },
+      {
+        "id": "autos",
+        "move": -4.7,
+        "of": 14
+      },
+      {
         "id": "health",
-        "move": -4.17,
+        "move": -5.89,
         "of": 16
       },
       {
+        "id": "chemicals",
+        "move": -6.17,
+        "of": 12
+      },
+      {
         "id": "tech",
-        "move": -5.47,
+        "move": -7.96,
         "of": 28
       },
       {
-        "id": "semis",
-        "move": -6.97,
-        "of": 4
+        "id": "textile",
+        "move": -8.85,
+        "of": 33
       },
       {
         "id": "telecom",
-        "move": -7.3,
+        "move": -9.47,
         "of": 9
       },
       {
-        "id": "textile",
-        "move": -7.33,
-        "of": 33
+        "id": "semis",
+        "move": -11.18,
+        "of": 4
       }
     ],
     "shares": [
@@ -3943,6 +3943,12 @@
         "n": "Birlesim Grup Enerji Yatirimlari AS",
         "move": 72.1,
         "th": "energy"
+      },
+      {
+        "c": "POLHO",
+        "n": "Polisan Holding AS",
+        "move": 33.6,
+        "th": "industrial"
       },
       {
         "c": "ANELE",
@@ -3957,21 +3963,15 @@
         "th": "finance"
       },
       {
-        "c": "POLHO",
-        "n": "Polisan Holding AS",
-        "move": 27.7,
-        "th": "industrial"
-      },
-      {
         "c": "KNFRT",
         "n": "Konfrut Tarim A.S.",
-        "move": 24.9,
+        "move": 26,
         "th": "food"
       },
       {
         "c": "DSTKF",
         "n": "Destek Finans Faktoring A.S.",
-        "move": 23.9,
+        "move": 23.6,
         "th": "finance"
       },
       {
@@ -3981,13 +3981,13 @@
         "th": "energy"
       },
       {
-        "c": "QUAGR",
-        "n": "Qua Granite Hayal Yapi ve Urunleri Sanayi Ticaret AS",
-        "move": 14.3,
-        "th": "construction"
+        "c": "SARAE",
+        "n": "SA-RA Enerji Insaat Ticaret ve Sanayi A.S.",
+        "move": 14.4,
+        "th": "industrial"
       }
     ],
-    "floor": 19364268,
+    "floor": 20394009,
     "of": 310
   },
   "peerGroups": [
@@ -4119,5 +4119,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-07T09:37:22.850Z"
+  "analyticsBuiltAt": "2026-12-07T20:04:29.635Z"
 }
