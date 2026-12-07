@@ -1,18 +1,18 @@
 {
-  "lastUpdated": "2026-12-05T19:13:56.015Z",
-  "latestDate": "2026-12-04",
-  "lastWideRead": "2026-11-29T12:29:26.909Z",
-  "rangeStart": "2025-12-04",
+  "lastUpdated": "2026-12-07T09:36:16.204Z",
+  "latestDate": "2026-12-07",
+  "lastWideRead": "2026-12-07T09:36:16.204Z",
+  "rangeStart": "2025-12-07",
   "months": 12,
   "source": "https://www.tefas.gov.tr",
   "counts": {
-    "funds": 2022,
-    "priced": 2018,
-    "lagging": 4,
-    "implausible": 1,
-    "carried": 524,
+    "funds": 2021,
+    "priced": 2019,
+    "lagging": 2,
+    "implausible": 9,
+    "carried": 526,
     "byKind": {
-      "YAT": 1986,
+      "YAT": 1985,
       "BYF": 36
     }
   },
@@ -1555,11 +1555,11 @@
         0.1065
       ],
       [
-        "EKGYO",
+        "DMLKT",
         0.0738
       ],
       [
-        "DMLKT",
+        "EKGYO",
         0.0738
       ],
       [
@@ -2191,7 +2191,7 @@
         0.0449
       ],
       [
-        "KRDMA",
+        "KRDMB",
         0.0403
       ],
       [
@@ -2199,7 +2199,7 @@
         0.0403
       ],
       [
-        "KRDMB",
+        "KRDMA",
         0.0403
       ],
       [
@@ -3490,19 +3490,19 @@
     "tourism": [
       [
         "DOCO",
-        0.4516
+        0.4523
       ],
       [
         "TABGD",
-        0.1424
+        0.1422
       ],
       [
         "GRSEL",
-        0.0701
+        0.07
       ],
       [
         "NTHOL",
-        0.0464
+        0.0463
       ],
       [
         "SSAAT",
@@ -3510,7 +3510,7 @@
       ],
       [
         "FENER",
-        0.0351
+        0.035
       ],
       [
         "GSRAY",
@@ -3538,7 +3538,7 @@
       ],
       [
         "BJKAS",
-        0.014
+        0.0139
       ],
       [
         "ATATR",
@@ -3558,7 +3558,7 @@
       ],
       [
         "KUVVA",
-        0.0048
+        0.0047
       ],
       [
         "MARTI",
@@ -3842,98 +3842,98 @@
     "over": "w1",
     "sectors": [
       {
-        "id": "defence",
-        "move": 5.53,
-        "of": 5
-      },
-      {
         "id": "finance",
-        "move": 4.11,
+        "move": 3.43,
         "of": 60
       },
       {
         "id": "energy",
-        "move": 3.58,
+        "move": 0.39,
         "of": 44
       },
       {
-        "id": "industrial",
-        "move": 2.96,
-        "of": 105
-      },
-      {
-        "id": "construction",
-        "move": 2.69,
-        "of": 35
-      },
-      {
-        "id": "autos",
-        "move": 2.05,
-        "of": 14
-      },
-      {
-        "id": "metals",
-        "move": 1.97,
-        "of": 37
-      },
-      {
-        "id": "food",
-        "move": 1.64,
-        "of": 67
-      },
-      {
-        "id": "transport",
-        "move": 1.56,
-        "of": 13
-      },
-      {
-        "id": "retail",
-        "move": 1.26,
-        "of": 27
-      },
-      {
-        "id": "tourism",
-        "move": -0.2,
-        "of": 28
+        "id": "defence",
+        "move": -0.19,
+        "of": 5
       },
       {
         "id": "banks",
-        "move": -0.42,
+        "move": -0.97,
         "of": 12
       },
       {
-        "id": "chemicals",
-        "move": -0.52,
-        "of": 12
+        "id": "industrial",
+        "move": -0.98,
+        "of": 105
       },
       {
-        "id": "telecom",
-        "move": -1.37,
-        "of": 9
+        "id": "metals",
+        "move": -1.08,
+        "of": 37
+      },
+      {
+        "id": "construction",
+        "move": -1.11,
+        "of": 35
+      },
+      {
+        "id": "food",
+        "move": -1.78,
+        "of": 67
+      },
+      {
+        "id": "tourism",
+        "move": -1.88,
+        "of": 28
+      },
+      {
+        "id": "transport",
+        "move": -2.4,
+        "of": 13
       },
       {
         "id": "realEstate",
-        "move": -1.49,
+        "move": -2.63,
         "of": 63
       },
       {
-        "id": "semis",
-        "move": -2.34,
-        "of": 4
+        "id": "autos",
+        "move": -2.77,
+        "of": 14
+      },
+      {
+        "id": "retail",
+        "move": -2.88,
+        "of": 27
+      },
+      {
+        "id": "chemicals",
+        "move": -3.69,
+        "of": 12
       },
       {
         "id": "health",
-        "move": -3.05,
+        "move": -4.17,
         "of": 16
       },
       {
         "id": "tech",
-        "move": -3.5,
+        "move": -5.47,
         "of": 28
       },
       {
+        "id": "semis",
+        "move": -6.97,
+        "of": 4
+      },
+      {
+        "id": "telecom",
+        "move": -7.3,
+        "of": 9
+      },
+      {
         "id": "textile",
-        "move": -4.54,
+        "move": -7.33,
         "of": 33
       }
     ],
@@ -3941,55 +3941,53 @@
       {
         "c": "BIGEN",
         "n": "Birlesim Grup Enerji Yatirimlari AS",
-        "move": 68.1,
-        "th": "energy",
-        "spec": 1
+        "move": 72.1,
+        "th": "energy"
+      },
+      {
+        "c": "ANELE",
+        "n": "Anel Elektrik Proje Taahhut ve Ticaret A.S.",
+        "move": 33.2,
+        "th": "construction"
       },
       {
         "c": "KTLEV",
         "n": "KATILIMEVIM TASARRUF FINANSMAN A.S.",
-        "move": 25.6,
+        "move": 32.6,
         "th": "finance"
       },
       {
         "c": "POLHO",
         "n": "Polisan Holding AS",
-        "move": 24.6,
+        "move": 27.7,
         "th": "industrial"
       },
       {
-        "c": "ESCAR",
-        "n": "Escar Filo Kiralama Hizmetleri Anonim Sirketi",
-        "move": 19.8,
-        "th": "finance",
-        "spec": 1
-      },
-      {
-        "c": "ANELE",
-        "n": "Anel Elektrik Proje Taahhut ve Ticaret A.S.",
-        "move": 17.3,
-        "th": "construction"
-      },
-      {
-        "c": "DUNYH",
-        "n": "Dunya Holding Anonim Sirketi",
-        "move": 16.5,
+        "c": "KNFRT",
+        "n": "Konfrut Tarim A.S.",
+        "move": 24.9,
         "th": "food"
+      },
+      {
+        "c": "DSTKF",
+        "n": "Destek Finans Faktoring A.S.",
+        "move": 23.9,
+        "th": "finance"
+      },
+      {
+        "c": "AKENR",
+        "n": "Akenerji Elektrik Uretim A.S.",
+        "move": 20.3,
+        "th": "energy"
       },
       {
         "c": "QUAGR",
         "n": "Qua Granite Hayal Yapi ve Urunleri Sanayi Ticaret AS",
-        "move": 16.3,
+        "move": 14.3,
         "th": "construction"
-      },
-      {
-        "c": "ASUZU",
-        "n": "Anadolu Isuzu Otomotiv Sanayi ve Ticaret A.S. Class C",
-        "move": 15.9,
-        "th": "autos"
       }
     ],
-    "floor": 21419961,
+    "floor": 19364268,
     "of": 310
   },
   "peerGroups": [
@@ -4036,55 +4034,55 @@
   ],
   "peerStats": {
     "equity": {
-      "count": 601,
-      "medianY1": 2.4371,
-      "medianVol": 23.825
+      "count": 603,
+      "medianY1": 7.073650000000001,
+      "medianVol": 23.79
     },
     "metals": {
-      "count": 55,
-      "medianY1": 1.91975,
-      "medianVol": 24.75
+      "count": 54,
+      "medianY1": 2.0631,
+      "medianVol": 24.744999999999997
     },
     "foreign": {
-      "count": 37,
-      "medianY1": 11.6342,
-      "medianVol": 19.45
+      "count": 38,
+      "medianY1": 18.06955,
+      "medianVol": 19.225
     },
     "bonds": {
-      "count": 534,
-      "medianY1": 19.8142,
-      "medianVol": 3.08
+      "count": 532,
+      "medianY1": 21.0969,
+      "medianVol": 3.09
     },
     "cash": {
-      "count": 337,
-      "medianY1": 15.55775,
-      "medianVol": 2.44
+      "count": 340,
+      "medianY1": 27.94,
+      "medianVol": 2.4400000000000004
     },
     "fundOfFunds": {
-      "count": 137,
-      "medianY1": 10.713000000000001,
-      "medianVol": 9.94
+      "count": 133,
+      "medianY1": 21.8785,
+      "medianVol": 9.72
     },
     "balanced": {
-      "count": 126,
-      "medianY1": 16.65565,
-      "medianVol": 15.105
+      "count": 123,
+      "medianY1": 21.0604,
+      "medianVol": 14.93
     },
     "conservative": {
-      "count": 195,
-      "medianY1": 30.7887,
-      "medianVol": 3.48
+      "count": 198,
+      "medianY1": 33.8587,
+      "medianVol": 3.455
     }
   },
-  "cashReturn": 43.57,
+  "cashReturn": 43.37,
   "cashReturns": {
-    "m1": 2.45,
+    "m1": 2.53,
     "m3": 7.76,
-    "m6": 18.87,
-    "ytd": 39.62,
-    "y1": 43.57,
-    "y3": 253.39,
-    "y5": 447.18
+    "m6": 18.81,
+    "ytd": 40,
+    "y1": 43.37,
+    "y3": 253.49,
+    "y5": 449.99
   },
   "cashBasis": {
     "m1": {
@@ -4121,5 +4119,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-06T19:44:18.807Z"
+  "analyticsBuiltAt": "2026-12-07T09:37:22.850Z"
 }
