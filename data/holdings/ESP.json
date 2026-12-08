@@ -2,15 +2,15 @@
  "code": "ESP",
  "kapCode": null,
  "name": "ESP-AURA PORTFÖY EMTİA SERBEST FON",
- "period": "Eylül-2026",
- "prevPeriod": "2026-08",
- "publishedAt": "05.10.2026 15:12:22",
- "disclosure": 1672114,
+ "period": "Kasım-2026",
+ "prevPeriod": null,
+ "publishedAt": "08.12.2026 11:18:16",
+ "disclosure": 1708289,
  "form": "A",
- "portfolioValue": 17168392.67,
- "netAssetValue": 16941853.88,
+ "portfolioValue": 9768062.24,
+ "netAssetValue": 9687883.85,
  "warnings": [
-  "Portfolio weights sum to 36.54%, not 100%"
+  "Portfolio weights sum to 41.54%, not 100%"
  ],
  "holdings": [
   {
@@ -21,10 +21,23 @@
    "currency": "TL",
    "group": "MEVDUAT",
    "subgroup": null,
-   "nominal": 4342619.58,
-   "value": 4354041.26,
-   "weight": 25.36,
-   "prevWeight": 2.88
+   "nominal": 2829415.69,
+   "value": 2836857.44,
+   "weight": 29.04,
+   "prevWeight": null
+  },
+  {
+   "code": "SİLVER - DEC 2026",
+   "isin": null,
+   "ref": null,
+   "name": null,
+   "currency": "USD",
+   "group": "Uzun",
+   "subgroup": null,
+   "nominal": 1,
+   "value": 50.81,
+   "weight": 0,
+   "prevWeight": null
   },
   {
    "code": "OTC USD Nakit",
@@ -34,9 +47,9 @@
    "currency": null,
    "group": "OTC USD Nakit Teminatı",
    "subgroup": null,
-   "nominal": 227121.15,
-   "value": 11122100,
-   "weight": 1.32,
+   "nominal": 114643.04,
+   "value": 5824829.43,
+   "weight": 1.17,
    "prevWeight": null
   },
   {
@@ -48,48 +61,35 @@
    "group": "DİĞER",
    "subgroup": "Y.Fonu Türk",
    "nominal": 146413,
-   "value": 847282.37,
-   "weight": 4.94,
-   "prevWeight": 23.14
+   "value": 762725.79,
+   "weight": 7.81,
+   "prevWeight": null
   },
   {
    "code": "JUP-AURA PORTFÖY",
    "isin": "TRYTALP00135",
    "ref": null,
-   "name": "AURA PORTFÖY YÖNETİMİA.Ş.",
+   "name": "AURA PORTFÖY YÖNETİMİKURUM A.Ş.",
    "currency": "TL",
    "group": "DİĞER",
    "subgroup": "Y.Fonu Türk",
    "nominal": 619711,
-   "value": 335065.34,
-   "weight": 1.95,
-   "prevWeight": 1.98
-  },
-  {
-   "code": "PRH-AURA",
-   "isin": null,
-   "ref": "PRH",
-   "name": "AURA PORTFÖY YÖNETİMİA.Ş.",
-   "currency": "TL",
-   "group": "DİĞER",
-   "subgroup": "Y.Fonu Türk",
-   "nominal": 223585,
-   "value": 509903.7,
-   "weight": 2.97,
-   "prevWeight": 2.94
+   "value": 343649.58,
+   "weight": 3.52,
+   "prevWeight": null
   },
   {
    "code": "USD",
    "isin": null,
    "ref": null,
-   "name": "FED KURUM",
+   "name": "FED",
    "currency": "USD",
    "group": "DİĞER",
    "subgroup": "Döviz",
-   "nominal": 227122.55,
-   "value": 11122168.56,
+   "nominal": 114644.44,
+   "value": 5824900.57,
    "weight": 0,
-   "prevWeight": 0
+   "prevWeight": null
   }
  ]
 }
