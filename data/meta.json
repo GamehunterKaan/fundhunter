@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-08T05:54:58.943Z",
+  "lastUpdated": "2026-12-08T06:25:56.376Z",
   "latestDate": "2026-12-08",
   "lastWideRead": "2026-12-07T09:36:16.204Z",
   "rangeStart": "2025-12-08",
@@ -7,8 +7,8 @@
   "source": "https://www.tefas.gov.tr",
   "counts": {
     "funds": 2020,
-    "priced": 1697,
-    "lagging": 323,
+    "priced": 1855,
+    "lagging": 165,
     "implausible": 0,
     "carried": 526,
     "byKind": {
@@ -1259,11 +1259,11 @@
         0.1758
       ],
       [
-        "ISBTR",
+        "ISCTR",
         0.0931
       ],
       [
-        "ISCTR",
+        "ISBTR",
         0.0931
       ],
       [
@@ -2191,15 +2191,15 @@
         0.0451
       ],
       [
+        "KRDMD",
+        0.0405
+      ],
+      [
         "KRDMA",
         0.0405
       ],
       [
         "KRDMB",
-        0.0405
-      ],
-      [
-        "KRDMD",
         0.0405
       ],
       [
@@ -4034,9 +4034,9 @@
   ],
   "peerStats": {
     "equity": {
-      "count": 601,
-      "medianY1": 1.7105,
-      "medianVol": 23.88
+      "count": 600,
+      "medianY1": 1.73665,
+      "medianVol": 23.869999999999997
     },
     "metals": {
       "count": 54,
@@ -4049,38 +4049,38 @@
       "medianVol": 19.22
     },
     "bonds": {
-      "count": 533,
-      "medianY1": 20.085,
+      "count": 534,
+      "medianY1": 20.0523,
       "medianVol": 3.1
     },
     "cash": {
-      "count": 342,
-      "medianY1": 20.608,
-      "medianVol": 2.2649999999999997
+      "count": 341,
+      "medianY1": 20.3671,
+      "medianVol": 2.3
     },
     "fundOfFunds": {
-      "count": 133,
-      "medianY1": 9.063749999999999,
-      "medianVol": 9.35
+      "count": 134,
+      "medianY1": 8.6999,
+      "medianVol": 9.535
     },
     "balanced": {
-      "count": 120,
-      "medianY1": 13.5061,
+      "count": 122,
+      "medianY1": 12.784099999999999,
       "medianVol": 15.04
     },
     "conservative": {
-      "count": 199,
-      "medianY1": 29.5576,
-      "medianVol": 3.73
+      "count": 197,
+      "medianY1": 30.4752,
+      "medianVol": 3.53
     }
   },
-  "cashReturn": 43.51,
+  "cashReturn": 43.5,
   "cashReturns": {
     "m1": 2.35,
-    "m3": 7.74,
+    "m3": 7.73,
     "m6": 18.8,
     "ytd": 40.14,
-    "y1": 43.51,
+    "y1": 43.5,
     "y3": 253.25,
     "y5": 448.86
   },
@@ -4119,5 +4119,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-08T05:55:08.474Z"
+  "analyticsBuiltAt": "2026-12-08T06:26:05.790Z"
 }
