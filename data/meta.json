@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-08T06:56:48.867Z",
+  "lastUpdated": "2026-12-08T08:11:52.990Z",
   "latestDate": "2026-12-08",
   "lastWideRead": "2026-12-07T09:36:16.204Z",
   "rangeStart": "2025-12-08",
@@ -7,8 +7,8 @@
   "source": "https://www.tefas.gov.tr",
   "counts": {
     "funds": 2020,
-    "priced": 1977,
-    "lagging": 43,
+    "priced": 2017,
+    "lagging": 3,
     "implausible": 0,
     "carried": 526,
     "byKind": {
@@ -1259,11 +1259,11 @@
         0.1758
       ],
       [
-        "ISBTR",
+        "ISCTR",
         0.0931
       ],
       [
-        "ISCTR",
+        "ISBTR",
         0.0931
       ],
       [
@@ -1555,11 +1555,11 @@
         0.1066
       ],
       [
-        "DMLKT",
+        "EKGYO",
         0.074
       ],
       [
-        "EKGYO",
+        "DMLKT",
         0.074
       ],
       [
@@ -2191,15 +2191,15 @@
         0.0451
       ],
       [
+        "KRDMA",
+        0.0405
+      ],
+      [
         "KRDMB",
         0.0405
       ],
       [
         "KRDMD",
-        0.0405
-      ],
-      [
-        "KRDMA",
         0.0405
       ],
       [
@@ -3843,52 +3843,62 @@
     "sectors": [
       {
         "id": "finance",
-        "move": 2.22,
+        "move": 4.56,
         "of": 60
       },
       {
+        "id": "health",
+        "move": 1.14,
+        "of": 16
+      },
+      {
         "id": "defence",
-        "move": -0.23,
+        "move": -0.52,
         "of": 5
       },
       {
-        "id": "energy",
-        "move": -1.07,
-        "of": 44
-      },
-      {
-        "id": "tourism",
-        "move": -2.39,
-        "of": 28
+        "id": "industrial",
+        "move": -0.73,
+        "of": 105
       },
       {
         "id": "transport",
-        "move": -2.48,
+        "move": -1.19,
         "of": 13
       },
       {
+        "id": "tourism",
+        "move": -1.72,
+        "of": 28
+      },
+      {
+        "id": "energy",
+        "move": -1.75,
+        "of": 44
+      },
+      {
         "id": "food",
-        "move": -2.55,
+        "move": -1.82,
         "of": 67
       },
       {
+        "id": "retail",
+        "move": -2.68,
+        "of": 27
+      },
+      {
         "id": "banks",
-        "move": -2.76,
+        "move": -2.81,
         "of": 12
       },
       {
         "id": "metals",
-        "move": -3.22,
+        "move": -2.81,
         "of": 37
       },
       {
-        "id": "industrial",
-        "move": -3.27,
-        "of": 105
-      },
-      {
         "id": "realEstate",
-        "move": -3.36,
+        "move": -2.84,
         "of": 63
       },
       {
@@ -3897,43 +3907,33 @@
         "of": 35
       },
       {
-        "id": "retail",
-        "move": -3.91,
-        "of": 27
-      },
-      {
         "id": "autos",
-        "move": -4.7,
+        "move": -3.88,
         "of": 14
       },
       {
-        "id": "health",
-        "move": -5.89,
-        "of": 16
-      },
-      {
         "id": "chemicals",
-        "move": -6.18,
+        "move": -4.2,
         "of": 12
       },
       {
         "id": "tech",
-        "move": -7.91,
+        "move": -5.51,
         "of": 28
       },
       {
         "id": "textile",
-        "move": -8.84,
+        "move": -8.02,
         "of": 33
       },
       {
         "id": "telecom",
-        "move": -9.45,
+        "move": -8.99,
         "of": 9
       },
       {
         "id": "semis",
-        "move": -11.18,
+        "move": -9.62,
         "of": 4
       }
     ],
@@ -3941,53 +3941,54 @@
       {
         "c": "BIGEN",
         "n": "Birlesim Grup Enerji Yatirimlari AS",
-        "move": 72.1,
-        "th": "energy"
-      },
-      {
-        "c": "POLHO",
-        "n": "Polisan Holding AS",
-        "move": 33.6,
-        "th": "industrial"
-      },
-      {
-        "c": "ANELE",
-        "n": "Anel Elektrik Proje Taahhut ve Ticaret A.S.",
-        "move": 33.2,
-        "th": "construction"
+        "move": 65.3,
+        "th": "energy",
+        "spec": 1
       },
       {
         "c": "KTLEV",
         "n": "KATILIMEVIM TASARRUF FINANSMAN A.S.",
-        "move": 32.6,
+        "move": 59.7,
+        "th": "finance"
+      },
+      {
+        "c": "ANELE",
+        "n": "Anel Elektrik Proje Taahhut ve Ticaret A.S.",
+        "move": 54.5,
+        "th": "construction"
+      },
+      {
+        "c": "POLHO",
+        "n": "Polisan Holding AS",
+        "move": 37.1,
+        "th": "industrial"
+      },
+      {
+        "c": "SARAE",
+        "n": "SA-RA Enerji Insaat Ticaret ve Sanayi A.S.",
+        "move": 31.8,
+        "th": "industrial"
+      },
+      {
+        "c": "DSTKF",
+        "n": "Destek Finans Faktoring A.S.",
+        "move": 27.1,
         "th": "finance"
       },
       {
         "c": "KNFRT",
         "n": "Konfrut Tarim A.S.",
-        "move": 26,
+        "move": 26.7,
         "th": "food"
       },
       {
-        "c": "DSTKF",
-        "n": "Destek Finans Faktoring A.S.",
-        "move": 23.6,
-        "th": "finance"
-      },
-      {
-        "c": "AKENR",
-        "n": "Akenerji Elektrik Uretim A.S.",
-        "move": 20.3,
-        "th": "energy"
-      },
-      {
-        "c": "SARAE",
-        "n": "SA-RA Enerji Insaat Ticaret ve Sanayi A.S.",
-        "move": 14.4,
-        "th": "industrial"
+        "c": "KRONT",
+        "n": "Kron Teknoloji AS",
+        "move": 20.6,
+        "th": "telecom"
       }
     ],
-    "floor": 20394009,
+    "floor": 18426430,
     "of": 310
   },
   "peerGroups": [
@@ -4034,9 +4035,9 @@
   ],
   "peerStats": {
     "equity": {
-      "count": 599,
-      "medianY1": 1.7628,
-      "medianVol": 23.86
+      "count": 596,
+      "medianY1": 1.7105,
+      "medianVol": 23.88
     },
     "metals": {
       "count": 55,
@@ -4046,12 +4047,12 @@
     "foreign": {
       "count": 38,
       "medianY1": 7.4063,
-      "medianVol": 19.22
+      "medianVol": 19.23
     },
     "bonds": {
-      "count": 533,
-      "medianY1": 20.0523,
-      "medianVol": 3.105
+      "count": 534,
+      "medianY1": 20.05145,
+      "medianVol": 3.11
     },
     "cash": {
       "count": 341,
@@ -4061,17 +4062,17 @@
     "fundOfFunds": {
       "count": 134,
       "medianY1": 8.6999,
-      "medianVol": 9.535
+      "medianVol": 9.545
     },
     "balanced": {
       "count": 122,
-      "medianY1": 12.784099999999999,
-      "medianVol": 15.07
+      "medianY1": 12.509,
+      "medianVol": 15.215
     },
     "conservative": {
-      "count": 198,
-      "medianY1": 30.4752,
-      "medianVol": 3.51
+      "count": 200,
+      "medianY1": 30.67155,
+      "medianVol": 3.465
     }
   },
   "cashReturn": 43.5,
@@ -4119,5 +4120,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-08T06:56:57.591Z"
+  "analyticsBuiltAt": "2026-12-08T08:12:59.847Z"
 }
