@@ -437,6 +437,11 @@ export function allocationTurnover(allocSnapshots) {
 
 // ---------------------------------------------------------------- factor model
 
+// About three months of trading days. Below this the intercept is mostly noise,
+// and annualising it (^252) turned a young fund's few lucky weeks into
+// four-digit "alpha" that the r² gate did nothing to stop.
+const MIN_FIT_OBSERVATIONS = 60;
+
 /**
  * Ridge-regularised least squares with an intercept.
  *
@@ -457,7 +462,8 @@ export function ridgeFit(y, X, lambda = 1e-3) {
   const n = y.length;
   if (!n || !X.length || X.length !== n) return null;
   const k = X[0].length + 1;
-  if (n < k + 10) return null; // not enough observations to say anything
+  // not enough observations to say anything
+  if (n < Math.max(k + 10, MIN_FIT_OBSERVATIONS)) return null;
 
   const A = X.map((row) => [1, ...row]);
   const XtX = Array.from({ length: k }, () => new Array(k).fill(0));
