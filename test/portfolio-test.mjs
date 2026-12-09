@@ -6,7 +6,9 @@ import {
   parseReport, check, numberStyle, parseNumber, joinWrapped, columnGuide,
   pctColumnAt, readPeriod, periodName,
 } from '../scripts/lib/portfolio.mjs';
-import { parseAttachments, publishDay, unwrap, PORTFOLIO_SUBJECT } from '../scripts/lib/kap.mjs';
+import {
+  parseAttachments, publishDay, unwrap, PORTFOLIO_SUBJECT, dueFor,
+} from '../scripts/lib/kap.mjs';
 import { extractRows } from '../scripts/lib/pdf.mjs';
 
 // A real "Portföy Dağılım Raporu" as filed on KAP — QNB Portföy Altın Fonu,
@@ -153,6 +155,27 @@ test('KAP responses are decoded the way KAP actually sends them', () => {
   const wrapped = Buffer.concat([Buffer.from([0xac, 0xed, 0x00, 0x05]), Buffer.from('%PDF-1.5\nx')]);
   assert.equal(unwrap(wrapped).toString('latin1'), '%PDF-1.5\nx');
   assert.equal(unwrap(Buffer.from('not a pdf')), null);
+});
+
+test('a filing is skipped only when it cannot be new', () => {
+  const aug = (d) => new Date(Date.UTC(2026, 7, d));
+  const held = { disclosure: 111, filedAt: aug(4) };
+
+  // The same disclosure is never fetched twice, whatever type the ids arrive as.
+  assert.ok(dueFor(held, { disclosureIndex: 111 }, aug(13)));
+  assert.ok(dueFor(held, { disclosureIndex: '111' }, aug(13)));
+
+  // A correction filed inside the four weeks is a disclosure we have never seen.
+  // Skipping it would lose it for good once the month rolls over.
+  assert.equal(dueFor(held, { disclosureIndex: 222 }, aug(13)), null);
+
+  // Not knowing which disclosure we hold falls back to the four-week wait.
+  const unknown = { disclosure: null, filedAt: aug(4) };
+  assert.ok(dueFor(unknown, { disclosureIndex: 222 }, aug(13)));
+  assert.equal(dueFor(unknown, { disclosureIndex: 222 }, new Date(Date.UTC(2026, 8, 2))), null);
+
+  // Nothing held at all: fetch.
+  assert.equal(dueFor(null, { disclosureIndex: 222 }, aug(13)), null);
 });
 
 // The other template in the wild: a narrow portrait table with lettered asset
