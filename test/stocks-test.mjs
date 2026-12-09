@@ -160,7 +160,15 @@ test('stock fetch failures can no longer pass the prices workflow', async () => 
   const step = workflow.slice(start, end);
 
   assert.ok(start >= 0, 'stock fetch step is present');
-  assert.doesNotMatch(step, /continue-on-error:\s*true/);
   assert.match(step, /run: node scripts\/fetch-stocks\.mjs/);
+  // The step may carry on so the fund prices are still committed, but only if a
+  // step AFTER the commit fails the run on its outcome: still red, never lost.
+  if (/continue-on-error:\s*true/.test(step)) {
+    assert.match(step, /id: stocks/);
+    const commit = workflow.indexOf('uses: ./.github/actions/commit-data', start);
+    const gate = workflow.indexOf("if: steps.stocks.outcome == 'failure'", start);
+    assert.ok(commit > start && gate > commit, 'a stock failure fails the run after the commit');
+    assert.match(workflow.slice(gate, workflow.indexOf('\n  heal:', gate)), /exit 1/);
+  }
   assert.match(workflow, /cron: '30 16 \* \* 1-5'/, 'there is an Istanbul post-close run');
 });
