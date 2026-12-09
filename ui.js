@@ -1199,6 +1199,7 @@ function route() {
   if (hash !== '/') dashView = null;
   if (!share) sharePage = null;
   if (hash !== '/portfoy') portfolioView = null;
+  if (!fund) holdingsView = null;
   if (versus) renderCompare(versus[1].toUpperCase().split(',').filter(Boolean));
   else if (fund) renderDetail(fund[1].toUpperCase());
   else if (share) renderShare(share[1].toUpperCase());
