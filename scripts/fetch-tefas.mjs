@@ -934,10 +934,8 @@ async function main() {
     };
 
     // A field TEFAS declined to answer for this run is not a field the fund has
-    // lost. See scripts/lib/carry.mjs: the export endpoint dropped riskDegeri
-    // for 518 of 2,142 funds on the afternoon of 2026-09-07, and publishing
-    // those nulls would have taken 466 funds out of every risk-filtered list on
-    // the site without a single guard noticing.
+    // lost. See scripts/lib/carry.mjs, which also says why `risk` is the one
+    // profile field that is never carried.
     const { row: carriedRow, carried } = carryForward(row, previous.get(code));
     for (const field of carried) carryCounts[field] = (carryCounts[field] ?? 0) + 1;
     index.push(carriedRow);

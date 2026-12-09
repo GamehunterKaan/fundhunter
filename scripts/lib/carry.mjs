@@ -28,6 +28,15 @@
 // settled for a zero. What is NOT carried is anything that is an observation of
 // a particular day: the price, the date, the size, the investor count. Those are
 // measurements, and a measurement that did not happen must not be invented.
+//
+// `risk` is not carried either, though it started out as the reason for all of
+// this. The previous row is build-analytics' output, which used to fill a
+// missing official value with the volatility band — so the "466 funds with a
+// real risk value" above were mostly that band, and carrying it froze the first
+// reading for good and passed it off as TEFAS's figure, a derived 7 included.
+// Every cached export since 2026-08-17 lacks `riskDegeri` for the same ~520
+// funds: the gap is structural, not an outage, and the reader-facing fallback
+// to `volBand` lives with the consumers instead.
 
 /**
  * Fields that describe what a fund IS, rather than what it did on a given day.
@@ -36,7 +45,7 @@
  * whole universe at once and occasionally declines to publish at all, where the
  * previous answer is still the best available one.
  */
-export const CARRIED_FIELDS = ['risk', 'tefas', 'cat', 'mgmtFee', 'maxMgmtFee', 'expenseRatio'];
+export const CARRIED_FIELDS = ['tefas', 'cat', 'mgmtFee', 'maxMgmtFee', 'expenseRatio'];
 
 /**
  * Share of the universe that can lose a field before it stops being a handful of
