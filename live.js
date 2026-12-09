@@ -26,6 +26,27 @@ export const LIVE_REFRESH_MS = 60_000;
 export const LIVE_TIMEOUT_MS = 6_000;
 
 /**
+ * How long a quote outlives the poll that fetched it. Three intervals, so a
+ * dropped refresh or two keeps the last good quote rather than flipping the tape
+ * and the funds' FX leg back to yesterday's close, and an outage still ends it.
+ */
+export const LIVE_STALE_MS = 3 * LIVE_REFRESH_MS;
+
+/**
+ * `live` while it is recent enough to call live, otherwise null.
+ *
+ * Aged from `at`, the moment this session received it, not from the source's
+ * `updated` stamp: that is zoneless wall-clock time (see `liveClock`) and need
+ * not move at all while the market is shut.
+ *
+ * @param {{at?: number}|null} live
+ * @param {number} [now]
+ */
+export function freshLive(live, now = Date.now()) {
+  return live?.at != null && now - live.at < LIVE_STALE_MS ? live : null;
+}
+
+/**
  * A unique URL for each poll.
  *
  * The source serves a changing JSON file with a ten-year `max-age`. The service
