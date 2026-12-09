@@ -24,7 +24,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 
-import { KapClient } from './lib/kap.mjs';
+import { KapClient, dueFor, RECHECK_AFTER_DAYS } from './lib/kap.mjs';
 import { parseReport, check, periodName } from './lib/portfolio.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
@@ -59,16 +59,6 @@ function filingDays(month) {
   return days;
 }
 
-/**
- * Days a fund is left alone after it files.
- *
- * A portfolio report is monthly and never changes once filed, and the deadline
- * is the tenth of the following month. So a fund that filed on the 4th has
- * nothing new to say until about the 1st of the month after — four weeks is the
- * shortest wait that never asks a fund for a report it cannot have yet.
- */
-const RECHECK_AFTER_DAYS = 28;
-
 /** KAP dates its filings the Turkish way: "04.08.2026 16:12:34". */
 function kapDate(text) {
   const m = /^(\d{2})\.(\d{2})\.(\d{4})/.exec(String(text ?? ''));
@@ -89,33 +79,6 @@ async function heldFiling(code) {
   } catch {
     return null;
   }
-}
-
-/**
- * Whether this filing is worth downloading, and why not when it is not.
- *
- * The run's expensive half is one PDF per fund, fetched and parsed against KAP's
- * throttle — hours of it across the universe. Two things make that waste:
- *
- *   we already hold the disclosure being listed   nothing has changed
- *   it was filed less than four weeks ago         the next one is not due yet
- *
- * The first is exact and catches a re-run the same day. The second is what makes
- * a DAILY run cheap: a fund is left alone until its next report is plausible,
- * then asked for every day until the new one appears, at which point the clock
- * starts again. A fund that re-files inside its four weeks is still picked up,
- * because a disclosure we have never seen is never skipped.
- */
-function dueFor(held, row, now) {
-  if (!held) return null;
-  if (held.disclosure != null && String(held.disclosure) === String(row.disclosureIndex)) {
-    return 'already have this filing';
-  }
-  if (!held.filedAt) return null;
-  const days = (now - held.filedAt) / 86400000;
-  return days < RECHECK_AFTER_DAYS
-    ? `filed ${Math.floor(days)} days ago, next one not due`
-    : null;
 }
 
 /** The month before `month`, as YYYY-MM. */
