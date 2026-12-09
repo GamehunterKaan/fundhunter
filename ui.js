@@ -2629,10 +2629,14 @@ function renderToolbar() {
   // table you are already looking at. Built once with the toolbar — a redraw on
   // every keystroke would take the caret out of it — so `applyAndRefresh`, which
   // deliberately leaves the toolbar alone, is what typing calls.
+  const page = state.page;
   const search = h('input', {
     type: 'search', class: 'list-search', id: 'list-search', value: state.filters.search,
     placeholder: T('searchFunds'), 'aria-label': T('searchFunds'),
     onInput: debounce((e) => {
+      // The debounce can outlive the list: navigating away inside the window
+      // would otherwise apply the filter and rewrite the URL to `#/fonlar`.
+      if (state.page !== page) return;
       state.filters.search = e.target.value;
       syncSearchInput();
       applyAndRefresh();
@@ -3150,6 +3154,7 @@ function riskChip(fund) {
  * a measure of attention, not of quality, and the two are frequently opposites.
  */
 function renderPopular() {
+  state.page = 'popular';
   const pool = popularPool();
 
   const withFlow = pool
@@ -3473,6 +3478,7 @@ function renderCrash(fund) {
  * is the harder of the two to find anywhere else.
  */
 function renderCrashPage() {
+  state.page = 'crash';
   const episodes = crashEpisodesOf();
   const years = state.meta?.crashYears ?? 3;
   const pool = state.funds.filter((f) => f.cr && f.tefas === true);
@@ -3546,6 +3552,9 @@ function renderCrashEpisodes(episodes) {
 // ---------------------------------------------------------------- detail view
 
 async function renderDetail(code) {
+  // Set even for a code that does not resolve: every async callback still in
+  // flight from the previous page checks this before drawing over the view.
+  state.page = 'detail';
   const fund = state.funds.find((f) => f.c === code);
   if (!fund) {
     view.replaceChildren(h('div', { class: 'state-msg' },
