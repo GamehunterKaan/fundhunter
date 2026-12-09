@@ -1,1312 +1,132 @@
 {
- "builtAt": "2026-12-08T08:11:54.165Z",
+ "builtAt": "2026-12-09T10:44:52.414Z",
  "source": "tradingview",
- "marketYield": 2.31,
+ "marketYield": 2.36,
  "marketIndexSize": 100,
  "counts": {
-  "finance": 94,
-  "food": 93,
-  "telecom": 20,
-  "tourism": 45,
-  "banks": 25,
-  "transport": 21,
-  "industrial": 161,
-  "construction": 45,
-  "health": 95,
-  "tech": 169,
-  "autos": 41,
-  "realEstate": 81,
-  "chemicals": 28,
-  "metals": 62,
-  "textile": 42,
-  "retail": 49,
   "energy": 99,
-  "defence": 49,
-  "semis": 69
+  "tech": 169,
+  "industrial": 164,
+  "food": 92,
+  "realEstate": 81,
+  "finance": 95,
+  "autos": 42,
+  "banks": 25,
+  "metals": 62,
+  "retail": 46,
+  "telecom": 20,
+  "construction": 45,
+  "tourism": 45,
+  "textile": 41,
+  "health": 97,
+  "semis": 68,
+  "chemicals": 28,
+  "transport": 22,
+  "defence": 49
  },
  "listings": {
   "bist": {
-   "BRKVY": [
-    "finance",
-    1.98
+   "NTGAZ": [
+    "energy",
+    10.86
    ],
-   "KTSKR": [
-    "food",
-    13.98
-   ],
-   "IHYAY": [
-    "telecom",
-    0
-   ],
-   "APBDL": [
-    null,
-    null
-   ],
-   "AGESA": [
-    "finance",
-    3.37
-   ],
-   "VERUS": [
-    "finance",
-    0
-   ],
-   "ULAS": [
-    "tourism",
-    0
-   ],
-   "ICBCT": [
-    "banks",
-    0
-   ],
-   "RYSAS": [
-    "transport",
-    0
-   ],
-   "MMCAS": [
-    "transport",
-    0
-   ],
-   "TTRAK": [
-    "industrial",
-    0
-   ],
-   "VAKFN": [
-    "finance",
-    0
-   ],
-   "EUYO": [
-    "finance",
-    0
-   ],
-   "DOGUB": [
-    "construction",
-    0
-   ],
-   "SOKE": [
-    "food",
-    0
-   ],
-   "ANGEN": [
-    "health",
-    0
-   ],
-   "INVEO": [
-    "finance",
-    0
-   ],
-   "BINHO": [
+   "SMART": [
     "tech",
-    0
-   ],
-   "ASUZU": [
-    "autos",
-    5.76
-   ],
-   "VANGD": [
-    "food",
-    0
-   ],
-   "RUZYE": [
-    "food",
-    0
-   ],
-   "ALVES": [
-    "industrial",
-    0
-   ],
-   "ASTOR": [
-    "industrial",
-    1.35
-   ],
-   "EGEPO": [
-    "health",
-    0
-   ],
-   "BAKAB": [
-    "industrial",
-    0
-   ],
-   "NUHCM": [
-    "construction",
-    12.82
-   ],
-   "KGYO": [
-    "realEstate",
-    0
-   ],
-   "ACSEL": [
-    "chemicals",
-    0
-   ],
-   "TSPOR": [
-    "tourism",
-    0
-   ],
-   "AZTEK": [
-    "industrial",
-    0
-   ],
-   "ALBRK": [
-    "banks",
-    3.69
-   ],
-   "YESIL": [
-    null,
-    0
-   ],
-   "TRMET": [
-    "metals",
-    0
-   ],
-   "DNISI": [
-    "industrial",
-    0
-   ],
-   "LUKSK": [
-    "food",
-    0
-   ],
-   "KLMSN": [
-    "industrial",
-    0
-   ],
-   "BOSSA": [
-    "textile",
-    0
-   ],
-   "ALCAR": [
-    "industrial",
-    0
-   ],
-   "KSTUR": [
-    "tourism",
-    1.19
-   ],
-   "ATAKP": [
-    "food",
-    2.21
-   ],
-   "KRPLS": [
-    "food",
-    0
-   ],
-   "BVSAN": [
-    "industrial",
-    1.82
-   ],
-   "OYAYO": [
-    "finance",
-    0
-   ],
-   "BEYAZ": [
-    "retail",
-    2.37
-   ],
-   "BRKSN": [
-    "industrial",
-    2.33
-   ],
-   "POLHO": [
-    "industrial",
-    0
-   ],
-   "DMSAS": [
-    "metals",
-    0
-   ],
-   "GRSEL": [
-    "tourism",
-    0.67
-   ],
-   "POLTK": [
-    "chemicals",
-    0
-   ],
-   "BORLS": [
-    "finance",
-    0
-   ],
-   "EDIP": [
-    "realEstate",
-    0
-   ],
-   "CMBTN": [
-    "construction",
-    0
-   ],
-   "ARASE": [
-    "energy",
-    3.91
-   ],
-   "DENGE": [
-    "finance",
-    0
-   ],
-   "ISCTR": [
-    "banks",
-    4.64
-   ],
-   "QNBFK": [
-    "finance",
-    0
-   ],
-   "BRMEN": [
-    "textile",
-    0
-   ],
-   "KOPOL": [
-    "textile",
-    0
-   ],
-   "PRKAB": [
-    "industrial",
-    0
-   ],
-   "GSDHO": [
-    "transport",
-    0
-   ],
-   "SRVGY": [
-    "realEstate",
-    9.62
-   ],
-   "AKBNK": [
-    "banks",
-    3.8
-   ],
-   "KONTR": [
-    "energy",
-    0.85
-   ],
-   "RUBNS": [
-    "textile",
-    0
-   ],
-   "TEHOL": [
-    "realEstate",
-    0
-   ],
-   "VKING": [
-    "food",
-    0
-   ],
-   "SNGYO": [
-    "realEstate",
-    0
-   ],
-   "NUGYO": [
-    "realEstate",
-    0
-   ],
-   "TSKB": [
-    "finance",
-    5.99
-   ],
-   "GENIL": [
-    "health",
-    1.15
-   ],
-   "ENDAE": [
-    "finance",
-    0
-   ],
-   "AVTUR": [
-    null,
-    0
-   ],
-   "QUAGR": [
-    "construction",
-    0
-   ],
-   "HKTM": [
-    "industrial",
-    0
-   ],
-   "TEKTU": [
-    "tourism",
-    0
-   ],
-   "BURVA": [
-    "industrial",
-    0
-   ],
-   "AKCNS": [
-    "construction",
-    1.17
-   ],
-   "LRSHO": [
-    "food",
-    0
-   ],
-   "AVHOL": [
-    "health",
-    0
-   ],
-   "KRVGD": [
-    "food",
-    0.93
-   ],
-   "HDFGS": [
-    "finance",
-    0
-   ],
-   "KONKA": [
-    "industrial",
-    0
-   ],
-   "SISE": [
-    "retail",
-    1.88
-   ],
-   "ATEKS": [
-    "textile",
-    0
-   ],
-   "Z30KE": [
-    null,
-    null
-   ],
-   "CCOLA": [
-    "food",
-    1.76
-   ],
-   "SANFM": [
-    "industrial",
-    0.74
-   ],
-   "VRGYO": [
-    "realEstate",
-    0
-   ],
-   "DERHL": [
-    "textile",
-    0
-   ],
-   "QNBTR": [
-    "banks",
-    0
-   ],
-   "BUCIM": [
-    "metals",
-    1.68
-   ],
-   "ECILC": [
-    "health",
-    3.81
-   ],
-   "SARKY": [
-    "industrial",
-    2.5
-   ],
-   "ALFAS": [
-    "energy",
-    0.75
-   ],
-   "ODINE": [
-    "tech",
-    0
-   ],
-   "KZBGY": [
-    "realEstate",
-    0
-   ],
-   "BORSK": [
-    "food",
-    4.56
-   ],
-   "MEDTR": [
-    "health",
-    1.47
-   ],
-   "TDGYO": [
-    "realEstate",
-    0
-   ],
-   "QTEMZ": [
-    null,
-    null
-   ],
-   "DUNYH": [
-    "food",
-    0
-   ],
-   "KRDMA": [
-    "metals",
-    0
-   ],
-   "TCKRC": [
-    "metals",
-    0
-   ],
-   "GEDZA": [
-    "industrial",
-    0
-   ],
-   "TGSAS": [
-    "industrial",
-    0.27
-   ],
-   "EGPRO": [
-    "industrial",
-    4.14
-   ],
-   "KPEKS": [
-    "industrial",
-    1.33
-   ],
-   "BJKAS": [
-    "tourism",
-    0
-   ],
-   "NIBAS": [
-    "construction",
-    0
-   ],
-   "TTKOM": [
-    "telecom",
-    0
-   ],
-   "DYOBY": [
-    "industrial",
-    0
-   ],
-   "EBEBK": [
-    "retail",
-    1.74
-   ],
-   "SMRVA": [
-    "industrial",
-    4.76
-   ],
-   "KAYSE": [
-    "health",
-    0
-   ],
-   "BRLSM": [
-    "metals",
-    0
-   ],
-   "BYDNR": [
-    "tourism",
-    0
-   ],
-   "INGRM": [
-    "industrial",
-    0
-   ],
-   "KARCL": [
-    "metals",
-    0
-   ],
-   "GOLDA": [
-    "food",
-    null
-   ],
-   "TSGYO": [
-    "realEstate",
-    0
-   ],
-   "SNICA": [
-    "industrial",
-    0
-   ],
-   "ZOREN": [
-    "energy",
-    0
-   ],
-   "TLMAN": [
-    "transport",
-    0
-   ],
-   "AYCES": [
-    "tourism",
-    0
-   ],
-   "OPK30": [
-    null,
-    null
-   ],
-   "VAKFA": [
-    "finance",
-    0
-   ],
-   "DAGI": [
-    "textile",
-    0
-   ],
-   "ENKAI": [
-    "construction",
-    5.08
-   ],
-   "SAMAT": [
-    "industrial",
-    0
-   ],
-   "ETYAT": [
-    "finance",
-    0
-   ],
-   "HRKET": [
-    "transport",
-    0
-   ],
-   "VERTU": [
-    "finance",
-    0
-   ],
-   "BLUME": [
-    "tourism",
-    0
-   ],
-   "ALTIN": [
-    null,
-    null
-   ],
-   "CANTE": [
-    "energy",
-    0
-   ],
-   "AYEN": [
-    "energy",
-    3.56
-   ],
-   "HUBVC": [
-    "finance",
-    0
-   ],
-   "BARMA": [
-    "industrial",
-    0
-   ],
-   "ONCSM": [
-    "health",
-    0
-   ],
-   "KAPLM": [
-    "industrial",
-    0
-   ],
-   "DITAS": [
-    "autos",
-    0
-   ],
-   "KATMR": [
-    "defence",
-    0
-   ],
-   "DOAS": [
-    "retail",
-    27.08
-   ],
-   "KBORU": [
-    "industrial",
-    0.2
-   ],
-   "NETGL": [
-    "industrial",
-    0
-   ],
-   "TABGD": [
-    "tourism",
-    2.88
-   ],
-   "INTET": [
-    "semis",
-    0
-   ],
-   "DERIM": [
-    "textile",
-    0
-   ],
-   "GOZDE": [
-    "finance",
-    0
-   ],
-   "APX30": [
-    null,
-    null
-   ],
-   "TCELL": [
-    "telecom",
-    4.27
-   ],
-   "MERIT": [
-    "tourism",
-    9.94
-   ],
-   "KNFRT": [
-    "food",
-    0
-   ],
-   "KUYAS": [
-    "realEstate",
-    0
-   ],
-   "ATSYH": [
-    null,
-    0
-   ],
-   "SODSN": [
-    "chemicals",
-    0
-   ],
-   "GESAN": [
-    "tech",
-    0
-   ],
-   "GLYHO": [
-    "finance",
-    0.72
-   ],
-   "KTLEV": [
-    "finance",
-    0.85
-   ],
-   "CWENE": [
-    "semis",
-    0
-   ],
-   "MGROS": [
-    "retail",
-    2.74
-   ],
-   "PAHOL": [
-    null,
-    0
-   ],
-   "HLGYO": [
-    "realEstate",
-    28.37
-   ],
-   "MOPAS": [
-    "retail",
-    3.96
-   ],
-   "GARAN": [
-    "banks",
-    3.78
-   ],
-   "SILVR": [
-    "industrial",
-    0
-   ],
-   "PNLSN": [
-    "construction",
-    2.38
-   ],
-   "KRTEK": [
-    "textile",
-    0
-   ],
-   "SARAE": [
-    "industrial",
-    null
-   ],
-   "ENJSA": [
-    "energy",
-    4.6
-   ],
-   "INFO": [
-    "finance",
-    0
-   ],
-   "EKDMR": [
-    "metals",
-    0
-   ],
-   "ALBTN": [
-    "construction",
-    0
-   ],
-   "DOKTA": [
-    "autos",
-    0
-   ],
-   "AKFGY": [
-    "realEstate",
-    0.7
-   ],
-   "KARSN": [
-    "industrial",
     0
    ],
    "PENTA": [
     "industrial",
     0
    ],
-   "FADE": [
+   "MRSHL": [
+    "industrial",
+    0
+   ],
+   "YYLGD": [
     "food",
     0
    ],
-   "PINSU": [
-    "food",
-    0
-   ],
-   "MAALT": [
-    "tourism",
-    0
-   ],
-   "KLKIM": [
-    "chemicals",
-    3.63
-   ],
-   "KRDMB": [
-    "metals",
-    0
-   ],
-   "ERBOS": [
-    "metals",
-    3.17
-   ],
-   "OZGYO": [
-    "realEstate",
-    1.22
-   ],
-   "ATATP": [
-    "tech",
-    0.58
-   ],
-   "ERSU": [
-    "food",
-    0
-   ],
-   "IHLAS": [
-    "realEstate",
-    0
-   ],
-   "GRTHO": [
+   "SKYLP": [
     "industrial",
-    1.45
-   ],
-   "PASEU": [
-    "transport",
-    0
-   ],
-   "AAGYO": [
-    "realEstate",
-    null
-   ],
-   "ALTNY": [
-    "defence",
-    0
-   ],
-   "ZGYO": [
-    "realEstate",
-    0
-   ],
-   "DSTKF": [
-    "finance",
-    0
-   ],
-   "ATATR": [
-    "tourism",
-    0
-   ],
-   "MNDTR": [
-    "industrial",
-    0
-   ],
-   "BLCYT": [
-    "textile",
-    0
-   ],
-   "BFREN": [
-    "autos",
-    0
-   ],
-   "ORZAX": [
-    "health",
-    null
-   ],
-   "ARMGD": [
-    "food",
-    0
-   ],
-   "AKFIS": [
-    "construction",
-    0
-   ],
-   "MEGAP": [
-    "textile",
-    0
-   ],
-   "PCILT": [
-    "telecom",
-    9.82
-   ],
-   "EMKEL": [
-    "industrial",
-    0
-   ],
-   "KOCMT": [
-    "metals",
-    0
-   ],
-   "YBTAS": [
-    "construction",
-    0
-   ],
-   "IZMDC": [
-    "metals",
-    0
-   ],
-   "MARTI": [
-    "tourism",
-    0
-   ],
-   "GRNYO": [
-    "finance",
-    0
-   ],
-   "OFSYM": [
-    "food",
-    2.24
-   ],
-   "KONYA": [
-    "construction",
-    0
-   ],
-   "SAYAS": [
-    "industrial",
-    0
-   ],
-   "HURGZ": [
-    "telecom",
-    0
-   ],
-   "TRGYO": [
-    "realEstate",
-    6.16
-   ],
-   "GLCVY": [
-    "finance",
-    7.85
-   ],
-   "MNDRS": [
-    "textile",
-    0
-   ],
-   "MAGEN": [
-    "energy",
-    0
-   ],
-   "YUNSA": [
-    "textile",
-    6.12
-   ],
-   "MRGYO": [
-    "realEstate",
-    0
-   ],
-   "GSDDE": [
-    "transport",
-    0
-   ],
-   "MERKO": [
-    "food",
-    0
-   ],
-   "GLRMK": [
-    "construction",
-    0
-   ],
-   "AHSGY": [
-    "realEstate",
-    1.05
-   ],
-   "MCARD": [
-    "industrial",
-    7.75
-   ],
-   "EYGYO": [
-    "realEstate",
-    1.67
-   ],
-   "PRZMA": [
-    "industrial",
-    0
-   ],
-   "GLRYH": [
-    "finance",
-    0
-   ],
-   "OZRDN": [
-    "industrial",
-    0
-   ],
-   "AKSUE": [
-    "energy",
-    0
-   ],
-   "TEZOL": [
-    "food",
-    7.22
-   ],
-   "VBTYZ": [
-    "tech",
-    0
-   ],
-   "GENTS": [
-    "industrial",
-    7.91
-   ],
-   "EGGUB": [
-    "chemicals",
-    3.07
-   ],
-   "LOGO": [
-    "tech",
-    4.28
-   ],
-   "MANAS": [
-    "industrial",
-    0
-   ],
-   "BEGYO": [
-    "realEstate",
-    0
-   ],
-   "KORDS": [
-    "textile",
-    0
-   ],
-   "BULGS": [
-    "finance",
-    3.43
-   ],
-   "TRHOL": [
-    "finance",
-    0
-   ],
-   "SURGY": [
-    "realEstate",
-    0
-   ],
-   "PETUN": [
-    "food",
-    2.89
-   ],
-   "OPTGY": [
-    null,
-    null
-   ],
-   "RNPOL": [
-    "industrial",
-    0
-   ],
-   "LINK": [
-    "tech",
-    0
-   ],
-   "KARTN": [
-    "industrial",
-    0
-   ],
-   "ALCTL": [
-    "tech",
-    0
-   ],
-   "UFUK": [
-    "finance",
-    0
-   ],
-   "BESLR": [
-    "food",
-    0
-   ],
-   "UCAYM": [
-    "construction",
-    0
-   ],
-   "PSGYO": [
-    "realEstate",
-    0.85
-   ],
-   "BNTAS": [
-    "industrial",
-    0
-   ],
-   "SERNT": [
-    "industrial",
-    0
-   ],
-   "BRSAN": [
-    "metals",
-    0
-   ],
-   "AKSEN": [
-    "energy",
-    0
-   ],
-   "ENTRA": [
-    "energy",
-    0
-   ],
-   "CLEBI": [
-    "transport",
-    8.43
-   ],
-   "YAPRK": [
-    "food",
-    0.37
-   ],
-   "DOCO": [
-    "tourism",
-    1.07
-   ],
-   "ZRGYO": [
-    "realEstate",
-    0.51
-   ],
-   "VAKKO": [
-    "textile",
-    14.77
-   ],
-   "MARBL": [
-    "construction",
-    0
-   ],
-   "USHOL": [
-    "industrial",
-    0
-   ],
-   "BINBN": [
-    "industrial",
-    0
-   ],
-   "MAVI": [
-    "textile",
-    5.47
-   ],
-   "ICUGS": [
-    "finance",
-    0
-   ],
-   "MSGYO": [
-    "realEstate",
-    10.62
-   ],
-   "EUKYO": [
-    "finance",
-    0
-   ],
-   "DAPGM": [
-    "realEstate",
-    0
-   ],
-   "TUREX": [
-    "finance",
-    0
-   ],
-   "GUNDG": [
-    "food",
-    0.21
-   ],
-   "EGEEN": [
-    "autos",
-    0
-   ],
-   "EDATA": [
-    "industrial",
-    0
-   ],
-   "ANELE": [
-    "construction",
-    0
-   ],
-   "DGNMO": [
-    "retail",
-    0
-   ],
-   "MASFN": [
-    "construction",
     0
    ],
    "METEN": [
     "energy",
     null
    ],
-   "SEKUR": [
-    "industrial",
-    0
-   ],
-   "SNPAM": [
-    "textile",
-    0
-   ],
-   "PNSUT": [
-    "food",
-    0
-   ],
-   "AVOD": [
-    "food",
-    0
-   ],
-   "GLBMD": [
-    "finance",
-    0
-   ],
-   "DURDO": [
-    "industrial",
-    0
-   ],
-   "ZGOLD": [
-    null,
-    null
-   ],
-   "BKRGY": [
+   "KRGYO": [
     "realEstate",
+    1.18
+   ],
+   "FADE": [
+    "food",
     0
    ],
-   "KRONT": [
-    "telecom",
-    0
-   ],
-   "ISBIR": [
-    "textile",
-    2.27
-   ],
-   "YEOTK": [
+   "SOHOE": [
     "energy",
     0
    ],
-   "SELEC": [
-    "health",
-    0.56
-   ],
-   "ATAGY": [
-    "realEstate",
-    0
-   ],
-   "VKFYO": [
+   "HEDEF": [
     "finance",
     0
    ],
-   "ALKIM": [
-    "metals",
+   "DESPC": [
+    "industrial",
     0
    ],
-   "BALSU": [
-    "food",
+   "BORLS": [
+    "finance",
     0
    ],
-   "ZSR25": [
-    null,
-    null
-   ],
-   "CMENT": [
-    "construction",
-    0
-   ],
-   "REEDR": [
-    "tech",
-    0
-   ],
-   "TRILC": [
-    "health",
-    0
-   ],
-   "SVGYO": [
-    "realEstate",
-    0.28
-   ],
-   "SUNTK": [
-    "textile",
-    3.92
-   ],
-   "BRISA": [
+   "EGEEN": [
     "autos",
     0
    ],
-   "KUTPO": [
-    "retail",
+   "ALBRK": [
+    "banks",
+    3.86
+   ],
+   "SUMAS": [
+    "industrial",
     0
    ],
-   "FZLGY": [
-    "realEstate",
-    0
-   ],
-   "PAMEL": [
-    "energy",
-    0
-   ],
-   "EKIZ": [
-    "food",
-    0
-   ],
-   "BIGCH": [
-    "tourism",
-    4.78
-   ],
-   "AKGRT": [
-    "finance",
-    0
-   ],
-   "AKENR": [
-    "energy",
-    0
-   ],
-   "KRDMD": [
+   "ISDMR": [
     "metals",
-    0
+    9.52
    ],
-   "GOKNR": [
-    "food",
-    8.83
-   ],
-   "ENERY": [
-    "energy",
-    0.11
-   ],
-   "ZRE20": [
+   "ZPLIB": [
     null,
     null
    ],
-   "EREGL": [
-    "metals",
-    1.82
+   "ODAS": [
+    "energy",
+    0
    ],
-   "MZHLD": [
+   "IMASM": [
     "industrial",
+    0
+   ],
+   "DOKTA": [
+    "autos",
+    0
+   ],
+   "CONSE": [
+    "energy",
     0
    ],
    "FORMT": [
     "metals",
     0
    ],
-   "MARMR": [
-    "realEstate",
+   "DENGE": [
+    "finance",
     0
    ],
-   "YONGA": [
-    "retail",
+   "PRDGS": [
+    "finance",
     0
    ],
-   "BIENY": [
-    "construction",
-    0
-   ],
-   "GUBRF": [
-    "chemicals",
-    1.56
-   ],
-   "LYDHO": [
-    "energy",
-    0
-   ],
-   "KENT": [
-    "food",
-    0
-   ],
-   "FORTE": [
-    "tech",
-    0
-   ],
-   "KFEIN": [
-    "tech",
-    0.44
-   ],
-   "ESCOM": [
+   "MIATK": [
     "tech",
     0
    ],
@@ -1314,267 +134,231 @@
     "metals",
     0
    ],
-   "BANVT": [
-    "food",
+   "DGATE": [
+    "industrial",
+    0
+   ],
+   "EBEBK": [
+    "retail",
+    1.76
+   ],
+   "MNDTR": [
+    "industrial",
     0
    ],
    "ARTMS": [
     "retail",
     0
    ],
-   "KLYPV": [
+   "ALVES": [
     "industrial",
     0
    ],
-   "ISGYO": [
-    "realEstate",
-    0.52
-   ],
-   "SONME": [
-    "textile",
-    0.74
-   ],
-   "HEKTS": [
-    "chemicals",
-    0
-   ],
-   "SUMAS": [
-    "industrial",
-    0
-   ],
-   "FLAP": [
-    "tourism",
-    1.08
-   ],
-   "RALYH": [
-    "construction",
-    0
-   ],
-   "ARFYE": [
-    "energy",
-    0
-   ],
-   "DGGYO": [
+   "IHLAS": [
     "realEstate",
     0
    ],
-   "AKSA": [
-    "textile",
-    5.69
-   ],
-   "FRMPL": [
-    "industrial",
-    0
-   ],
-   "OPT25": [
-    null,
-    null
-   ],
-   "ISDMR": [
-    "metals",
-    9.34
-   ],
-   "PGSUS": [
-    "transport",
-    0
-   ],
-   "MERCN": [
-    "industrial",
-    2.29
-   ],
-   "LIDER": [
-    "finance",
-    2.84
-   ],
-   "OSMEN": [
-    "finance",
-    4.09
-   ],
-   "PLTUR": [
-    "transport",
-    9.15
-   ],
-   "PSDTC": [
-    "textile",
-    2.77
-   ],
-   "PKENT": [
-    "tourism",
-    0
-   ],
-   "EKIM": [
-    "finance",
-    null
-   ],
-   "INTEM": [
-    "industrial",
-    0
-   ],
-   "SKYMD": [
-    "finance",
-    0
-   ],
-   "ZPLIB": [
-    null,
-    null
-   ],
-   "FENER": [
-    "tourism",
-    0
-   ],
-   "A1CAP": [
-    "finance",
-    0
-   ],
-   "FMIZP": [
-    "autos",
-    2.37
-   ],
-   "IEYHO": [
-    "industrial",
-    0
-   ],
-   "DMRGD": [
+   "BESLR": [
     "food",
     0
    ],
-   "RAYSG": [
-    "finance",
+   "KONKA": [
+    "industrial",
     0
+   ],
+   "TCELL": [
+    "telecom",
+    4.48
+   ],
+   "BASCM": [
+    "construction",
+    11.78
    ],
    "ORMA": [
     "metals",
     0
    ],
-   "BAYRK": [
+   "ZSR25": [
+    null,
+    null
+   ],
+   "GZNMI": [
+    "tourism",
+    0
+   ],
+   "OZRDN": [
+    "industrial",
+    0
+   ],
+   "KBORU": [
+    "industrial",
+    0.21
+   ],
+   "BOSSA": [
     "textile",
     0
    ],
-   "CEMAS": [
-    "metals",
+   "BLCYT": [
+    "textile",
+    0
+   ],
+   "SAFKR": [
+    "industrial",
+    0
+   ],
+   "ENDAE": [
+    "finance",
+    0
+   ],
+   "SANEL": [
+    "industrial",
+    0
+   ],
+   "MERIT": [
+    "tourism",
+    10.37
+   ],
+   "MOBTL": [
+    "industrial",
     0
    ],
    "KLNMA": [
     "finance",
     0
    ],
-   "AKFYE": [
-    "energy",
-    0
-   ],
-   "UNLU": [
-    "finance",
-    0
-   ],
-   "AEFES": [
-    "food",
-    2.23
-   ],
-   "TRALT": [
-    "metals",
-    1.39
-   ],
-   "AYDEM": [
-    "energy",
-    0
-   ],
-   "VAKBN": [
-    "banks",
-    0
-   ],
-   "TRENJ": [
-    "energy",
-    0
-   ],
-   "TKFEN": [
-    "construction",
-    0.17
-   ],
-   "ORGE": [
-    "construction",
-    0
-   ],
-   "ARENA": [
+   "YIGIT": [
     "industrial",
     0
    ],
-   "LKMNH": [
-    "health",
-    5.54
-   ],
-   "TURGG": [
-    "realEstate",
-    0
-   ],
-   "DGATE": [
+   "KLMSN": [
     "industrial",
     0
    ],
-   "NETCD": [
-    "tech",
-    6.08
-   ],
-   "MHRGY": [
-    "realEstate",
-    2.07
-   ],
-   "BIZIM": [
-    "retail",
-    0
-   ],
-   "IZENR": [
-    "energy",
-    0
-   ],
-   "IHAAS": [
+   "DNISI": [
     "industrial",
     0
    ],
-   "OZSUB": [
-    "food",
-    2.29
-   ],
-   "GMSTR": [
-    null,
-    null
-   ],
-   "ISYAT": [
-    null,
-    0
-   ],
-   "LYDYE": [
-    "food",
-    0
-   ],
-   "TAVHL": [
-    "transport",
-    1.25
-   ],
-   "AYES": [
-    "metals",
-    1.62
-   ],
-   "BOBET": [
-    "construction",
-    2.77
-   ],
-   "ZEDUR": [
+   "MARTI": [
     "tourism",
     0
    ],
-   "PAGYO": [
-    "realEstate",
-    7.01
+   "DURKN": [
+    "food",
+    1.47
    ],
-   "TURSG": [
-    "finance",
-    5.54
-   ],
-   "OTKAR": [
-    "defence",
+   "DEVA": [
+    "health",
     0
    ],
-   "TKNKA": [
+   "ALKLC": [
+    "food",
+    0.12
+   ],
+   "PSGYO": [
+    "realEstate",
+    0.88
+   ],
+   "MHRGY": [
+    "realEstate",
+    2.19
+   ],
+   "KLGYO": [
+    "realEstate",
+    0
+   ],
+   "KARCL": [
+    "metals",
+    0
+   ],
+   "DOHOL": [
+    "retail",
+    2.08
+   ],
+   "ISKPL": [
+    "industrial",
+    0.02
+   ],
+   "EMPAE": [
+    "semis",
+    0.32
+   ],
+   "KERVN": [
+    "tourism",
+    0
+   ],
+   "SISE": [
+    "retail",
+    1.93
+   ],
+   "SEGMN": [
+    "food",
+    0
+   ],
+   "FRIGO": [
+    "food",
+    0
+   ],
+   "ASGYO": [
+    "realEstate",
+    2
+   ],
+   "SODSN": [
+    "chemicals",
+    0
+   ],
+   "KONYA": [
+    "construction",
+    0
+   ],
+   "VSNMD": [
+    "construction",
+    1.43
+   ],
+   "KZBGY": [
+    "realEstate",
+    0
+   ],
+   "MGROS": [
+    "retail",
+    2.85
+   ],
+   "SKYMD": [
+    "finance",
+    0
+   ],
+   "SANKO": [
+    "textile",
+    0
+   ],
+   "TTKOM": [
+    "telecom",
+    0
+   ],
+   "MEKAG": [
+    "industrial",
+    0
+   ],
+   "SRVGY": [
+    "realEstate",
+    9.93
+   ],
+   "KRDMB": [
+    "metals",
+    0
+   ],
+   "QUAGR": [
+    "construction",
+    0
+   ],
+   "ISBIR": [
+    "textile",
+    2.33
+   ],
+   "TAVHL": [
+    "transport",
+    1.26
+   ],
+   "INTEK": [
     "industrial",
     0
    ],
@@ -1586,157 +370,381 @@
     "industrial",
     0
    ],
-   "ADESE": [
-    "realEstate",
+   "FORTE": [
+    "tech",
     0
    ],
-   "MRSHL": [
+   "POLTK": [
+    "chemicals",
+    0
+   ],
+   "SUNTK": [
+    "textile",
+    4.15
+   ],
+   "BALSU": [
+    "food",
+    0
+   ],
+   "GATEG": [
     "industrial",
     0
    ],
-   "SEGYO": [
+   "PCILT": [
+    "telecom",
+    10.25
+   ],
+   "VERUS": [
+    "finance",
+    0
+   ],
+   "SANFM": [
+    "industrial",
+    0.76
+   ],
+   "AKSA": [
+    "textile",
+    5.86
+   ],
+   "KUYAS": [
     "realEstate",
+    0
+   ],
+   "PGSUS": [
+    "transport",
+    0
+   ],
+   "QNBTR": [
+    "banks",
+    0
+   ],
+   "MMCAS": [
+    "transport",
+    0
+   ],
+   "AKFGY": [
+    "realEstate",
+    0.72
+   ],
+   "BESTE": [
+    "energy",
+    0
+   ],
+   "SAYAS": [
+    "industrial",
+    0
+   ],
+   "ORGE": [
+    "construction",
+    0
+   ],
+   "AKFYE": [
+    "energy",
+    0
+   ],
+   "INTET": [
+    "semis",
     0
    ],
    "BMSCH": [
     "metals",
     0
    ],
-   "BERA": [
-    "industrial",
+   "OSMEN": [
+    "finance",
+    3.98
+   ],
+   "ANELE": [
+    "construction",
     0
    ],
-   "MOBTL": [
-    "industrial",
+   "YAPRK": [
+    "food",
+    0.41
+   ],
+   "ALTIN": [
+    null,
+    null
+   ],
+   "TDGYO": [
+    "realEstate",
     0
    ],
-   "RODRG": [
+   "GRNYO": [
+    "finance",
+    0
+   ],
+   "ATAKP": [
+    "food",
+    2.22
+   ],
+   "CMENT": [
+    "construction",
+    0
+   ],
+   "UFUK": [
+    "finance",
+    0
+   ],
+   "BVSAN": [
+    "industrial",
+    1.85
+   ],
+   "PASEU": [
+    "transport",
+    0
+   ],
+   "MOPAS": [
+    "retail",
+    4.18
+   ],
+   "MRGYO": [
+    "realEstate",
+    0
+   ],
+   "KOPOL": [
     "textile",
     0
+   ],
+   "NUGYO": [
+    "realEstate",
+    0
+   ],
+   "PKART": [
+    "industrial",
+    0
+   ],
+   "MAALT": [
+    "tourism",
+    0
+   ],
+   "TURGG": [
+    "realEstate",
+    0
+   ],
+   "TGSAS": [
+    "industrial",
+    0.27
+   ],
+   "USHOL": [
+    "industrial",
+    0
+   ],
+   "OZYSR": [
+    "metals",
+    0
+   ],
+   "GENIL": [
+    "health",
+    1.25
+   ],
+   "MAKIM": [
+    "tech",
+    0
+   ],
+   "BULGS": [
+    "finance",
+    3.79
+   ],
+   "OTKAR": [
+    "defence",
+    0
+   ],
+   "ESEN": [
+    "energy",
+    0
+   ],
+   "GWIND": [
+    "energy",
+    3.74
+   ],
+   "CMBTN": [
+    "construction",
+    0
+   ],
+   "BEGYO": [
+    "realEstate",
+    0
+   ],
+   "EYGYO": [
+    "realEstate",
+    1.67
+   ],
+   "IZMDC": [
+    "metals",
+    0
+   ],
+   "BIOEN": [
+    "energy",
+    0
+   ],
+   "ARCLK": [
+    "retail",
+    0
+   ],
+   "RAYSG": [
+    "finance",
+    0
+   ],
+   "TRENJ": [
+    "energy",
+    0
+   ],
+   "HUBVC": [
+    "finance",
+    0
+   ],
+   "HEKTS": [
+    "chemicals",
+    0
+   ],
+   "KOTON": [
+    "textile",
+    0
+   ],
+   "GENTS": [
+    "industrial",
+    8.28
+   ],
+   "RYGYO": [
+    "realEstate",
+    0
+   ],
+   "DUNYH": [
+    "food",
+    0
+   ],
+   "KRDMA": [
+    "metals",
+    0
+   ],
+   "TTRAK": [
+    "industrial",
+    0
+   ],
+   "DERIM": [
+    "textile",
+    0
+   ],
+   "HKTM": [
+    "industrial",
+    0
+   ],
+   "BMSTL": [
+    "metals",
+    0
+   ],
+   "MAGEN": [
+    "energy",
+    0
+   ],
+   "BNTAS": [
+    "industrial",
+    0
+   ],
+   "ARFYE": [
+    "energy",
+    0
+   ],
+   "LILAK": [
+    "food",
+    9.05
+   ],
+   "GLYHO": [
+    "finance",
+    0.73
+   ],
+   "GOLDA": [
+    "food",
+    null
+   ],
+   "PLTUR": [
+    "transport",
+    9.63
+   ],
+   "ESCOM": [
+    "tech",
+    0
+   ],
+   "ALKIM": [
+    "metals",
+    0
+   ],
+   "OZSUB": [
+    "food",
+    2.29
+   ],
+   "KMPUR": [
+    "industrial",
+    0
+   ],
+   "EDIP": [
+    "realEstate",
+    0
+   ],
+   "MANAS": [
+    "industrial",
+    0
+   ],
+   "PSDTC": [
+    "textile",
+    2.95
+   ],
+   "VERTU": [
+    "finance",
+    0
+   ],
+   "ZGOLD": [
+    null,
+    null
    ],
    "ISVEA": [
     "industrial",
     null
    ],
-   "SANEL": [
-    "industrial",
-    0
-   ],
-   "TKNSA": [
-    "retail",
-    0
-   ],
-   "LXGYO": [
-    "realEstate",
-    0
-   ],
-   "ALKA": [
-    "metals",
-    0
-   ],
-   "SAFKR": [
-    "industrial",
-    0
-   ],
-   "GOLTS": [
-    "construction",
-    1.97
-   ],
-   "ANHYT": [
-    "finance",
-    9.91
-   ],
-   "SOHOE": [
+   "KONTR": [
     "energy",
+    0.9
+   ],
+   "ENERY": [
+    "energy",
+    0.11
+   ],
+   "NETGL": [
+    "industrial",
     0
    ],
-   "MACKO": [
-    "telecom",
-    17.46
-   ],
-   "SOKM": [
-    "retail",
-    0
-   ],
-   "CITAS": [
-    "retail",
-    0
-   ],
-   "YKBNK": [
+   "GARAN": [
     "banks",
+    3.84
+   ],
+   "CASA": [
+    "industrial",
     0
    ],
-   "ISGSY": [
-    "finance",
+   "DYOBY": [
+    "industrial",
     0
    ],
-   "BIGTK": [
-    "telecom",
-    0
-   ],
-   "OBASE": [
-    "tech",
-    0
-   ],
-   "OBAMS": [
+   "SELVA": [
     "food",
-    1.18
+    0
    ],
-   "ADEL": [
-    "autos",
-    3.23
-   ],
-   "ASELS": [
-    "defence",
-    0.13
-   ],
-   "LILAK": [
+   "IZINV": [
     "food",
-    8.94
+    0
    ],
-   "BASGZ": [
-    "energy",
-    6.11
+   "KLKIM": [
+    "chemicals",
+    3.73
    ],
-   "SSAAT": [
+   "FENER": [
     "tourism",
-    null
-   ],
-   "CEMZY": [
-    "food",
     0
    ],
-   "KLSER": [
-    "industrial",
-    0
-   ],
-   "DESA": [
-    "textile",
-    4.15
-   ],
-   "CRFSA": [
-    "retail",
-    0
-   ],
-   "OYYAT": [
+   "ECZYT": [
     "finance",
-    18.32
-   ],
-   "INTEK": [
-    "industrial",
-    0
-   ],
-   "AFYON": [
-    "construction",
-    14.31
-   ],
-   "ULUUN": [
-    "food",
-    0
-   ],
-   "ULUSE": [
-    "industrial",
-    0
+    4.36
    ],
    "MAKTK": [
     "industrial",
@@ -1746,403 +754,339 @@
     "industrial",
     0
    ],
-   "BIGEN": [
-    "energy",
-    0
-   ],
-   "BRKO": [
-    "retail",
-    0
-   ],
-   "SAHOL": [
-    "banks",
-    1.85
-   ],
-   "TUPRS": [
-    "energy",
-    5.12
-   ],
-   "SASA": [
+   "RUBNS": [
     "textile",
     0
    ],
-   "MTRYO": [
-    null,
-    0.86
-   ],
-   "ISKPL": [
-    "industrial",
-    0.02
-   ],
-   "ULKER": [
-    "food",
-    9.25
-   ],
-   "KRSTL": [
+   "KRPLS": [
     "food",
     0
    ],
-   "PETKM": [
-    "chemicals",
-    0
-   ],
-   "OTTO": [
-    "food",
-    0
-   ],
-   "SEGMN": [
-    "food",
-    0
-   ],
-   "ANSGR": [
-    "finance",
-    6.75
-   ],
-   "DARDL": [
-    "food",
-    0
-   ],
-   "BETAE": [
-    "industrial",
-    null
-   ],
-   "BTCIM": [
-    "construction",
-    0
-   ],
-   "MOGAN": [
-    "energy",
-    0
-   ],
-   "ISGLK": [
+   "GLDTR": [
     null,
     null
    ],
-   "COSMO": [
-    "industrial",
-    0
-   ],
-   "MEKAG": [
-    "industrial",
-    0
-   ],
-   "ISBTR": [
-    "banks",
-    0
-   ],
-   "CEOEM": [
+   "BIGCH": [
     "tourism",
-    0
+    5.08
    ],
-   "TUCLK": [
-    "metals",
-    0
+   "ELITE": [
+    "food",
+    0.63
    ],
-   "GOODY": [
-    "autos",
-    0
+   "ZPT10": [
+    null,
+    null
    ],
-   "MAKIM": [
-    "tech",
-    0
-   ],
-   "ESEN": [
+   "AYGAZ": [
     "energy",
-    0
+    5.2
    ],
-   "DEVA": [
-    "health",
-    0
-   ],
-   "BSOKE": [
-    "construction",
-    0
-   ],
-   "TARKM": [
-    "chemicals",
-    0
-   ],
-   "ARDYZ": [
-    "tech",
-    0.08
-   ],
-   "KLRHO": [
-    "food",
-    0
-   ],
-   "AGYO": [
-    "realEstate",
-    0
-   ],
-   "YAYLA": [
-    "construction",
-    0
-   ],
-   "ADGYO": [
-    "finance",
-    0
-   ],
-   "DOFRB": [
-    "industrial",
-    0
-   ],
-   "TUKAS": [
-    "food",
-    0
-   ],
-   "BMSTL": [
-    "metals",
-    0
-   ],
-   "FROTO": [
-    "autos",
-    10.04
-   ],
-   "CGCAM": [
+   "BIZIM": [
     "retail",
     0
    ],
-   "SKYLP": [
-    "industrial",
+   "MEGAP": [
+    "textile",
     0
    ],
-   "EUPWR": [
-    "industrial",
+   "GSDHO": [
+    "transport",
     0
-   ],
-   "YGGYO": [
-    "realEstate",
-    5.75
-   ],
-   "USAK": [
-    "industrial",
-    0
-   ],
-   "EGSER": [
-    "industrial",
-    0
-   ],
-   "OYAKC": [
-    "construction",
-    5.61
-   ],
-   "VESTL": [
-    "retail",
-    0
-   ],
-   "GARFA": [
-    "finance",
-    0
-   ],
-   "ALARK": [
-    "realEstate",
-    2.91
    ],
    "HTTBT": [
     "tech",
     0
    ],
-   "ECOGR": [
-    "energy",
-    0
-   ],
-   "GENKM": [
-    "chemicals",
-    3.7
-   ],
-   "KIMMR": [
-    "retail",
-    4.13
-   ],
-   "THYAO": [
-    "transport",
-    2.17
-   ],
-   "QUICK": [
-    "finance",
-    0
-   ],
-   "TATGD": [
-    "food",
-    0
-   ],
-   "HALKB": [
-    "banks",
-    0
-   ],
-   "INVES": [
-    "finance",
-    0
-   ],
-   "KCHOL": [
-    "energy",
-    3.62
-   ],
-   "KLGYO": [
+   "IHLGM": [
     "realEstate",
     0
    ],
-   "AHGAZ": [
+   "YEOTK": [
     "energy",
-    0.12
-   ],
-   "DCTTR": [
-    "industrial",
     0
    ],
-   "ESCAR": [
-    "finance",
-    3.35
+   "SONME": [
+    "textile",
+    0.76
    ],
-   "YIGIT": [
-    "industrial",
+   "KRTEK": [
+    "textile",
     0
    ],
-   "ZPBDL": [
+   "RGYAS": [
+    "realEstate",
+    5.28
+   ],
+   "OPT25": [
     null,
     null
    ],
-   "KLSYN": [
-    "retail",
-    1.15
-   ],
-   "ODAS": [
-    "energy",
-    0
-   ],
-   "DZGYO": [
-    "realEstate",
-    0
-   ],
-   "TBORG": [
-    "food",
-    8.46
-   ],
-   "DOFER": [
-    "metals",
-    1.07
-   ],
-   "CEMTS": [
-    "metals",
-    5.19
-   ],
-   "OYLUM": [
-    "food",
-    0
-   ],
-   "OPTLR": [
+   "GMSTR": [
     null,
     null
    ],
-   "NTGAZ": [
-    "energy",
-    10.38
+   "ISSEN": [
+    "textile",
+    0.94
    ],
-   "TMPOL": [
-    "chemicals",
-    0
-   ],
-   "SUWEN": [
-    "tech",
-    4.06
-   ],
-   "ISFIN": [
-    "finance",
-    0
-   ],
-   "AKSGY": [
+   "PEKGY": [
     "realEstate",
-    5.51
-   ],
-   "CASA": [
-    "industrial",
     0
    ],
-   "NTHOL": [
-    "tourism",
-    0
+   "LIDFA": [
+    "finance",
+    7.12
    ],
-   "ATLAS": [
-    null,
-    0.72
-   ],
-   "OZATD": [
-    "industrial",
+   "BIGTK": [
+    "telecom",
     0
    ],
    "YYAPI": [
     "construction",
     0
    ],
+   "SAHOL": [
+    "banks",
+    1.91
+   ],
+   "KARTN": [
+    "industrial",
+    0
+   ],
+   "OPK30": [
+    null,
+    null
+   ],
+   "GLRYH": [
+    "finance",
+    0
+   ],
+   "GRTHO": [
+    "industrial",
+    1.42
+   ],
+   "LRSHO": [
+    "food",
+    0
+   ],
+   "VKFYO": [
+    "finance",
+    0
+   ],
+   "FMIZP": [
+    "autos",
+    2.47
+   ],
+   "GOKNR": [
+    "food",
+    9.28
+   ],
+   "AYCES": [
+    "tourism",
+    0
+   ],
+   "SOKM": [
+    "retail",
+    0
+   ],
    "JANTS": [
     "autos",
     0
    ],
-   "AKHAN": [
-    "food",
+   "HALKB": [
+    "banks",
     0
    ],
-   "GEDIK": [
-    "finance",
-    8.33
-   ],
-   "TRCAS": [
+   "BASGZ": [
     "energy",
-    7.82
+    6.33
    ],
-   "ERCB": [
-    "metals",
-    0
+   "DMLKT": [
+    "realEstate",
+    null
    ],
-   "OZYSR": [
-    "metals",
-    0
-   ],
-   "DESPC": [
+   "KAPLM": [
     "industrial",
     0
    ],
-   "BIMAS": [
-    "retail",
-    1.74
-   ],
-   "GMTAS": [
-    "retail",
+   "KAREL": [
+    "tech",
     0
    ],
-   "KUVVA": [
-    "tourism",
-    0
+   "TSKB": [
+    "finance",
+    6.17
    ],
-   "ISSEN": [
-    "textile",
-    0.97
-   ],
-   "IHEVA": [
-    "retail",
-    0
-   ],
-   "NATEN": [
-    "construction",
-    0
-   ],
-   "EKGYO": [
-    "realEstate",
-    3.91
-   ],
-   "VEYAS": [
+   "A1YEN": [
     "energy",
     0
    ],
-   "ASGYO": [
-    "realEstate",
-    1.93
+   "KPEKS": [
+    "industrial",
+    1.36
    ],
-   "EKSUN": [
+   "CELHA": [
+    "metals",
+    0
+   ],
+   "THYAO": [
+    "transport",
+    2.22
+   ],
+   "GUNDG": [
+    "food",
+    0.19
+   ],
+   "SVGYO": [
+    "realEstate",
+    0.28
+   ],
+   "BIMAS": [
+    "retail",
+    1.78
+   ],
+   "TSPOR": [
+    "tourism",
+    0
+   ],
+   "DZGYO": [
+    "realEstate",
+    0
+   ],
+   "AKSUE": [
+    "energy",
+    0
+   ],
+   "ENSRI": [
     "food",
     0
    ],
-   "IZFAS": [
+   "ENTRA": [
+    "energy",
+    0
+   ],
+   "VAKBN": [
+    "banks",
+    0
+   ],
+   "GOZDE": [
+    "finance",
+    0
+   ],
+   "KZGYO": [
+    "realEstate",
+    0
+   ],
+   "KNFRT": [
+    "food",
+    0
+   ],
+   "TARKM": [
+    "chemicals",
+    0
+   ],
+   "LYDYE": [
+    "food",
+    0
+   ],
+   "AKENR": [
+    "energy",
+    0
+   ],
+   "AVOD": [
+    "food",
+    0
+   ],
+   "CGCAM": [
+    "retail",
+    0
+   ],
+   "GRSEL": [
+    "tourism",
+    0.7
+   ],
+   "DMRGD": [
+    "food",
+    0
+   ],
+   "PETUN": [
+    "food",
+    2.98
+   ],
+   "USDTR": [
+    null,
+    null
+   ],
+   "BAKAB": [
+    "industrial",
+    0
+   ],
+   "PRKME": [
+    "metals",
+    0
+   ],
+   "ANSGR": [
+    "finance",
+    6.78
+   ],
+   "IHAAS": [
+    "industrial",
+    0
+   ],
+   "BINHO": [
+    "tech",
+    0
+   ],
+   "ASUZU": [
+    "autos",
+    6.13
+   ],
+   "ISBTR": [
+    "banks",
+    0
+   ],
+   "TEZOL": [
+    "food",
+    7.18
+   ],
+   "FONET": [
+    "tech",
+    0
+   ],
+   "LINK": [
+    "tech",
+    0
+   ],
+   "CCOLA": [
+    "food",
+    1.75
+   ],
+   "CRDFA": [
+    "finance",
+    0
+   ],
+   "PAGYO": [
+    "realEstate",
+    7.2
+   ],
+   "BRLSM": [
+    "metals",
+    0
+   ],
+   "BRKSN": [
+    "industrial",
+    2.39
+   ],
+   "KRVGD": [
+    "food",
+    0.97
+   ],
+   "DMSAS": [
+    "metals",
+    0
+   ],
+   "SEKUR": [
     "industrial",
     0
    ],
@@ -2150,443 +1094,23 @@
     "semis",
     0
    ],
-   "SELVA": [
-    "food",
-    0
-   ],
-   "BESTE": [
-    "energy",
-    0
-   ],
-   "MEPET": [
+   "BEYAZ": [
     "retail",
-    0
+    2.52
    ],
-   "HOROZ": [
-    "transport",
-    0
-   ],
-   "NETAS": [
-    "tech",
-    0
-   ],
-   "ALGYO": [
-    "realEstate",
-    1.98
-   ],
-   "LMKDC": [
-    "construction",
-    10.06
-   ],
-   "HATSN": [
-    "industrial",
-    0
-   ],
-   "PEKGY": [
-    "realEstate",
-    0
-   ],
-   "HUNER": [
-    "energy",
-    0
-   ],
-   "DIRIT": [
-    "textile",
-    0
-   ],
-   "ORCAY": [
+   "BANVT": [
     "food",
     0
    ],
-   "IHLGM": [
-    "realEstate",
-    0
-   ],
-   "VKGYO": [
-    "realEstate",
-    5.67
-   ],
-   "MPARK": [
-    "health",
-    0
-   ],
-   "VSNMD": [
-    "construction",
-    1.38
-   ],
-   "ARCLK": [
-    "retail",
-    0
-   ],
-   "GATEG": [
-    "industrial",
-    0
-   ],
-   "MTRKS": [
-    "tech",
-    1.61
-   ],
-   "IHGZT": [
-    "telecom",
-    0
-   ],
-   "MIATK": [
-    "tech",
-    0
-   ],
-   "YATAS": [
-    "industrial",
-    0
-   ],
-   "ZERGY": [
-    "realEstate",
-    0
-   ],
-   "OZKGY": [
-    "realEstate",
-    1.81
-   ],
-   "DURKN": [
-    "food",
-    1.39
-   ],
-   "SMART": [
-    "tech",
-    0
-   ],
-   "GIPTA": [
-    "industrial",
-    12.14
-   ],
-   "BAGFS": [
-    "chemicals",
-    0
-   ],
-   "PAPIL": [
-    "tech",
-    0
-   ],
-   "OPX30": [
+   "Z30KE": [
     null,
     null
    ],
-   "CELHA": [
-    "metals",
-    0
-   ],
-   "ETILR": [
-    "tourism",
-    0.35
-   ],
-   "SEKFK": [
-    "finance",
-    0
-   ],
-   "HATEK": [
-    "textile",
-    0
-   ],
-   "TOASO": [
-    "autos",
-    8.04
-   ],
-   "HEDEF": [
-    "finance",
-    0
-   ],
-   "ULUFA": [
-    "finance",
-    9.02
-   ],
-   "KERVN": [
-    "tourism",
-    0
-   ],
-   "SKBNK": [
-    "banks",
-    1.61
-   ],
-   "GZNMI": [
-    "tourism",
-    0
-   ],
-   "KZGYO": [
-    "realEstate",
-    0
-   ],
-   "ONRYT": [
-    "tech",
-    0
-   ],
-   "EMPAE": [
-    "semis",
-    0.32
-   ],
-   "BIOEN": [
-    "energy",
-    0
-   ],
-   "SKTAS": [
-    "textile",
-    0
-   ],
-   "GSRAY": [
-    "tourism",
-    0
-   ],
-   "TNZTP": [
-    "health",
-    0
-   ],
-   "RTALB": [
-    "health",
-    0
-   ],
-   "ARSAN": [
-    "textile",
-    0
-   ],
-   "PARSN": [
-    "autos",
-    0
-   ],
-   "TATEN": [
-    "energy",
-    0
-   ],
-   "CATES": [
-    "energy",
-    0
-   ],
-   "ZPT10": [
-    null,
-    null
-   ],
-   "IMASM": [
-    "industrial",
-    0
-   ],
-   "YKSLN": [
-    "industrial",
-    0
-   ],
-   "FONET": [
-    "tech",
-    0
-   ],
-   "EUHOL": [
-    "finance",
-    0
-   ],
-   "OSTIM": [
-    null,
-    0
-   ],
-   "EPLAS": [
-    "industrial",
-    0
-   ],
-   "KRGYO": [
-    "realEstate",
-    1.16
-   ],
-   "YYLGD": [
+   "AKHAN": [
     "food",
     0
    ],
-   "INDES": [
-    "industrial",
-    2.77
-   ],
-   "IDGYO": [
-    "realEstate",
-    0
-   ],
-   "ALKLC": [
-    "food",
-    0.11
-   ],
-   "AVGYO": [
-    "realEstate",
-    0
-   ],
-   "KCAER": [
-    "metals",
-    1.68
-   ],
-   "KMPUR": [
-    "industrial",
-    0
-   ],
-   "AVPGY": [
-    "realEstate",
-    10.1
-   ],
-   "GEREL": [
-    "industrial",
-    0
-   ],
-   "DMLKT": [
-    "realEstate",
-    null
-   ],
-   "AGHOL": [
-    "food",
-    2.92
-   ],
-   "ISMEN": [
-    "finance",
-    12.83
-   ],
-   "GLDTR": [
-    null,
-    null
-   ],
-   "TMSN": [
-    "industrial",
-    0
-   ],
-   "AGROT": [
-    "tech",
-    0
-   ],
-   "EMNIS": [
-    "industrial",
-    0
-   ],
-   "AYGAZ": [
-    "energy",
-    5.07
-   ],
-   "KAREL": [
-    "tech",
-    0
-   ],
-   "EGEGY": [
-    "realEstate",
-    1.6
-   ],
-   "SDTTR": [
-    "defence",
-    0.17
-   ],
-   "EKOS": [
-    "industrial",
-    0
-   ],
-   "IZINV": [
-    "food",
-    0
-   ],
-   "GWIND": [
-    "energy",
-    3.67
-   ],
-   "PKART": [
-    "industrial",
-    0
-   ],
-   "METRO": [
-    "food",
-    0
-   ],
-   "EUREN": [
-    "industrial",
-    0
-   ],
-   "EFOR": [
-    "food",
-    0
-   ],
-   "LIDFA": [
-    "finance",
-    7.12
-   ],
-   "PRDGS": [
-    "finance",
-    0
-   ],
-   "SEYKM": [
-    "health",
-    0
-   ],
-   "PRKME": [
-    "metals",
-    0
-   ],
-   "AKMGY": [
-    "realEstate",
-    8.97
-   ],
-   "CIMSA": [
-    "construction",
-    1.92
-   ],
-   "Z30KP": [
-    null,
-    null
-   ],
-   "MEGMT": [
-    "metals",
-    0
-   ],
-   "PATEK": [
-    "tech",
-    0
-   ],
-   "MEYSU": [
-    "food",
-    0.73
-   ],
-   "BASCM": [
-    "construction",
-    11.33
-   ],
-   "BALAT": [
-    "autos",
-    0
-   ],
-   "BURCE": [
-    "metals",
-    0
-   ],
-   "CVKMD": [
-    "metals",
-    0
-   ],
-   "A1YEN": [
-    "energy",
-    0
-   ],
-   "CONSE": [
-    "energy",
-    0
-   ],
-   "ECZYT": [
-    "finance",
-    4.14
-   ],
-   "USDTR": [
-    null,
-    null
-   ],
-   "FRIGO": [
-    "food",
-    0
-   ],
-   "RYGYO": [
-    "realEstate",
-    0
-   ],
-   "ELITE": [
-    "food",
-    0.62
-   ],
-   "KOTON": [
-    "textile",
-    0
-   ],
-   "ENSRI": [
+   "EKSUN": [
     "food",
     0
    ],
@@ -2594,1333 +1118,1849 @@
     "food",
     0
    ],
+   "IHEVA": [
+    "retail",
+    0
+   ],
+   "CVKMD": [
+    "metals",
+    0
+   ],
+   "NTHOL": [
+    "tourism",
+    0
+   ],
+   "MAVI": [
+    "textile",
+    5.64
+   ],
+   "SNGYO": [
+    "realEstate",
+    0
+   ],
+   "IHYAY": [
+    "telecom",
+    0
+   ],
+   "BARMA": [
+    "industrial",
+    0
+   ],
+   "CEMAS": [
+    "metals",
+    0
+   ],
+   "EKDMR": [
+    "metals",
+    0
+   ],
+   "SUWEN": [
+    "tech",
+    4.12
+   ],
+   "BRMEN": [
+    "textile",
+    0
+   ],
+   "DCTTR": [
+    "industrial",
+    0
+   ],
+   "ALCTL": [
+    "tech",
+    0
+   ],
+   "PATEK": [
+    "tech",
+    0
+   ],
+   "ETILR": [
+    "tourism",
+    0.35
+   ],
+   "ZGYO": [
+    "realEstate",
+    0
+   ],
+   "TBORG": [
+    "food",
+    8.37
+   ],
+   "ETYAT": [
+    "finance",
+    0
+   ],
+   "OTTO": [
+    "food",
+    0
+   ],
+   "CATES": [
+    "energy",
+    0
+   ],
+   "DURDO": [
+    "industrial",
+    0
+   ],
+   "VANGD": [
+    "food",
+    0
+   ],
+   "HLGYO": [
+    "realEstate",
+    29.1
+   ],
+   "ULUSE": [
+    "industrial",
+    0
+   ],
+   "MEPET": [
+    "retail",
+    0
+   ],
+   "OZKGY": [
+    "realEstate",
+    1.84
+   ],
+   "VBTYZ": [
+    "tech",
+    0
+   ],
+   "ZPBDL": [
+    null,
+    null
+   ],
+   "AKBNK": [
+    "banks",
+    3.91
+   ],
+   "ERBOS": [
+    "metals",
+    3.24
+   ],
+   "CITAS": [
+    "retail",
+    0
+   ],
+   "BURCE": [
+    "metals",
+    0
+   ],
+   "ALBTN": [
+    "construction",
+    0
+   ],
+   "OZGYO": [
+    "realEstate",
+    1.21
+   ],
+   "AHGAZ": [
+    "energy",
+    0.13
+   ],
+   "SAMAT": [
+    "industrial",
+    0
+   ],
+   "ISGYO": [
+    "realEstate",
+    0.54
+   ],
+   "ISYAT": [
+    null,
+    0
+   ],
+   "PRKAB": [
+    "industrial",
+    0
+   ],
+   "MEDTR": [
+    "health",
+    1.49
+   ],
+   "SURGY": [
+    "realEstate",
+    0
+   ],
+   "MOGAN": [
+    "energy",
+    0
+   ],
+   "GEDZA": [
+    "industrial",
+    0
+   ],
+   "CRFSA": [
+    "retail",
+    0
+   ],
+   "TKNKA": [
+    "industrial",
+    0
+   ],
+   "COSMO": [
+    "industrial",
+    0
+   ],
+   "YGGYO": [
+    "realEstate",
+    5.69
+   ],
+   "ARASE": [
+    "energy",
+    4
+   ],
+   "MASFN": [
+    "construction",
+    0
+   ],
+   "POLHO": [
+    "industrial",
+    0
+   ],
+   "LMKDC": [
+    "construction",
+    10.24
+   ],
+   "GOLTS": [
+    "construction",
+    2.05
+   ],
+   "EMKEL": [
+    "industrial",
+    0
+   ],
+   "TOASO": [
+    "autos",
+    8.08
+   ],
+   "BALAT": [
+    "autos",
+    0
+   ],
+   "BIENY": [
+    "construction",
+    0
+   ],
+   "A1CAP": [
+    "finance",
+    0
+   ],
+   "ZRGYO": [
+    "realEstate",
+    0.51
+   ],
+   "ZRE20": [
+    null,
+    null
+   ],
+   "SOKE": [
+    "food",
+    0
+   ],
+   "HUNER": [
+    "energy",
+    0
+   ],
+   "MACKO": [
+    "telecom",
+    17.87
+   ],
+   "GSRAY": [
+    "tourism",
+    0
+   ],
+   "ECILC": [
+    "health",
+    3.96
+   ],
+   "APBDL": [
+    null,
+    null
+   ],
+   "IEYHO": [
+    "industrial",
+    0
+   ],
+   "SASA": [
+    "textile",
+    0
+   ],
+   "NUHCM": [
+    "construction",
+    13.51
+   ],
+   "BAGFS": [
+    "chemicals",
+    0
+   ],
+   "PNLSN": [
+    "construction",
+    2.5
+   ],
+   "PRZMA": [
+    "industrial",
+    0
+   ],
+   "PNSUT": [
+    "food",
+    0
+   ],
+   "AVTUR": [
+    null,
+    0
+   ],
+   "DGGYO": [
+    "realEstate",
+    0
+   ],
+   "RODRG": [
+    "textile",
+    0
+   ],
+   "OYLUM": [
+    "food",
+    0
+   ],
+   "SERNT": [
+    "industrial",
+    0
+   ],
+   "ACSEL": [
+    "chemicals",
+    0
+   ],
+   "SMRVA": [
+    "industrial",
+    4.99
+   ],
+   "KORDS": [
+    "textile",
+    0
+   ],
+   "BJKAS": [
+    "tourism",
+    0
+   ],
+   "AHSGY": [
+    "realEstate",
+    1.08
+   ],
+   "KUTPO": [
+    "retail",
+    0
+   ],
+   "EREGL": [
+    "metals",
+    1.83
+   ],
+   "ERCB": [
+    "metals",
+    0
+   ],
+   "GMTAS": [
+    "retail",
+    0
+   ],
+   "MTRKS": [
+    "tech",
+    1.75
+   ],
+   "KIMMR": [
+    "retail",
+    4.15
+   ],
+   "AKMGY": [
+    "realEstate",
+    9.37
+   ],
+   "ORZAX": [
+    "health",
+    null
+   ],
+   "CIMSA": [
+    "construction",
+    1.95
+   ],
+   "TUPRS": [
+    "energy",
+    5.15
+   ],
+   "SKTAS": [
+    "textile",
+    0
+   ],
+   "DOAS": [
+    "retail",
+    27.68
+   ],
+   "FLAP": [
+    "tourism",
+    1.15
+   ],
+   "KTLEV": [
+    "finance",
+    0.77
+   ],
+   "TRMET": [
+    "metals",
+    0
+   ],
+   "OZATD": [
+    "industrial",
+    0
+   ],
+   "TLMAN": [
+    "transport",
+    0
+   ],
+   "MARMR": [
+    "realEstate",
+    0
+   ],
+   "BOBET": [
+    "construction",
+    2.87
+   ],
+   "QUICK": [
+    "finance",
+    0
+   ],
+   "HDFGS": [
+    "finance",
+    0
+   ],
+   "BYDNR": [
+    "tourism",
+    0
+   ],
+   "RALYH": [
+    "construction",
+    0
+   ],
+   "MPARK": [
+    "health",
+    0
+   ],
+   "AYES": [
+    "metals",
+    1.65
+   ],
+   "VAKFN": [
+    "finance",
+    0
+   ],
+   "MERCN": [
+    "industrial",
+    2.42
+   ],
+   "EDATA": [
+    "industrial",
+    0
+   ],
+   "BSOKE": [
+    "construction",
+    0
+   ],
+   "KRDMD": [
+    "metals",
+    0
+   ],
+   "PINSU": [
+    "food",
+    0
+   ],
+   "OPTLR": [
+    null,
+    null
+   ],
+   "AKSEN": [
+    "energy",
+    0
+   ],
+   "VAKKO": [
+    "textile",
+    15.05
+   ],
+   "AVPGY": [
+    "realEstate",
+    10.56
+   ],
+   "AAGYO": [
+    "realEstate",
+    null
+   ],
+   "SDTTR": [
+    "defence",
+    0.18
+   ],
+   "TCKRC": [
+    "metals",
+    0
+   ],
+   "YAYLA": [
+    "construction",
+    0
+   ],
+   "INVES": [
+    "finance",
+    0
+   ],
+   "KUVVA": [
+    "tourism",
+    0
+   ],
+   "AZTEK": [
+    "industrial",
+    0
+   ],
+   "ANGEN": [
+    "health",
+    0
+   ],
+   "ARENA": [
+    "industrial",
+    0
+   ],
+   "YBTAS": [
+    "construction",
+    0
+   ],
+   "MZHLD": [
+    "industrial",
+    0
+   ],
+   "SILVR": [
+    "industrial",
+    0
+   ],
+   "EUHOL": [
+    "finance",
+    0
+   ],
+   "DOCO": [
+    "tourism",
+    1.07
+   ],
+   "BAYRK": [
+    "textile",
+    0
+   ],
+   "EKIM": [
+    "finance",
+    null
+   ],
+   "TUCLK": [
+    "metals",
+    0
+   ],
+   "METRO": [
+    "food",
+    0
+   ],
+   "IDGYO": [
+    "realEstate",
+    0
+   ],
+   "SEKFK": [
+    "finance",
+    0
+   ],
+   "DAGI": [
+    "textile",
+    0
+   ],
+   "FROTO": [
+    "autos",
+    10.32
+   ],
+   "MARBL": [
+    "construction",
+    0
+   ],
+   "RYSAS": [
+    "transport",
+    0
+   ],
+   "TSGYO": [
+    "realEstate",
+    0
+   ],
+   "BFREN": [
+    "autos",
+    0
+   ],
+   "MNDRS": [
+    "textile",
+    0
+   ],
    "BAHKM": [
     "industrial",
     0
    ],
-   "BRYAT": [
-    null,
-    14.65
+   "FRMPL": [
+    "industrial",
+    0
    ],
-   "CRDFA": [
+   "KLYPV": [
+    "industrial",
+    0
+   ],
+   "SARAE": [
+    "industrial",
+    null
+   ],
+   "BLUME": [
+    "tourism",
+    0
+   ],
+   "YESIL": [
+    null,
+    0
+   ],
+   "DAPGM": [
+    "realEstate",
+    0
+   ],
+   "EGSER": [
+    "industrial",
+    0
+   ],
+   "IHGZT": [
+    "telecom",
+    0
+   ],
+   "RUZYE": [
+    "food",
+    0
+   ],
+   "REEDR": [
+    "tech",
+    0
+   ],
+   "KLRHO": [
+    "food",
+    0
+   ],
+   "ZEDUR": [
+    "tourism",
+    0
+   ],
+   "GEDIK": [
+    "finance",
+    8.31
+   ],
+   "AKGRT": [
     "finance",
     0
    ],
-   "DOHOL": [
-    "retail",
-    2.03
+   "ODINE": [
+    "tech",
+    0
    ],
-   "SANKO": [
+   "ARSAN": [
     "textile",
     0
    ],
-   "RGYAS": [
+   "AGESA": [
+    "finance",
+    3.49
+   ],
+   "EPLAS": [
+    "industrial",
+    0
+   ],
+   "DOFER": [
+    "metals",
+    1.08
+   ],
+   "NETAS": [
+    "tech",
+    0
+   ],
+   "SNPAM": [
+    "textile",
+    0
+   ],
+   "ARDYZ": [
+    "tech",
+    0.08
+   ],
+   "PAMEL": [
+    "energy",
+    0
+   ],
+   "BKRGY": [
     "realEstate",
-    5.15
+    0
+   ],
+   "SEYKM": [
+    "health",
+    0
+   ],
+   "DERHL": [
+    "textile",
+    0
+   ],
+   "ALFAS": [
+    "energy",
+    0.79
+   ],
+   "LXGYO": [
+    "realEstate",
+    0
+   ],
+   "GESAN": [
+    "tech",
+    0
+   ],
+   "RNPOL": [
+    "industrial",
+    0
+   ],
+   "AKCNS": [
+    "construction",
+    1.19
+   ],
+   "DOFRB": [
+    "industrial",
+    0
+   ],
+   "ICUGS": [
+    "finance",
+    0
+   ],
+   "EUYO": [
+    "finance",
+    0
+   ],
+   "ULAS": [
+    "tourism",
+    0
+   ],
+   "BTCIM": [
+    "construction",
+    0
+   ],
+   "KFEIN": [
+    "tech",
+    0.45
+   ],
+   "TURSG": [
+    "finance",
+    5.77
+   ],
+   "ULUUN": [
+    "food",
+    0
+   ],
+   "BURVA": [
+    "industrial",
+    0
+   ],
+   "ENKAI": [
+    "construction",
+    5.29
+   ],
+   "KCAER": [
+    "metals",
+    1.75
+   ],
+   "YUNSA": [
+    "textile",
+    6.22
+   ],
+   "OYAKC": [
+    "construction",
+    6.05
+   ],
+   "ADESE": [
+    "realEstate",
+    0
+   ],
+   "AVHOL": [
+    "health",
+    0
+   ],
+   "OFSYM": [
+    "food",
+    2.27
+   ],
+   "EGGUB": [
+    "chemicals",
+    3.16
+   ],
+   "GIPTA": [
+    "industrial",
+    12.54
+   ],
+   "INGRM": [
+    "industrial",
+    0
+   ],
+   "SKBNK": [
+    "banks",
+    1.71
+   ],
+   "INFO": [
+    "finance",
+    0
+   ],
+   "BERA": [
+    "industrial",
+    0
+   ],
+   "GLRMK": [
+    "construction",
+    0
+   ],
+   "EUPWR": [
+    "industrial",
+    0
+   ],
+   "KARSN": [
+    "industrial",
+    0
+   ],
+   "AVGYO": [
+    "realEstate",
+    0
+   ],
+   "EKGYO": [
+    "realEstate",
+    3.98
+   ],
+   "ATSYH": [
+    null,
+    0
+   ],
+   "DGNMO": [
+    "retail",
+    0
+   ],
+   "ECOGR": [
+    "energy",
+    0
+   ],
+   "PKENT": [
+    "tourism",
+    0
+   ],
+   "APX30": [
+    null,
+    null
+   ],
+   "GSDDE": [
+    "transport",
+    0
+   ],
+   "MSGYO": [
+    "realEstate",
+    10.89
+   ],
+   "BRKVY": [
+    "finance",
+    2.03
+   ],
+   "ALCAR": [
+    "industrial",
+    0
+   ],
+   "ANHYT": [
+    "finance",
+    10.14
+   ],
+   "ATAGY": [
+    "realEstate",
+    0
+   ],
+   "CWENE": [
+    "semis",
+    0
+   ],
+   "NATEN": [
+    "construction",
+    0
+   ],
+   "INDES": [
+    "industrial",
+    2.84
+   ],
+   "DIRIT": [
+    "textile",
+    0
+   ],
+   "DSTKF": [
+    "finance",
+    0
+   ],
+   "TEKTU": [
+    "tourism",
+    0
+   ],
+   "GLBMD": [
+    "finance",
+    0
+   ],
+   "AYEN": [
+    "energy",
+    3.61
+   ],
+   "TKFEN": [
+    "construction",
+    0.18
+   ],
+   "KATMR": [
+    "defence",
+    0
+   ],
+   "ASELS": [
+    "defence",
+    0.13
+   ],
+   "TRGYO": [
+    "realEstate",
+    6.35
+   ],
+   "MTRYO": [
+    null,
+    0.9
+   ],
+   "KSTUR": [
+    "tourism",
+    1.22
+   ],
+   "BINBN": [
+    "industrial",
+    0
+   ],
+   "HATEK": [
+    "textile",
+    0
+   ],
+   "LIDER": [
+    "finance",
+    2.89
+   ],
+   "CANTE": [
+    "energy",
+    0
+   ],
+   "TNZTP": [
+    "health",
+    0
+   ],
+   "KAYSE": [
+    "health",
+    0
+   ],
+   "TKNSA": [
+    "retail",
+    0
+   ],
+   "IZFAS": [
+    "industrial",
+    0
+   ],
+   "ARMGD": [
+    "food",
+    0
+   ],
+   "YKBNK": [
+    "banks",
+    0
+   ],
+   "BRYAT": [
+    null,
+    14.95
+   ],
+   "HOROZ": [
+    "transport",
+    0
+   ],
+   "KLSYN": [
+    "retail",
+    1.15
+   ],
+   "DARDL": [
+    "food",
+    0
+   ],
+   "MCARD": [
+    "industrial",
+    8.2
+   ],
+   "ULUFA": [
+    "finance",
+    9.02
+   ],
+   "INVEO": [
+    "finance",
+    0
+   ],
+   "TUREX": [
+    "finance",
+    0
+   ],
+   "YKSLN": [
+    "industrial",
+    0
+   ],
+   "VKGYO": [
+    "realEstate",
+    5.76
+   ],
+   "ALARK": [
+    "realEstate",
+    2.95
+   ],
+   "EFOR": [
+    "food",
+    0
+   ],
+   "ISGSY": [
+    "finance",
+    0
+   ],
+   "ERSU": [
+    "food",
+    0
+   ],
+   "GENKM": [
+    "chemicals",
+    3.84
+   ],
+   "ASTOR": [
+    "industrial",
+    1.41
+   ],
+   "VESTL": [
+    "retail",
+    0
+   ],
+   "BRKO": [
+    "retail",
+    0
+   ],
+   "KOCMT": [
+    "metals",
+    0
+   ],
+   "GOODY": [
+    "autos",
+    0
+   ],
+   "BORSK": [
+    "food",
+    4.63
+   ],
+   "HATSN": [
+    "industrial",
+    0
+   ],
+   "CEMZY": [
+    "food",
+    0
+   ],
+   "NETCD": [
+    "tech",
+    6.37
+   ],
+   "KCHOL": [
+    "energy",
+    3.71
+   ],
+   "BRISA": [
+    "autos",
+    0
+   ],
+   "UNLU": [
+    "finance",
+    0
+   ],
+   "AKSGY": [
+    "realEstate",
+    5.64
+   ],
+   "IZENR": [
+    "energy",
+    0
+   ],
+   "KRONT": [
+    "telecom",
+    0
+   ],
+   "PAPIL": [
+    "tech",
+    0
+   ],
+   "SELEC": [
+    "health",
+    0.52
+   ],
+   "MEGMT": [
+    "metals",
+    0
+   ],
+   "ISFIN": [
+    "finance",
+    0
+   ],
+   "TABGD": [
+    "tourism",
+    2.87
+   ],
+   "PARSN": [
+    "autos",
+    0
+   ],
+   "ADEL": [
+    "autos",
+    3.31
+   ],
+   "EGPRO": [
+    "industrial",
+    4.3
+   ],
+   "EGEPO": [
+    "health",
+    0
+   ],
+   "ATEKS": [
+    "textile",
+    0
+   ],
+   "HURGZ": [
+    "telecom",
+    0
+   ],
+   "QTEMZ": [
+    null,
+    null
+   ],
+   "EUKYO": [
+    "finance",
+    0
+   ],
+   "GEREL": [
+    "industrial",
+    0
+   ],
+   "VAKFA": [
+    "finance",
+    0
+   ],
+   "ZOREN": [
+    "energy",
+    0
+   ],
+   "ALKA": [
+    "metals",
+    0
+   ],
+   "ATATP": [
+    "tech",
+    0.57
+   ],
+   "TRHOL": [
+    "finance",
+    0
+   ],
+   "ALGYO": [
+    "realEstate",
+    2.03
+   ],
+   "PAHOL": [
+    null,
+    0
+   ],
+   "ATLAS": [
+    null,
+    0.75
+   ],
+   "AFYON": [
+    "construction",
+    14.75
+   ],
+   "FZLGY": [
+    "realEstate",
+    0
+   ],
+   "ISCTR": [
+    "banks",
+    4.8
+   ],
+   "CEMTS": [
+    "metals",
+    5.28
+   ],
+   "KRSTL": [
+    "food",
+    0
+   ],
+   "EKIZ": [
+    "food",
+    0
+   ],
+   "RTALB": [
+    "health",
+    0
+   ],
+   "AGHOL": [
+    "food",
+    3.06
+   ],
+   "LUKSK": [
+    "food",
+    0
+   ],
+   "SEGYO": [
+    "realEstate",
+    0
+   ],
+   "ICBCT": [
+    "banks",
+    0
+   ],
+   "HRKET": [
+    "transport",
+    0
+   ],
+   "INTEM": [
+    "industrial",
+    0
+   ],
+   "NIBAS": [
+    "construction",
+    0
+   ],
+   "AGYO": [
+    "realEstate",
+    0
+   ],
+   "OYAYO": [
+    "finance",
+    0
+   ],
+   "PETKM": [
+    "chemicals",
+    0
+   ],
+   "CLEBI": [
+    "transport",
+    9.02
+   ],
+   "TRILC": [
+    "health",
+    0
+   ],
+   "GUBRF": [
+    "chemicals",
+    1.62
+   ],
+   "ADGYO": [
+    "finance",
+    0
+   ],
+   "AYDEM": [
+    "energy",
+    0
+   ],
+   "BUCIM": [
+    "metals",
+    1.71
+   ],
+   "KLSER": [
+    "industrial",
+    0
+   ],
+   "OPX30": [
+    null,
+    null
+   ],
+   "KENT": [
+    "food",
+    0
+   ],
+   "ENJSA": [
+    "energy",
+    4.73
+   ],
+   "LOGO": [
+    "tech",
+    4.49
+   ],
+   "BRSAN": [
+    "metals",
+    0
+   ],
+   "VRGYO": [
+    "realEstate",
+    0
+   ],
+   "SNICA": [
+    "industrial",
+    0
+   ],
+   "QNBFK": [
+    "finance",
+    0
+   ],
+   "ESCAR": [
+    "finance",
+    3.61
+   ],
+   "TRALT": [
+    "metals",
+    1.42
+   ],
+   "DESA": [
+    "textile",
+    4.31
+   ],
+   "OSTIM": [
+    null,
+    0
+   ],
+   "OYYAT": [
+    "finance",
+    18.32
+   ],
+   "TMSN": [
+    "industrial",
+    0
+   ],
+   "TMPOL": [
+    "chemicals",
+    0
+   ],
+   "VEYAS": [
+    "energy",
+    0
+   ],
+   "MEYSU": [
+    "food",
+    0.74
+   ],
+   "OPTGY": [
+    null,
+    null
+   ],
+   "SSAAT": [
+    "tourism",
+    null
+   ],
+   "BIGEN": [
+    "energy",
+    0
    ],
    "VESBE": [
     "retail",
-    1.36
+    1.42
+   ],
+   "GLCVY": [
+    "finance",
+    8.14
+   ],
+   "AGROT": [
+    "tech",
+    0
+   ],
+   "YATAS": [
+    "industrial",
+    0
+   ],
+   "ONCSM": [
+    "health",
+    0
+   ],
+   "ISGLK": [
+    null,
+    null
+   ],
+   "ONRYT": [
+    "tech",
+    0
+   ],
+   "EUREN": [
+    "industrial",
+    0
+   ],
+   "TEHOL": [
+    "realEstate",
+    0
+   ],
+   "LKMNH": [
+    "health",
+    5.68
+   ],
+   "DITAS": [
+    "autos",
+    0
+   ],
+   "TRCAS": [
+    "energy",
+    7.99
+   ],
+   "LYDHO": [
+    "energy",
+    0
+   ],
+   "DOGUB": [
+    "construction",
+    0
+   ],
+   "EGEGY": [
+    "realEstate",
+    1.6
+   ],
+   "BETAE": [
+    "industrial",
+    null
+   ],
+   "VKING": [
+    "food",
+    0
+   ],
+   "ALTNY": [
+    "defence",
+    0
+   ],
+   "TATEN": [
+    "energy",
+    0
+   ],
+   "OBAMS": [
+    "food",
+    1.23
+   ],
+   "TUKAS": [
+    "food",
+    0
+   ],
+   "AKFIS": [
+    "construction",
+    0
+   ],
+   "ISMEN": [
+    "finance",
+    13.19
+   ],
+   "TATGD": [
+    "food",
+    0
+   ],
+   "ULKER": [
+    "food",
+    9.59
+   ],
+   "EKOS": [
+    "industrial",
+    0
+   ],
+   "SARKY": [
+    "industrial",
+    2.57
+   ],
+   "UCAYM": [
+    "construction",
+    0
+   ],
+   "ZERGY": [
+    "realEstate",
+    0
+   ],
+   "OBASE": [
+    "tech",
+    0
+   ],
+   "MERKO": [
+    "food",
+    0
+   ],
+   "AEFES": [
+    "food",
+    2.26
+   ],
+   "KGYO": [
+    "realEstate",
+    0
+   ],
+   "GARFA": [
+    "finance",
+    0
+   ],
+   "ATATR": [
+    "tourism",
+    0
+   ],
+   "KTSKR": [
+    "food",
+    14.85
+   ],
+   "YONGA": [
+    "retail",
+    0
+   ],
+   "Z30KP": [
+    null,
+    null
+   ],
+   "EMNIS": [
+    "industrial",
+    0
+   ],
+   "CEOEM": [
+    "tourism",
+    0
+   ],
+   "ORCAY": [
+    "food",
+    0
+   ],
+   "USAK": [
+    "industrial",
+    0
    ]
   },
   "us": {
-   "INCY": [
-    "health",
-    0
+   "GLNCY": [
+    "industrial",
+    1.92
    ],
-   "QYLD": [
+   "ESGU": [
     null,
     null
    ],
-   "DHR": [
-    "health",
-    0.65
-   ],
-   "VGNT": [
-    "industrial",
-    0
-   ],
-   "KOPN": [
+   "SITM": [
     "semis",
     0
    ],
-   "ECL": [
-    "chemicals",
-    0.93
+   "AXON": [
+    "defence",
+    0
    ],
-   "GLW": [
-    "tech",
-    0.99
+   "ALV": [
+    "autos",
+    3.02
    ],
-   "RS": [
+   "NTLA": [
+    "health",
+    0
+   ],
+   "FCX": [
     "metals",
-    1.16
+    1.14
    ],
-   "MTZ": [
-    "construction",
-    0
-   ],
-   "RSPT": [
-    null,
-    null
-   ],
-   "KRMN": [
-    "defence",
-    0
-   ],
-   "TJX": [
-    "retail",
-    1.34
-   ],
-   "ILMN": [
-    "health",
-    0
-   ],
-   "OR": [
-    "metals",
-    0.65
-   ],
-   "SAN": [
-    "banks",
-    1.82
-   ],
-   "INDI": [
-    "semis",
-    0
-   ],
-   "CW": [
-    "defence",
-    0.22
-   ],
-   "THRM": [
+   "MBUU": [
     "autos",
     0
    ],
-   "CRWV": [
-    "tech",
-    0
-   ],
-   "HAL": [
-    "energy",
-    2.15
-   ],
-   "PBW": [
-    null,
-    null
-   ],
-   "HDB": [
-    "banks",
-    1.19
-   ],
-   "IAU": [
-    null,
-    null
-   ],
-   "MGV": [
-    null,
-    null
-   ],
-   "FIX": [
-    "construction",
-    0.29
-   ],
-   "JCI": [
+   "FERG": [
     "industrial",
-    1.11
-   ],
-   "VGK": [
-    null,
-    null
-   ],
-   "CAH": [
-    "health",
-    0.76
-   ],
-   "UPRO": [
-    null,
-    null
-   ],
-   "SYY": [
-    "food",
-    2.61
-   ],
-   "FAST": [
-    "industrial",
-    1.84
-   ],
-   "ICOM": [
-    null,
-    null
-   ],
-   "TCEHY": [
-    "tech",
-    1.42
-   ],
-   "ASML": [
-    "semis",
-    0.6
-   ],
-   "DCH": [
-    "autos",
-    0
-   ],
-   "FLIN": [
-    null,
-    null
-   ],
-   "ARTY": [
-    null,
-    null
-   ],
-   "SCHD": [
-    null,
-    null
-   ],
-   "OLED": [
-    "semis",
-    2.43
-   ],
-   "VSNT": [
-    "telecom",
-    3.2
-   ],
-   "VYLR": [
-    "industrial",
-    0.18
-   ],
-   "TTC": [
-    "industrial",
-    1.44
-   ],
-   "SAFRY": [
-    "defence",
-    0.79
-   ],
-   "KBR": [
-    "tech",
-    1.75
-   ],
-   "PWR": [
-    "construction",
-    0.07
-   ],
-   "ANDE": [
-    "industrial",
-    1.81
-   ],
-   "PFE": [
-    "health",
-    5.96
-   ],
-   "OKTA": [
-    "tech",
-    0
-   ],
-   "BP": [
-    "energy",
-    4.56
-   ],
-   "AAPB": [
-    null,
-    null
-   ],
-   "BKSY": [
-    "tech",
-    0
-   ],
-   "BEEM": [
-    "industrial",
-    0
-   ],
-   "PHIN": [
-    "autos",
-    1.68
-   ],
-   "BIDU": [
-    "tech",
-    0
-   ],
-   "ACES": [
-    null,
-    null
-   ],
-   "SLV": [
-    null,
-    null
-   ],
-   "ENTG": [
-    "industrial",
-    0.25
-   ],
-   "DDOG": [
-    "tech",
-    0
-   ],
-   "JNK": [
-    null,
-    null
+    1.41
    ],
    "DT": [
     "tech",
     0
    ],
-   "BB": [
-    "tech",
+   "CAH": [
+    "health",
+    0.77
+   ],
+   "AZN": [
+    "health",
+    1.65
+   ],
+   "DCH": [
+    "autos",
     0
    ],
-   "DD": [
-    "chemicals",
-    1.49
-   ],
-   "FOXA": [
-    "telecom",
-    0.83
-   ],
-   "BOTZ": [
-    null,
-    null
-   ],
-   "SMCI": [
-    "tech",
-    0
-   ],
-   "IWM": [
-    null,
-    null
-   ],
-   "CDW": [
+   "TCEHY": [
     "tech",
     1.4
    ],
-   "BAESY": [
-    "defence",
-    1.58
+   "APH": [
+    "tech",
+    0.66
    ],
-   "PDSB": [
+   "NBIX": [
     "health",
     0
    ],
-   "TDG": [
-    "defence",
-    0
-   ],
-   "XYLD": [
-    null,
-    null
-   ],
-   "CL": [
-    "food",
-    2.13
-   ],
-   "SNOW": [
+   "CRCL": [
     "tech",
     0
    ],
-   "MC": [
-    "finance",
-    4.93
-   ],
-   "HYG": [
-    null,
-    null
-   ],
-   "SOLV": [
-    "health",
-    0
-   ],
-   "MICC": [
-    "food",
-    0
-   ],
-   "JBS": [
-    "food",
-    0.01
-   ],
-   "HSIC": [
-    "health",
-    0
-   ],
-   "CRI": [
-    "retail",
-    2.86
-   ],
-   "LAC": [
+   "UEC": [
     "metals",
     0
    ],
-   "LPLA": [
-    "finance",
-    0.44
+   "UPRO": [
+    null,
+    null
    ],
-   "ETN": [
-    "industrial",
-    1.28
+   "EADSY": [
+    "defence",
+    1.35
    ],
-   "AON": [
-    "finance",
-    0.96
+   "NEE": [
+    "energy",
+    2.86
    ],
-   "GT": [
-    "autos",
+   "BWXT": [
+    "defence",
+    0.83
+   ],
+   "FTDS": [
+    null,
+    null
+   ],
+   "OR": [
+    "metals",
+    0.64
+   ],
+   "SVNDY": [
+    "retail",
+    2.03
+   ],
+   "PSA": [
+    "realEstate",
+    3.55
+   ],
+   "GOOGL": [
+    "tech",
+    0.3
+   ],
+   "ISRG": [
+    "health",
     0
+   ],
+   "ICLN": [
+    null,
+    null
    ],
    "HEI": [
     "defence",
     0.07
    ],
-   "LSCC": [
-    "semis",
-    0
-   ],
-   "NRGV": [
-    "industrial",
-    0
-   ],
-   "DECK": [
-    "textile",
-    0
-   ],
-   "IFF": [
-    "food",
-    1.87
-   ],
-   "SHLS": [
-    "semis",
-    0
-   ],
-   "LTC": [
-    "realEstate",
-    5.26
-   ],
-   "IREN": [
+   "NET": [
     "tech",
     0
    ],
-   "BAX": [
-    "health",
-    0.15
-   ],
-   "CMCSA": [
-    "telecom",
-    5.4
-   ],
-   "PSLV": [
+   "QQQ": [
     null,
-    0
+    null
    ],
-   "FSLR": [
-    "semis",
-    0
-   ],
-   "CTVA": [
-    "food",
-    8.81
-   ],
-   "CHTR": [
+   "FOXA": [
     "telecom",
-    0
+    0.82
    ],
-   "RDDT": [
+   "GLW": [
     "tech",
-    0
+    1.05
    ],
    "TQQQ": [
     null,
     null
    ],
-   "BIRK": [
+   "RYCEY": [
+    "defence",
+    0.79
+   ],
+   "BR": [
+    "tech",
+    1.88
+   ],
+   "FTI": [
+    "energy",
+    0.33
+   ],
+   "AOSL": [
+    "semis",
+    0
+   ],
+   "UHS": [
+    "health",
+    0.44
+   ],
+   "ABBV": [
+    "health",
+    2.39
+   ],
+   "HYG": [
+    null,
+    null
+   ],
+   "COMB": [
+    null,
+    null
+   ],
+   "RMD": [
+    "health",
+    1.05
+   ],
+   "OLED": [
+    "semis",
+    2.62
+   ],
+   "SAFRY": [
+    "defence",
+    0.79
+   ],
+   "KIM": [
+    "realEstate",
+    4.2
+   ],
+   "NOW": [
+    "tech",
+    0
+   ],
+   "CDE": [
+    "metals",
+    0.3
+   ],
+   "SOLS": [
+    "chemicals",
+    0.42
+   ],
+   "AMBA": [
+    "semis",
+    0
+   ],
+   "HUT": [
+    "tech",
+    0
+   ],
+   "VLO": [
+    "energy",
+    1.37
+   ],
+   "GIL": [
+    "textile",
+    2.89
+   ],
+   "QNDX": [
+    null,
+    null
+   ],
+   "TSM": [
+    "semis",
+    0.87
+   ],
+   "WAT": [
+    "health",
+    0
+   ],
+   "SNPS": [
+    "tech",
+    0
+   ],
+   "ONON": [
     "textile",
     0
    ],
-   "NET": [
-    "tech",
-    0
+   "OXLC": [
+    "finance",
+    65.69
    ],
-   "SPG": [
-    "realEstate",
-    3.83
-   ],
-   "PM": [
-    "food",
-    3.15
-   ],
-   "CNH": [
+   "SHOP": [
     "industrial",
-    0.81
-   ],
-   "CAN": [
-    "semis",
     0
    ],
-   "VGT": [
+   "DJD": [
     null,
     null
    ],
-   "APLD": [
+   "U": [
     "tech",
     0
    ],
-   "XPEV": [
-    "autos",
-    0
-   ],
-   "LCID": [
-    "autos",
-    0
-   ],
-   "DINO": [
-    "energy",
-    2.25
-   ],
-   "PALL": [
+   "VHT": [
     null,
     null
    ],
-   "SETM": [
-    null,
-    null
-   ],
-   "ADSK": [
-    "tech",
-    0
-   ],
-   "INDA": [
-    null,
-    null
-   ],
-   "ESGE": [
-    null,
-    null
-   ],
-   "WOLF": [
-    "semis",
-    0
-   ],
-   "TAK": [
-    "health",
-    2.51
-   ],
-   "ABNB": [
-    "tourism",
-    0
-   ],
-   "MDT": [
-    "health",
-    3.04
-   ],
-   "DOW": [
+   "MOS": [
     "chemicals",
-    4.76
+    4.23
    ],
-   "JKS": [
-    "semis",
-    21.26
+   "PDSB": [
+    "health",
+    0
    ],
-   "ADP": [
+   "GEV": [
+    "industrial",
+    0.27
+   ],
+   "BDX": [
+    "health",
+    1.91
+   ],
+   "RDDT": [
     "tech",
-    2.12
-   ],
-   "IBLC": [
-    null,
-    null
-   ],
-   "RDW": [
-    "defence",
-    0
-   ],
-   "FINMY": [
-    "defence",
-    0.64
-   ],
-   "MARA": [
-    "tech",
-    0
-   ],
-   "XLK": [
-    null,
-    null
-   ],
-   "UDOW": [
-    null,
-    null
-   ],
-   "BA": [
-    "defence",
-    0
-   ],
-   "LYV": [
-    "tourism",
     0
    ],
    "VRTX": [
     "health",
     0
    ],
-   "GRMN": [
-    "tech",
-    0
-   ],
-   "CIBR": [
-    null,
-    null
-   ],
-   "SMTC": [
-    "semis",
-    0
-   ],
-   "NIO": [
-    "autos",
-    0
-   ],
-   "SRAD": [
-    "tech",
-    0
-   ],
-   "FLCH": [
-    null,
-    null
-   ],
-   "DBO": [
-    null,
-    null
-   ],
-   "EMR": [
-    "tech",
-    1.35
-   ],
-   "VTRS": [
-    "health",
-    2.35
-   ],
-   "PLD": [
-    "realEstate",
-    3.29
-   ],
-   "FTEC": [
-    null,
-    null
-   ],
-   "NFLX": [
-    "tech",
-    0
-   ],
-   "BDX": [
-    "health",
-    1.93
-   ],
-   "KORU": [
-    null,
-    null
-   ],
-   "PH": [
-    "industrial",
-    0.82
-   ],
-   "INSM": [
-    "health",
-    0
-   ],
-   "CHKP": [
-    "tech",
-    0
-   ],
-   "SHE": [
-    null,
-    null
-   ],
-   "EBAY": [
-    "tech",
-    1.13
-   ],
-   "EXC": [
-    "energy",
-    3.61
-   ],
-   "IVE": [
-    null,
-    null
-   ],
-   "PVH": [
-    "textile",
-    0.15
-   ],
-   "USAR": [
-    "metals",
-    0
-   ],
-   "BWA": [
-    "industrial",
-    1.33
-   ],
-   "VSEC": [
-    "construction",
-    0.21
-   ],
-   "SBRA": [
-    "realEstate",
-    5.42
-   ],
-   "SWKS": [
-    "semis",
-    2.61
-   ],
-   "REX": [
-    "chemicals",
-    0
-   ],
-   "FROG": [
-    "tech",
-    0
-   ],
-   "COPA": [
-    null,
-    null
-   ],
-   "KOID": [
-    null,
-    null
-   ],
-   "RSPH": [
-    null,
-    null
-   ],
-   "COLM": [
-    "textile",
-    1.59
-   ],
-   "PPLT": [
-    null,
-    null
-   ],
-   "SOXX": [
-    null,
-    null
-   ],
-   "TPR": [
-    "retail",
-    1.3
-   ],
-   "FTAI": [
-    "defence",
-    1.03
-   ],
-   "OKE": [
-    "energy",
-    4.64
-   ],
-   "BWXT": [
-    "defence",
-    0.82
-   ],
-   "MRAM": [
-    "semis",
-    0
-   ],
-   "WELL": [
-    "realEstate",
-    1.25
-   ],
-   "POWI": [
-    "semis",
-    2
-   ],
-   "LI": [
-    "autos",
-    0
-   ],
-   "UCO": [
-    null,
-    null
-   ],
-   "KDP": [
-    "food",
-    2.62
-   ],
-   "UTHR": [
-    "health",
-    0
-   ],
-   "AXTI": [
-    "semis",
-    0
-   ],
-   "DY": [
-    "construction",
-    0
-   ],
-   "HAGHY": [
-    "defence",
-    0.51
-   ],
-   "GIL": [
-    "textile",
-    2.79
-   ],
-   "USL": [
-    null,
-    null
-   ],
-   "ROK": [
-    "industrial",
-    1.39
-   ],
-   "KO": [
-    "food",
-    2.19
-   ],
-   "MGY": [
-    "energy",
-    3.01
-   ],
-   "AMKR": [
-    "semis",
-    1
-   ],
-   "LUNR": [
-    "defence",
-    0
-   ],
-   "ESGD": [
-    null,
-    null
-   ],
-   "CRWD": [
-    "tech",
-    0
-   ],
-   "CRL": [
-    "industrial",
-    0
-   ],
-   "MELI": [
-    "tech",
-    0
-   ],
    "IQQ": [
     null,
     null
    ],
-   "KEYS": [
-    "tech",
-    0
-   ],
-   "OKLO": [
-    "industrial",
-    0
-   ],
-   "CWEN": [
-    "energy",
-    5.67
-   ],
-   "EQT": [
-    "energy",
-    1.32
-   ],
-   "STM": [
-    "semis",
-    0.72
-   ],
-   "ALV": [
-    "autos",
-    2.99
-   ],
-   "HPE": [
-    "tech",
-    1.23
-   ],
-   "MRNA": [
-    "health",
-    0
-   ],
-   "ADBE": [
-    "tech",
-    0
-   ],
-   "DFJ": [
-    null,
-    null
-   ],
-   "AVEM": [
-    null,
-    null
-   ],
-   "TSLL": [
-    null,
-    null
-   ],
-   "OILK": [
-    null,
-    null
-   ],
-   "AMSC": [
-    "industrial",
-    0
-   ],
-   "RBLX": [
-    "tech",
-    0
-   ],
-   "GEHC": [
-    "health",
-    0.17
-   ],
-   "SAABY": [
-    "defence",
-    0.19
-   ],
-   "SAIC": [
-    "tech",
-    0.87
-   ],
-   "PHG": [
-    "health",
-    2.79
-   ],
-   "UBER": [
-    "transport",
-    0
-   ],
-   "PCAR": [
-    "industrial",
-    1.21
-   ],
-   "CQQQ": [
-    null,
-    null
-   ],
-   "ARR": [
-    "realEstate",
-    24.55
-   ],
-   "CTSH": [
-    "tech",
-    2
-   ],
-   "DRAM": [
-    null,
-    null
-   ],
-   "EQNR": [
-    "energy",
-    3.03
-   ],
-   "FCEL": [
-    "tech",
-    0
-   ],
-   "GM": [
-    "autos",
-    0.82
-   ],
-   "BHP": [
-    "metals",
-    4.48
-   ],
-   "MMED": [
-    "health",
-    0
-   ],
-   "IDRV": [
-    null,
-    null
-   ],
-   "DCO": [
-    "defence",
-    0
-   ],
-   "ACHR": [
-    "defence",
-    0
-   ],
-   "HD": [
-    "retail",
-    2.6
-   ],
-   "ON": [
-    "semis",
-    0
-   ],
-   "ECH": [
-    null,
-    null
-   ],
-   "ENS": [
-    "industrial",
-    0.78
-   ],
-   "CSCO": [
-    "tech",
-    1.53
-   ],
-   "STX": [
-    "tech",
-    0.54
-   ],
-   "HY": [
-    "industrial",
-    7.78
-   ],
-   "QNDX": [
-    null,
-    null
-   ],
-   "MUFG": [
-    "banks",
-    2.89
-   ],
-   "DXCM": [
-    "health",
-    0
-   ],
-   "KWEB": [
-    null,
-    null
-   ],
-   "GSK": [
-    "health",
-    3.48
-   ],
-   "EAT": [
-    "tourism",
-    0
-   ],
-   "APTV": [
-    "industrial",
-    0
-   ],
-   "COHR": [
-    "semis",
-    0
-   ],
-   "EMB": [
-    null,
-    null
-   ],
-   "CCEP": [
-    "food",
-    2.11
-   ],
-   "PBF": [
-    "energy",
-    1.86
-   ],
-   "ITRI": [
-    "tech",
-    0
-   ],
-   "INTU": [
-    "tech",
-    1.8
-   ],
-   "NXPI": [
-    "semis",
-    1.51
-   ],
-   "MCK": [
-    "health",
-    0.32
-   ],
-   "HROW": [
-    "health",
-    0
-   ],
-   "VEEV": [
-    "tech",
-    0
-   ],
-   "HUM": [
-    "health",
-    0.82
-   ],
-   "SQQQ": [
-    null,
-    null
-   ],
-   "DGP": [
-    null,
-    null
-   ],
-   "BKNG": [
-    "tourism",
-    1.09
-   ],
-   "LRCX": [
-    "industrial",
-    0.56
-   ],
-   "AMPX": [
-    "industrial",
-    0
-   ],
-   "TSM": [
-    "semis",
-    0.83
-   ],
-   "CDE": [
-    "metals",
-    0.3
-   ],
-   "TRMB": [
-    "tech",
-    0
-   ],
-   "WMB": [
-    "energy",
-    2.84
-   ],
-   "DASH": [
-    "transport",
-    0
-   ],
-   "IDR": [
-    "metals",
-    0
-   ],
-   "SFM": [
-    "retail",
-    0
-   ],
-   "SAP": [
-    "tech",
-    1.04
-   ],
-   "PPA": [
-    null,
-    null
-   ],
-   "CRCL": [
-    "tech",
-    0
-   ],
-   "QQQM": [
-    null,
-    null
-   ],
-   "MDLZ": [
-    "food",
-    3.04
-   ],
-   "ZD": [
-    "tech",
-    0
-   ],
-   "NXST": [
-    "telecom",
-    3.56
-   ],
-   "ASTS": [
-    "telecom",
-    0
-   ],
-   "AMZN": [
-    "tech",
-    0
-   ],
-   "MS": [
-    "finance",
-    2.53
-   ],
-   "SHEL": [
-    "energy",
-    3.15
-   ],
-   "BKR": [
-    "energy",
-    1.88
-   ],
-   "BR": [
-    "tech",
-    1.95
-   ],
-   "MAXNQ": [
-    "energy",
-    null
-   ],
-   "MTSI": [
-    "semis",
-    0
-   ],
-   "CLSK": [
-    "tech",
-    0
-   ],
-   "MNST": [
-    "food",
-    0
-   ],
-   "RMBS": [
-    "semis",
-    0
-   ],
-   "VIST": [
-    "energy",
-    0
-   ],
-   "CCJ": [
-    "metals",
-    0.26
-   ],
-   "VRT": [
-    "semis",
-    0.15
-   ],
-   "BMY": [
-    "health",
-    3.88
-   ],
-   "ALGN": [
-    "health",
-    0
-   ],
-   "AMAT": [
-    "industrial",
-    0.64
-   ],
-   "CVX": [
-    "energy",
-    3.35
-   ],
-   "AGX": [
+   "MTZ": [
     "construction",
-    0.7
-   ],
-   "GTLB": [
-    "tech",
     0
    ],
-   "TM": [
-    "autos",
-    2.74
-   ],
-   "UNH": [
+   "A": [
     "health",
-    2.5
+    0.55
    ],
-   "ESGU": [
-    null,
-    null
-   ],
-   "BBY": [
-    "retail",
-    3.63
-   ],
-   "CDRE": [
-    "defence",
-    1.21
-   ],
-   "BTDR": [
-    "tech",
+   "ROG": [
+    "chemicals",
     0
-   ],
-   "VC": [
-    "autos",
-    1.48
-   ],
-   "FTCI": [
-    "tech",
-    0
-   ],
-   "MCO": [
-    "finance",
-    0.84
-   ],
-   "PGR": [
-    "finance",
-    6.07
-   ],
-   "LMT": [
-    "defence",
-    2.2
    ],
    "HALO": [
     "health",
     0
    ],
-   "DAR": [
-    "food",
+   "ARES": [
+    "finance",
+    3.92
+   ],
+   "AMSC": [
+    "industrial",
     0
    ],
-   "VLO": [
-    "energy",
-    1.35
+   "ACN": [
+    "tech",
+    2.66
    ],
-   "EMHY": [
+   "FIW": [
     null,
     null
    ],
-   "ADI": [
-    "semis",
-    1.23
-   ],
-   "IXJ": [
-    null,
-    null
-   ],
-   "VOO": [
-    null,
-    null
-   ],
-   "WDC": [
-    "tech",
-    0.17
-   ],
-   "PSX": [
-    "energy",
-    2.04
-   ],
-   "TTE": [
-    "energy",
-    4.28
-   ],
-   "LAR": [
-    "metals",
+   "LITE": [
+    "industrial",
     0
    ],
-   "MSI": [
-    "tech",
-    0.85
+   "LLY": [
+    "health",
+    0.48
    ],
-   "CENX": [
-    "metals",
-    0
-   ],
-   "TTMI": [
-    "tech",
-    0
-   ],
-   "HBAN": [
-    "banks",
-    4.34
-   ],
-   "SBNY": [
-    "banks",
-    0
-   ],
-   "RYN": [
-    "realEstate",
-    0
-   ],
-   "SBUX": [
-    "tourism",
-    2.28
-   ],
-   "CRSR": [
-    "tech",
-    0
-   ],
-   "WVE": [
+   "GMAB": [
     "health",
     0
    ],
-   "DTE": [
-    "energy",
-    3.38
+   "JCI": [
+    "industrial",
+    1.17
    ],
-   "PR": [
+   "TRGP": [
     "energy",
-    2.91
+    1.54
    ],
-   "EWT": [
+   "VONE": [
     null,
     null
    ],
@@ -3928,171 +2968,115 @@
     "health",
     0.75
    ],
-   "TER": [
-    "semis",
-    0.22
+   "EMR": [
+    "tech",
+    1.39
    ],
-   "EW": [
+   "IMMR": [
+    "tech",
+    4.62
+   ],
+   "MRNA": [
     "health",
     0
    ],
-   "LNG": [
-    "energy",
-    0.71
-   ],
-   "BSX": [
-    "health",
-    0
-   ],
-   "CMG": [
+   "ATAT": [
     "tourism",
-    0
+    2.46
    ],
-   "TTWO": [
+   "PANW": [
     "tech",
     0
    ],
-   "COO": [
-    "health",
+   "ZD": [
+    "tech",
     0
    ],
-   "HWM": [
-    "defence",
-    0.23
+   "SCCO": [
+    "metals",
+    2.89
    ],
-   "SNPE": [
+   "QTEC": [
     null,
     null
    ],
-   "UHS": [
-    "health",
-    0.45
+   "BAH": [
+    "industrial",
+    2.23
    ],
-   "ITA": [
-    null,
-    null
+   "MSFT": [
+    "tech",
+    0.81
    ],
-   "RACE": [
+   "F": [
     "autos",
-    0.96
+    4.95
    ],
-   "XRAY": [
-    "health",
-    1.98
-   ],
-   "AVGO": [
-    "semis",
-    0.82
-   ],
-   "ICOP": [
-    null,
-    null
-   ],
-   "KMB": [
-    "food",
-    4.65
-   ],
-   "FXI": [
-    null,
-    null
-   ],
-   "NMTRQ": [
-    "health",
-    null
-   ],
-   "CBOE": [
-    "finance",
-    0.85
-   ],
-   "META": [
-    "tech",
-    0.34
-   ],
-   "COST": [
-    "retail",
-    0.52
-   ],
-   "C": [
-    "banks",
-    2.18
-   ],
-   "DIOD": [
+   "INTC": [
     "semis",
     0
    ],
-   "MRK": [
-    "health",
-    2.35
-   ],
-   "DRIV": [
-    null,
-    null
-   ],
-   "TGT": [
-    "retail",
-    2.6
-   ],
-   "FIRY": [
-    "tech",
-    0
-   ],
-   "BIIB": [
-    "health",
-    0
-   ],
-   "HII": [
-    "defence",
-    1.76
-   ],
-   "GLDM": [
-    null,
-    null
-   ],
-   "BLDP": [
+   "QS": [
     "industrial",
     0
    ],
-   "AKAM": [
+   "JD": [
+    "tech",
+    3.78
+   ],
+   "NRG": [
+    "energy",
+    1.93
+   ],
+   "SHEL": [
+    "energy",
+    3.12
+   ],
+   "EBAY": [
+    "tech",
+    1.11
+   ],
+   "CMCSA": [
+    "telecom",
+    5.25
+   ],
+   "BB": [
     "tech",
     0
    ],
-   "GNTX": [
-    "autos",
-    2.34
+   "SRAD": [
+    "tech",
+    0
    ],
-   "KURE": [
+   "SU": [
+    "energy",
+    2.48
+   ],
+   "SSM": [
+    "autos",
+    0
+   ],
+   "COPX": [
     null,
     null
    ],
-   "CDNS": [
+   "PIO": [
+    null,
+    null
+   ],
+   "TEM": [
     "tech",
     0
    ],
-   "CSIQ": [
-    "semis",
-    0
-   ],
-   "ARM": [
-    "semis",
-    0
-   ],
-   "GRVY": [
+   "WDC": [
     "tech",
-    3.57
+    0.18
    ],
-   "ADM": [
-    "food",
-    3.15
+   "IEF": [
+    null,
+    null
    ],
-   "HCA": [
-    "health",
-    0.65
-   ],
-   "XEL": [
-    "energy",
-    2.87
-   ],
-   "HERO": [
+   "SMH": [
     null,
     null
    ],
@@ -4100,59 +3084,655 @@
     null,
     null
    ],
-   "MT": [
-    "metals",
-    0.83
-   ],
-   "SOXL": [
+   "PBJ": [
     null,
     null
    ],
-   "AEP": [
-    "energy",
-    2.95
-   ],
-   "GNRC": [
+   "LII": [
     "industrial",
-    0
+    1.46
    ],
-   "PIO": [
+   "DIA": [
     null,
     null
    ],
-   "HXL": [
-    "defence",
-    0.92
-   ],
-   "SHOE": [
-    "retail",
-    6.35
-   ],
-   "KMX": [
-    "retail",
+   "THRM": [
+    "autos",
     0
    ],
-   "IDXX": [
-    "health",
-    0
+   "IRDM": [
+    "telecom",
+    1.26
    ],
-   "WULF": [
+   "PEP": [
+    "food",
+    4.22
+   ],
+   "XBI": [
+    null,
+    null
+   ],
+   "UNP": [
+    "transport",
+    1.86
+   ],
+   "ESTC": [
     "tech",
     0
    ],
-   "NVDU": [
+   "SPRE": [
     null,
     null
    ],
-   "WAT": [
+   "FICO": [
+    "finance",
+    0
+   ],
+   "NUE": [
+    "metals",
+    0.84
+   ],
+   "GE": [
+    "defence",
+    0.53
+   ],
+   "WELL": [
+    "realEstate",
+    1.25
+   ],
+   "IBP": [
+    "construction",
+    0.64
+   ],
+   "HCA": [
+    "health",
+    0.64
+   ],
+   "VIK": [
+    "tourism",
+    0
+   ],
+   "LULU": [
+    "textile",
+    0
+   ],
+   "IFF": [
+    "food",
+    1.88
+   ],
+   "LSCC": [
+    "semis",
+    0
+   ],
+   "ICOM": [
+    null,
+    null
+   ],
+   "BLDP": [
+    "industrial",
+    0
+   ],
+   "IOO": [
+    null,
+    null
+   ],
+   "KULR": [
+    "industrial",
+    0
+   ],
+   "CME": [
+    "finance",
+    3.53
+   ],
+   "NTSK": [
+    "tech",
+    0
+   ],
+   "MPC": [
+    "energy",
+    1.11
+   ],
+   "CRWV": [
+    "tech",
+    0
+   ],
+   "BIIB": [
     "health",
     0
+   ],
+   "XLK": [
+    null,
+    null
+   ],
+   "FTNT": [
+    "tech",
+    0
+   ],
+   "PUK": [
+    "finance",
+    2.09
+   ],
+   "ENGIY": [
+    "energy",
+    4.26
+   ],
+   "DD": [
+    "chemicals",
+    1.52
+   ],
+   "TTMI": [
+    "tech",
+    0
+   ],
+   "FXI": [
+    null,
+    null
+   ],
+   "GRVY": [
+    "tech",
+    3.62
+   ],
+   "TMO": [
+    "health",
+    0.26
+   ],
+   "DASH": [
+    "transport",
+    0
+   ],
+   "SPSB": [
+    null,
+    null
+   ],
+   "VGNT": [
+    "industrial",
+    0
+   ],
+   "SYY": [
+    "food",
+    2.62
+   ],
+   "GILD": [
+    "health",
+    1.87
+   ],
+   "VNM": [
+    null,
+    null
+   ],
+   "CCJ": [
+    "metals",
+    0.26
+   ],
+   "PBW": [
+    null,
+    null
+   ],
+   "MDLZ": [
+    "food",
+    3.04
+   ],
+   "GLDM": [
+    null,
+    null
+   ],
+   "PGR": [
+    "finance",
+    6.06
+   ],
+   "KMI": [
+    "energy",
+    3.59
+   ],
+   "COR": [
+    "health",
+    0.69
+   ],
+   "TBCH": [
+    "retail",
+    0
+   ],
+   "NOC": [
+    "defence",
+    1.69
+   ],
+   "EWY": [
+    null,
+    null
+   ],
+   "WOLF": [
+    "semis",
+    0
+   ],
+   "IQV": [
+    "health",
+    0
+   ],
+   "RTX": [
+    "defence",
+    1.41
+   ],
+   "HDB": [
+    "banks",
+    1.19
+   ],
+   "DFJ": [
+    null,
+    null
+   ],
+   "SPY": [
+    null,
+    null
+   ],
+   "AIPO": [
+    null,
+    null
+   ],
+   "SOLV": [
+    "health",
+    0
+   ],
+   "GS": [
+    "finance",
+    2.25
+   ],
+   "PENG": [
+    "semis",
+    0
+   ],
+   "DKNG": [
+    "tourism",
+    0
+   ],
+   "KNDI": [
+    "autos",
+    0
+   ],
+   "DCO": [
+    "defence",
+    0
+   ],
+   "KWEB": [
+    null,
+    null
+   ],
+   "UBER": [
+    "transport",
+    0
+   ],
+   "GD": [
+    "defence",
+    1.68
+   ],
+   "LAR": [
+    "metals",
+    0
+   ],
+   "AMGN": [
+    "health",
+    2.09
+   ],
+   "MCK": [
+    "health",
+    0.31
    ],
    "AIQ": [
     null,
     null
    ],
-   "LIT": [
+   "SHLD": [
+    null,
+    null
+   ],
+   "QQQM": [
+    null,
+    null
+   ],
+   "VVX": [
+    "industrial",
+    0
+   ],
+   "LPLA": [
+    "finance",
+    0.45
+   ],
+   "TMUS": [
+    "telecom",
+    2.5
+   ],
+   "ARTY": [
+    null,
+    null
+   ],
+   "DTE": [
+    "energy",
+    3.38
+   ],
+   "ENPH": [
+    "industrial",
+    0
+   ],
+   "ORCL": [
+    "tech",
+    2.11
+   ],
+   "REMX": [
+    null,
+    null
+   ],
+   "ILMN": [
+    "health",
+    0
+   ],
+   "ADP": [
+    "tech",
+    2.12
+   ],
+   "HDSN": [
+    "industrial",
+    0
+   ],
+   "BLK": [
+    "finance",
+    1.98
+   ],
+   "REGN": [
+    "health",
+    0.36
+   ],
+   "GFS": [
+    "semis",
+    0.66
+   ],
+   "LAC": [
+    "metals",
+    0
+   ],
+   "HPE": [
+    "tech",
+    1.3
+   ],
+   "QYLD": [
+    null,
+    null
+   ],
+   "SPEM": [
+    null,
+    null
+   ],
+   "CENX": [
+    "metals",
+    0
+   ],
+   "AEIS": [
+    "semis",
+    0.19
+   ],
+   "ARM": [
+    "semis",
+    0
+   ],
+   "EW": [
+    "health",
+    0
+   ],
+   "CTSH": [
+    "tech",
+    2.07
+   ],
+   "KBR": [
+    "tech",
+    1.74
+   ],
+   "GNTX": [
+    "autos",
+    2.41
+   ],
+   "MRSH": [
+    "finance",
+    1.75
+   ],
+   "SOXS": [
+    null,
+    null
+   ],
+   "RACE": [
+    "autos",
+    0.95
+   ],
+   "AGNC": [
+    "realEstate",
+    18.6
+   ],
+   "PR": [
+    "energy",
+    2.91
+   ],
+   "CQQQ": [
+    null,
+    null
+   ],
+   "NOK": [
+    "tech",
+    1.53
+   ],
+   "FIX": [
+    "construction",
+    0.3
+   ],
+   "TE": [
+    "industrial",
+    0
+   ],
+   "FTCI": [
+    "tech",
+    0
+   ],
+   "ENS": [
+    "industrial",
+    0.81
+   ],
+   "GLXY": [
+    "finance",
+    0
+   ],
+   "MAXNQ": [
+    "energy",
+    null
+   ],
+   "SYNA": [
+    "semis",
+    0
+   ],
+   "IMO": [
+    "energy",
+    1.91
+   ],
+   "EOG": [
+    "energy",
+    2.73
+   ],
+   "BCI": [
+    null,
+    null
+   ],
+   "KLAC": [
+    "semis",
+    0.63
+   ],
+   "JBS": [
+    "food",
+    0.01
+   ],
+   "GEN": [
+    "tech",
+    1.58
+   ],
+   "GLD": [
+    null,
+    null
+   ],
+   "ALGM": [
+    "semis",
+    0
+   ],
+   "NRGV": [
+    "industrial",
+    0
+   ],
+   "PZZA": [
+    "tourism",
+    7.55
+   ],
+   "HMC": [
+    "autos",
+    3.36
+   ],
+   "ACES": [
+    null,
+    null
+   ],
+   "WDAY": [
+    "tech",
+    0
+   ],
+   "RBLX": [
+    "tech",
+    0
+   ],
+   "CRM": [
+    "tech",
+    0.96
+   ],
+   "SHOE": [
+    "retail",
+    6.55
+   ],
+   "XPEV": [
+    "autos",
+    0
+   ],
+   "MTSI": [
+    "semis",
+    0
+   ],
+   "DOC": [
+    "realEstate",
+    6
+   ],
+   "FROG": [
+    "tech",
+    0
+   ],
+   "ESGE": [
+    null,
+    null
+   ],
+   "NTES": [
+    "tech",
+    2.79
+   ],
+   "KURE": [
+    null,
+    null
+   ],
+   "SHV": [
+    null,
+    null
+   ],
+   "ZBH": [
+    "health",
+    0.88
+   ],
+   "MP": [
+    "metals",
+    0
+   ],
+   "HLT": [
+    "tourism",
+    0.16
+   ],
+   "CL": [
+    "food",
+    2.14
+   ],
+   "IHAK": [
+    null,
+    null
+   ],
+   "RYN": [
+    "realEstate",
+    0
+   ],
+   "WAB": [
+    "industrial",
+    0.42
+   ],
+   "PLTR": [
+    "tech",
+    0
+   ],
+   "PSLV": [
+    null,
+    0
+   ],
+   "RIG": [
+    "energy",
+    0
+   ],
+   "NMTRQ": [
+    "health",
+    0
+   ],
+   "TM": [
+    "autos",
+    2.75
+   ],
+   "HY": [
+    "industrial",
+    7.96
+   ],
+   "BSY": [
+    "tech",
+    0.66
+   ],
+   "LEA": [
+    "autos",
+    3.05
+   ],
+   "MUSA": [
+    "retail",
+    0.52
+   ],
+   "OXY": [
+    "energy",
+    1.91
+   ],
+   "FSLR": [
+    "semis",
+    0
+   ],
+   "VOD": [
+    "telecom",
+    3.51
+   ],
+   "PI": [
+    "semis",
+    0
+   ],
+   "IFLN": [
+    null,
+    null
+   ],
+   "ABT": [
+    "health",
+    2.37
+   ],
+   "TTWO": [
+    "tech",
+    0
+   ],
+   "UFOX": [
     null,
     null
    ],
@@ -4160,109 +3740,977 @@
     null,
     null
    ],
-   "XLF": [
+   "ANDE": [
+    "industrial",
+    1.85
+   ],
+   "ADBE": [
+    "tech",
+    0
+   ],
+   "RGTI": [
+    "tech",
+    0
+   ],
+   "CF": [
+    "chemicals",
+    1.87
+   ],
+   "GEHC": [
+    "health",
+    0.17
+   ],
+   "CWEN": [
+    "energy",
+    5.74
+   ],
+   "SYK": [
+    "health",
+    1.12
+   ],
+   "SNOW": [
+    "tech",
+    0
+   ],
+   "VMRK": [
+    "realEstate",
+    4.25
+   ],
+   "JKS": [
+    "semis",
+    22.46
+   ],
+   "PPA": [
     null,
     null
    ],
-   "UEC": [
+   "DHR": [
+    "health",
+    0.65
+   ],
+   "INDI": [
+    "semis",
+    0
+   ],
+   "BKR": [
+    "energy",
+    1.93
+   ],
+   "UNH": [
+    "health",
+    2.53
+   ],
+   "NVEC": [
+    "semis",
+    5.34
+   ],
+   "FSLY": [
+    "tech",
+    0
+   ],
+   "VRSK": [
+    "tech",
+    0.96
+   ],
+   "BHP": [
+    "metals",
+    4.49
+   ],
+   "SJNK": [
+    null,
+    null
+   ],
+   "PYPL": [
+    "industrial",
+    0.97
+   ],
+   "CRSR": [
+    "tech",
+    0
+   ],
+   "PRU": [
+    "finance",
+    4.75
+   ],
+   "IDR": [
     "metals",
     0
    ],
-   "BNY": [
-    "finance",
-    1.59
+   "OXM": [
+    "textile",
+    12.68
    ],
-   "IHAK": [
+   "TTC": [
+    "industrial",
+    1.46
+   ],
+   "DY": [
+    "construction",
+    0
+   ],
+   "GVA": [
+    "construction",
+    0.41
+   ],
+   "SPYI": [
     null,
     null
    ],
-   "HUYA": [
+   "WM": [
+    "industrial",
+    1.5
+   ],
+   "PLUG": [
+    "semis",
+    0
+   ],
+   "LDOS": [
+    "tech",
+    1.25
+   ],
+   "BEEM": [
     "industrial",
     0
    ],
-   "BLK": [
-    "finance",
-    1.96
+   "OVV": [
+    "energy",
+    1.95
    ],
-   "V": [
-    "finance",
-    0.65
+   "DGX": [
+    "health",
+    1.25
    ],
-   "SSM": [
+   "XYZ": [
+    "industrial",
+    0
+   ],
+   "HOCPY": [
+    "health",
+    1.02
+   ],
+   "BAC": [
+    "banks",
+    2.49
+   ],
+   "UFO": [
+    null,
+    null
+   ],
+   "SAABY": [
+    "defence",
+    0.19
+   ],
+   "CNR": [
+    "energy",
+    0.55
+   ],
+   "PHO": [
+    null,
+    null
+   ],
+   "AMD": [
+    "semis",
+    0
+   ],
+   "CHKP": [
+    "tech",
+    0
+   ],
+   "CAMT": [
+    "tech",
+    0
+   ],
+   "AS": [
     "autos",
+    0
+   ],
+   "BE": [
+    "semis",
+    0
+   ],
+   "COHR": [
+    "semis",
+    0
+   ],
+   "LIN": [
+    "chemicals",
+    1.21
+   ],
+   "QCOM": [
+    "semis",
+    2.32
+   ],
+   "HUBS": [
+    "tech",
+    0
+   ],
+   "CNC": [
+    "health",
+    0
+   ],
+   "COO": [
+    "health",
+    0
+   ],
+   "BKNG": [
+    "tourism",
+    1.11
+   ],
+   "INCY": [
+    "health",
+    0
+   ],
+   "KKR": [
+    "finance",
+    0.83
+   ],
+   "NTR": [
+    "chemicals",
+    3.19
+   ],
+   "CAT": [
+    "industrial",
+    1.11
+   ],
+   "AAPL": [
+    "tech",
+    0.31
+   ],
+   "NOMD": [
+    "food",
+    5.5
+   ],
+   "USAR": [
+    "metals",
+    0
+   ],
+   "ELV": [
+    "health",
+    1.79
+   ],
+   "LMT": [
+    "defence",
+    2.23
+   ],
+   "USFD": [
+    "food",
+    0
+   ],
+   "KOID": [
+    null,
+    null
+   ],
+   "MRVL": [
+    "semis",
+    0.16
+   ],
+   "NVO": [
+    "health",
+    3.01
+   ],
+   "XYLD": [
+    null,
+    null
+   ],
+   "VRT": [
+    "semis",
+    0.16
+   ],
+   "META": [
+    "tech",
+    0.32
+   ],
+   "APTV": [
+    "industrial",
+    0
+   ],
+   "UCO": [
+    null,
+    null
+   ],
+   "CLS": [
+    "tech",
+    0
+   ],
+   "CBOE": [
+    "finance",
+    0.82
+   ],
+   "RIVN": [
+    "autos",
+    0
+   ],
+   "NKE": [
+    "textile",
+    4.8
+   ],
+   "SBRA": [
+    "realEstate",
+    5.39
+   ],
+   "KDP": [
+    "food",
+    2.65
+   ],
+   "JPM": [
+    "banks",
+    1.95
+   ],
+   "NU": [
+    "banks",
+    0
+   ],
+   "AAL": [
+    "transport",
+    0
+   ],
+   "FINMY": [
+    "defence",
+    0.64
+   ],
+   "DRS": [
+    "defence",
+    1.05
+   ],
+   "TEX": [
+    "industrial",
+    1.15
+   ],
+   "WST": [
+    "health",
+    0.25
+   ],
+   "DECK": [
+    "textile",
+    0
+   ],
+   "LTC": [
+    "realEstate",
+    5.23
+   ],
+   "EWT": [
+    null,
+    null
+   ],
+   "TTE": [
+    "energy",
+    4.26
+   ],
+   "SDIV": [
+    null,
+    null
+   ],
+   "AMZN": [
+    "tech",
+    0
+   ],
+   "AGX": [
+    "construction",
+    0.73
+   ],
+   "ZS": [
+    "tech",
+    0
+   ],
+   "VRNS": [
+    "tech",
+    0
+   ],
+   "PHIN": [
+    "autos",
+    1.72
+   ],
+   "COPP": [
+    null,
+    null
+   ],
+   "OI": [
+    "industrial",
+    0
+   ],
+   "HXL": [
+    "defence",
+    0.93
+   ],
+   "INTU": [
+    "tech",
+    1.82
+   ],
+   "HD": [
+    "retail",
+    2.64
+   ],
+   "IDRV": [
+    null,
+    null
+   ],
+   "RNW": [
+    "energy",
+    0
+   ],
+   "ALC": [
+    "health",
+    0.43
+   ],
+   "PBR": [
+    "energy",
+    6.9
+   ],
+   "KARS": [
+    null,
+    null
+   ],
+   "PG": [
+    "food",
+    2.45
+   ],
+   "TSN": [
+    "food",
+    3.19
+   ],
+   "MMED": [
+    "health",
+    0
+   ],
+   "RSPT": [
+    null,
+    null
+   ],
+   "CTAS": [
+    "industrial",
+    0.88
+   ],
+   "WHR": [
+    "retail",
+    11.7
+   ],
+   "PCAR": [
+    "industrial",
+    1.24
+   ],
+   "FTAI": [
+    "defence",
+    1.07
+   ],
+   "SHE": [
+    null,
+    null
+   ],
+   "LUNR": [
+    "defence",
+    0
+   ],
+   "PLTK": [
+    "tech",
+    20.41
+   ],
+   "ECH": [
+    null,
+    null
+   ],
+   "CDRE": [
+    "defence",
+    1.25
+   ],
+   "CIBR": [
+    null,
+    null
+   ],
+   "HAL": [
+    "energy",
+    2.17
+   ],
+   "MVIS": [
+    "semis",
+    0
+   ],
+   "DELL": [
+    "tech",
+    0.72
+   ],
+   "CW": [
+    "defence",
+    0.22
+   ],
+   "LIT": [
+    null,
+    null
+   ],
+   "HOOD": [
+    "finance",
+    0
+   ],
+   "WMT": [
+    "retail",
+    0.78
+   ],
+   "ROK": [
+    "industrial",
+    1.43
+   ],
+   "MMM": [
+    "industrial",
+    1.63
+   ],
+   "HAIL": [
+    null,
+    null
+   ],
+   "BBY": [
+    "retail",
+    3.73
+   ],
+   "PBA": [
+    "energy",
+    3.92
+   ],
+   "O": [
+    "realEstate",
+    5.42
+   ],
+   "ONTO": [
+    "tech",
+    0
+   ],
+   "HROW": [
+    "health",
+    0
+   ],
+   "TJX": [
+    "retail",
+    1.36
+   ],
+   "VGT": [
+    null,
+    null
+   ],
+   "AON": [
+    "finance",
+    0.95
+   ],
+   "BIDU": [
+    "tech",
+    0
+   ],
+   "TLN": [
+    "energy",
+    0
+   ],
+   "SAP": [
+    "tech",
+    1.04
+   ],
+   "ALSN": [
+    "autos",
+    0.91
+   ],
+   "MT": [
+    "metals",
+    0.82
+   ],
+   "CSCO": [
+    "tech",
+    1.51
+   ],
+   "CDNS": [
+    "tech",
+    0
+   ],
+   "SLB": [
+    "energy",
+    2.47
+   ],
+   "SBNY": [
+    "banks",
+    0
+   ],
+   "JAZZ": [
+    "health",
+    0
+   ],
+   "ROP": [
+    "tech",
+    0.74
+   ],
+   "WWD": [
+    "industrial",
+    0.36
+   ],
+   "AMRC": [
+    "construction",
+    0
+   ],
+   "TGT": [
+    "retail",
+    2.57
+   ],
+   "SQQQ": [
+    null,
+    null
+   ],
+   "ASML": [
+    "semis",
+    0.59
+   ],
+   "PL": [
+    "tech",
+    0
+   ],
+   "PWR": [
+    "construction",
+    0.07
+   ],
+   "GCC": [
+    null,
+    null
+   ],
+   "COST": [
+    "retail",
+    0.52
+   ],
+   "RMBS": [
+    "semis",
+    0
+   ],
+   "KTOS": [
+    "defence",
+    0
+   ],
+   "SMTC": [
+    "semis",
+    0
+   ],
+   "MELI": [
+    "tech",
+    0
+   ],
+   "TXT": [
+    "defence",
+    0.1
+   ],
+   "KOPN": [
+    "semis",
     0
    ],
    "TDIV": [
     null,
     null
    ],
-   "GEN": [
-    "tech",
-    1.55
-   ],
-   "ABBV": [
-    "health",
-    2.39
-   ],
-   "OSCR": [
-    "health",
-    0
-   ],
-   "COPP": [
-    null,
-    null
-   ],
-   "BCI": [
-    null,
-    null
-   ],
-   "ROCK": [
+   "CRS": [
     "metals",
+    0.28
+   ],
+   "CVS": [
+    "retail",
+    3.18
+   ],
+   "MAR": [
+    "tourism",
+    0.67
+   ],
+   "MRCY": [
+    "defence",
     0
+   ],
+   "EXC": [
+    "energy",
+    3.61
+   ],
+   "RIOT": [
+    "tech",
+    0
+   ],
+   "OKTA": [
+    "tech",
+    0
+   ],
+   "VWOB": [
+    null,
+    null
+   ],
+   "HAS": [
+    "autos",
+    3.07
+   ],
+   "ARGT": [
+    null,
+    null
+   ],
+   "XT": [
+    null,
+    null
    ],
    "WPC": [
     "realEstate",
-    5.66
+    5.76
    ],
-   "O": [
-    "realEstate",
-    5.39
+   "AIR": [
+    "defence",
+    0
    ],
-   "RBRK": [
+   "IONQ": [
     "tech",
     0
    ],
-   "ARES": [
+   "EAT": [
+    "tourism",
+    0
+   ],
+   "BTDR": [
+    "tech",
+    0
+   ],
+   "WTAI": [
+    null,
+    null
+   ],
+   "TDY": [
+    "defence",
+    0
+   ],
+   "DVA": [
+    "health",
+    0
+   ],
+   "MA": [
     "finance",
-    3.75
+    0.52
    ],
-   "CNR": [
-    "energy",
-    0.54
+   "TSLA": [
+    "autos",
+    0
    ],
-   "ICLN": [
+   "MXI": [
     null,
     null
-   ],
-   "EWC": [
-    null,
-    null
-   ],
-   "WHR": [
-    "retail",
-    11.08
    ],
    "DAL": [
     "transport",
-    0.97
+    1
    ],
-   "ROST": [
-    "retail",
-    0.85
+   "HON": [
+    "industrial",
+    2.68
    ],
-   "MCHP": [
+   "AVGO": [
     "semis",
-    2.91
+    0.84
+   ],
+   "GOEVQ": [
+    "autos",
+    0
+   ],
+   "ROBT": [
+    null,
+    null
+   ],
+   "SMCI": [
+    "tech",
+    0
+   ],
+   "HONA": [
+    "defence",
+    0.24
+   ],
+   "CTVA": [
+    "food",
+    8.99
+   ],
+   "CAL": [
+    "retail",
+    3.19
+   ],
+   "JNJ": [
+    "health",
+    1.99
+   ],
+   "CMG": [
+    "tourism",
+    0
+   ],
+   "GOOG": [
+    "tech",
+    0.3
+   ],
+   "FLCH": [
+    null,
+    null
+   ],
+   "RVTY": [
+    "health",
+    0.18
+   ],
+   "PDD": [
+    "retail",
+    0
+   ],
+   "MSFU": [
+    null,
+    null
+   ],
+   "AVAV": [
+    "defence",
+    0
+   ],
+   "NXT": [
+    "tech",
+    0
+   ],
+   "SE": [
+    "tech",
+    0
+   ],
+   "TER": [
+    "semis",
+    0.23
+   ],
+   "SGOV": [
+    null,
+    null
+   ],
+   "MGY": [
+    "energy",
+    3.02
+   ],
+   "EWH": [
+    null,
+    null
+   ],
+   "ATI": [
+    "metals",
+    0
+   ],
+   "BMY": [
+    "health",
+    3.9
+   ],
+   "ESGD": [
+    null,
+    null
+   ],
+   "IWM": [
+    null,
+    null
+   ],
+   "GPRE": [
+    "chemicals",
+    0
+   ],
+   "SHLS": [
+    "semis",
+    0
+   ],
+   "RIO": [
+    "metals",
+    5.77
+   ],
+   "PICK": [
+    null,
+    null
+   ],
+   "AKAM": [
+    "tech",
+    0
+   ],
+   "ANET": [
+    "tech",
+    0
+   ],
+   "MNST": [
+    "food",
+    0
+   ],
+   "APD": [
+    "chemicals",
+    2.3
+   ],
+   "BOTZ": [
+    null,
+    null
+   ],
+   "OILK": [
+    null,
+    null
+   ],
+   "IXJ": [
+    null,
+    null
+   ],
+   "MEOH": [
+    "chemicals",
+    1.16
+   ],
+   "BA": [
+    "defence",
+    0
+   ],
+   "CCL": [
+    "tourism",
+    2.11
+   ],
+   "POWI": [
+    "semis",
+    2.09
+   ],
+   "VYM": [
+    null,
+    null
+   ],
+   "IVV": [
+    null,
+    null
+   ],
+   "PATH": [
+    "tech",
+    0
+   ],
+   "RKLB": [
+    "defence",
+    0
+   ],
+   "NXST": [
+    "telecom",
+    3.42
+   ],
+   "VST": [
+    "energy",
+    0.71
+   ],
+   "REET": [
+    null,
+    null
+   ],
+   "ECL": [
+    "chemicals",
+    0.94
+   ],
+   "CI": [
+    "health",
+    2.3
+   ],
+   "AVEM": [
+    null,
+    null
+   ],
+   "DBO": [
+    null,
+    null
+   ],
+   "APAM": [
+    "finance",
+    9.91
+   ],
+   "IVZ": [
+    "finance",
+    2.99
+   ],
+   "C": [
+    "banks",
+    2.2
+   ],
+   "ATEN": [
+    "tech",
+    0.65
    ],
    "MDB": [
     "tech",
@@ -4272,287 +4720,103 @@
     null,
     null
    ],
-   "NTES": [
-    "tech",
-    2.8
-   ],
-   "COMB": [
+   "ZINC": [
     null,
     null
    ],
-   "ONON": [
-    "textile",
-    0
+   "QTUM": [
+    null,
+    null
+   ],
+   "CAKE": [
+    "tourism",
+    1.15
+   ],
+   "QCLN": [
+    null,
+    null
+   ],
+   "UDOW": [
+    null,
+    null
    ],
    "ORLY": [
     "retail",
     0
    ],
-   "IOO": [
+   "TSLL": [
     null,
     null
    ],
-   "COPX": [
-    null,
-    null
-   ],
-   "REET": [
-    null,
-    null
-   ],
-   "BSY": [
-    "tech",
-    0.65
-   ],
-   "KLAC": [
-    "semis",
-    0.6
-   ],
-   "NOW": [
-    "tech",
-    0
-   ],
-   "ORCL": [
-    "tech",
-    2.05
-   ],
-   "SNPS": [
-    "tech",
-    0
-   ],
-   "RGTI": [
-    "tech",
-    0
-   ],
-   "NVDL": [
-    null,
-    null
-   ],
-   "AIR": [
-    "defence",
-    0
-   ],
-   "EWJ": [
-    null,
-    null
-   ],
-   "SONY": [
-    "tech",
-    0.6
-   ],
-   "MSFU": [
-    null,
-    null
-   ],
-   "SHV": [
-    null,
-    null
-   ],
-   "CCL": [
+   "MCD": [
     "tourism",
-    2.07
+    2.62
    ],
-   "JPM": [
+   "SAN": [
     "banks",
-    1.93
+    1.8
    ],
-   "NOK": [
+   "TRMB": [
     "tech",
-    1.5
-   ],
-   "LOAR": [
-    "defence",
     0
    ],
-   "VRSK": [
-    "tech",
-    0.96
-   ],
-   "SU": [
+   "EQT": [
     "energy",
-    2.49
+    1.32
    ],
-   "ATI": [
-    "metals",
-    0
-   ],
-   "SYNA": [
-    "semis",
-    0
-   ],
-   "PYPL": [
-    "industrial",
-    0.97
-   ],
-   "RIO": [
-    "metals",
-    5.74
-   ],
-   "ZBH": [
-    "health",
-    0.88
-   ],
-   "FDRV": [
-    null,
-    null
-   ],
-   "WAB": [
-    "industrial",
-    0.42
-   ],
-   "SMPL": [
+   "UL": [
     "food",
-    0
+    3.25
    ],
-   "EWS": [
-    null,
-    null
-   ],
-   "DVN": [
-    "energy",
-    2.57
-   ],
-   "REMX": [
-    null,
-    null
-   ],
-   "ABT": [
-    "health",
-    2.43
-   ],
-   "LQD": [
-    null,
-    null
-   ],
-   "GPRE": [
-    "chemicals",
-    0
-   ],
-   "HUBS": [
+   "CIFR": [
     "tech",
     0
    ],
-   "APD": [
-    "chemicals",
-    2.27
-   ],
-   "EADSY": [
-    "defence",
-    1.33
-   ],
-   "NTSK": [
-    "tech",
-    0
-   ],
-   "SM": [
-    "energy",
-    2.91
-   ],
-   "GD": [
-    "defence",
-    1.66
-   ],
-   "MA": [
+   "MCO": [
     "finance",
-    0.52
+    0.83
    ],
-   "THLLY": [
-    "defence",
-    0.98
+   "LOGI": [
+    "tech",
+    1.59
    ],
-   "XLE": [
-    null,
-    null
+   "BIRK": [
+    "textile",
+    0
    ],
-   "HLT": [
-    "tourism",
-    0.16
-   ],
-   "CTAS": [
-    "industrial",
-    0.87
-   ],
-   "SJNK": [
-    null,
-    null
-   ],
-   "MTD": [
+   "IDXX": [
     "health",
     0
    ],
-   "SPEM": [
+   "PGY": [
+    "tech",
+    0
+   ],
+   "EWW": [
     null,
     null
    ],
-   "UFO": [
+   "COPA": [
     null,
     null
    ],
-   "ALGM": [
-    "semis",
-    0
-   ],
-   "OVV": [
-    "energy",
-    1.93
-   ],
-   "DOYU": [
-    "industrial",
-    0
-   ],
-   "TEM": [
-    "tech",
-    0
-   ],
-   "GOOG": [
-    "tech",
-    0.31
-   ],
-   "SYK": [
-    "health",
-    1.11
-   ],
-   "INTC": [
-    "semis",
-    0
-   ],
-   "CSGP": [
-    "tech",
-    0
-   ],
-   "SARO": [
-    "transport",
-    0
-   ],
-   "WWD": [
-    "industrial",
-    0.35
-   ],
-   "TMC": [
-    "metals",
-    0
-   ],
-   "CSX": [
-    "transport",
-    1.07
-   ],
-   "OTEX": [
-    "tech",
-    4.77
-   ],
-   "FICO": [
-    "finance",
-    0
-   ],
-   "XYZ": [
-    "industrial",
-    0
-   ],
-   "VMRK": [
+   "PLD": [
     "realEstate",
-    4.22
+    3.31
    ],
-   "MVIS": [
+   "NXPI": [
+    "semis",
+    1.57
+   ],
+   "MC": [
+    "finance",
+    5.07
+   ],
+   "EMLC": [
+    null,
+    null
+   ],
+   "ALAB": [
     "semis",
     0
    ],
@@ -4560,655 +4824,391 @@
     "semis",
     0
    ],
-   "WM": [
-    "industrial",
-    1.5
-   ],
-   "NUE": [
-    "metals",
-    0.82
-   ],
-   "FCX": [
-    "metals",
-    1.11
-   ],
-   "AMRC": [
-    "construction",
-    0
-   ],
-   "NRG": [
-    "energy",
-    1.91
-   ],
-   "PG": [
-    "food",
-    2.46
-   ],
-   "ROG": [
-    "chemicals",
-    0
-   ],
-   "SPSB": [
-    null,
-    null
-   ],
-   "QS": [
-    "industrial",
-    0
-   ],
-   "ONDS": [
-    "tech",
-    0
-   ],
-   "BBVA": [
-    "banks",
-    3.84
-   ],
-   "CI": [
-    "health",
-    2.26
-   ],
-   "BAC": [
-    "banks",
-    2.48
-   ],
-   "FSLY": [
-    "tech",
-    0
-   ],
-   "MSTR": [
-    "finance",
-    0
-   ],
-   "LDOS": [
-    "tech",
-    1.22
-   ],
-   "LULU": [
-    "textile",
-    0
-   ],
-   "MOS": [
-    "chemicals",
-    4.11
-   ],
-   "NU": [
-    "banks",
-    0
-   ],
-   "AS": [
-    "autos",
-    0
-   ],
-   "GOOGL": [
-    "tech",
-    0.3
-   ],
-   "CEG": [
-    "energy",
-    0.69
-   ],
-   "MTUAY": [
-    "defence",
-    0.8
-   ],
-   "CEVA": [
-    "semis",
-    0
-   ],
-   "FBIN": [
-    "industrial",
-    2.1
-   ],
-   "XBI": [
-    null,
-    null
-   ],
-   "VVX": [
-    "industrial",
-    0
-   ],
-   "MAGS": [
-    null,
-    null
-   ],
-   "HAS": [
-    "autos",
-    3.11
-   ],
-   "DGX": [
-    "health",
-    1.25
-   ],
-   "RTX": [
-    "defence",
-    1.39
-   ],
-   "MMM": [
-    "industrial",
-    1.62
-   ],
-   "HOOD": [
-    "finance",
-    0
-   ],
-   "AXP": [
-    "finance",
-    1.19
-   ],
-   "HAIL": [
-    null,
-    null
-   ],
-   "ITT": [
-    "autos",
-    0.65
-   ],
-   "TMF": [
-    null,
-    null
-   ],
-   "IFLN": [
-    null,
-    null
-   ],
-   "QTEC": [
-    null,
-    null
-   ],
-   "LHX": [
-    "defence",
-    1.83
-   ],
-   "ROBT": [
-    null,
-    null
-   ],
-   "QLYS": [
-    "tech",
-    0
-   ],
-   "VRNS": [
-    "tech",
-    0
-   ],
-   "BLNK": [
-    "industrial",
-    0
-   ],
-   "QQQI": [
-    null,
-    null
-   ],
-   "PDBC": [
-    null,
-    null
-   ],
-   "TBCH": [
-    "retail",
-    0
-   ],
-   "IGM": [
-    null,
-    null
-   ],
-   "OXM": [
-    "textile",
-    12.16
-   ],
-   "DELL": [
-    "tech",
-    0.68
-   ],
-   "MNTK": [
-    "industrial",
-    0
-   ],
-   "FFIV": [
-    "tech",
-    0
-   ],
-   "AMD": [
-    "semis",
-    0
-   ],
-   "STE": [
-    "health",
-    1.01
-   ],
-   "MUSA": [
-    "retail",
-    0.52
-   ],
-   "RETL": [
-    null,
-    null
-   ],
-   "FERG": [
-    "industrial",
-    1.38
-   ],
-   "VHT": [
-    null,
-    null
-   ],
-   "NCLH": [
-    "tourism",
-    0
-   ],
-   "RDWR": [
-    "tech",
-    0
-   ],
-   "CNC": [
-    "health",
-    0
-   ],
-   "EWZ": [
-    null,
-    null
-   ],
-   "EIX": [
-    "energy",
-    5.45
-   ],
-   "RCAT": [
-    "tech",
-    0
-   ],
-   "HOCPY": [
-    "health",
-    1.02
-   ],
-   "MPC": [
-    "energy",
-    1.09
-   ],
-   "BAH": [
-    "industrial",
-    2.3
-   ],
-   "ZTS": [
-    "health",
-    2.6
-   ],
-   "BILI": [
-    "tech",
-    0
-   ],
-   "TSN": [
-    "food",
-    3.21
-   ],
-   "IONQ": [
-    "tech",
-    0
-   ],
-   "SMH": [
-    null,
-    null
-   ],
-   "KARS": [
-    null,
-    null
-   ],
-   "BG": [
-    "food",
-    3.14
-   ],
-   "DJD": [
-    null,
-    null
-   ],
-   "MRVL": [
-    "semis",
-    0.16
-   ],
-   "MSFT": [
-    "tech",
-    0.82
-   ],
-   "EWY": [
-    null,
-    null
-   ],
-   "UI": [
-    "tech",
-    0.47
-   ],
-   "NVO": [
-    "health",
-    2.98
-   ],
-   "VOYG": [
-    "tech",
-    0
-   ],
-   "FLR": [
-    "construction",
-    0
-   ],
-   "CVS": [
-    "retail",
-    3.09
-   ],
-   "ARGT": [
-    null,
-    null
-   ],
-   "RSP": [
-    null,
-    null
-   ],
-   "HSBC": [
-    "banks",
-    4.5
-   ],
-   "SHLD": [
-    null,
-    null
-   ],
-   "NKE": [
-    "textile",
-    4.72
-   ],
-   "APH": [
-    "tech",
-    0.63
-   ],
-   "NXT": [
-    "tech",
-    0
-   ],
-   "ALC": [
-    "health",
-    0.43
-   ],
-   "S": [
-    "tech",
-    0
-   ],
-   "TDY": [
-    "defence",
-    0
-   ],
-   "CIFR": [
-    "tech",
-    0
-   ],
-   "AOSL": [
-    "semis",
-    0
-   ],
-   "PEP": [
-    "food",
-    4.2
-   ],
-   "IHI": [
-    null,
-    null
-   ],
-   "NGLOY": [
-    "metals",
-    0.69
-   ],
-   "AGNC": [
-    "realEstate",
-    18.27
-   ],
-   "SITM": [
-    "semis",
-    0
-   ],
-   "UL": [
-    "food",
-    3.3
-   ],
-   "ELV": [
-    "health",
-    1.77
-   ],
-   "NVEC": [
-    "semis",
-    4.92
-   ],
-   "IXN": [
-    null,
-    null
-   ],
-   "GCC": [
-    null,
-    null
-   ],
-   "VSH": [
-    "semis",
-    1.62
-   ],
-   "IQV": [
-    "health",
-    0
-   ],
-   "VIK": [
-    "tourism",
-    0
-   ],
-   "CAMT": [
-    "tech",
-    0
-   ],
-   "ARKX": [
-    null,
-    null
-   ],
-   "AMBA": [
-    "semis",
-    0
-   ],
-   "ESE": [
-    "tech",
-    0.14
-   ],
-   "SLB": [
-    "energy",
-    2.42
-   ],
-   "HSY": [
-    "food",
-    3.25
-   ],
-   "URA": [
-    null,
-    null
-   ],
-   "RVTY": [
-    "health",
-    0.18
-   ],
-   "NTAP": [
-    "tech",
-    1.21
-   ],
-   "ALSN": [
-    "autos",
-    0.88
-   ],
-   "PRU": [
-    "finance",
-    4.7
-   ],
-   "PGY": [
-    "tech",
-    0
-   ],
-   "VWOB": [
-    null,
-    null
-   ],
-   "HONA": [
-    "defence",
-    0.24
-   ],
-   "FTNT": [
-    "tech",
-    0
-   ],
-   "BX": [
-    "finance",
-    4.15
-   ],
-   "KULR": [
-    "industrial",
-    0
-   ],
-   "CWH": [
-    "retail",
-    2.58
-   ],
-   "FANG": [
-    "energy",
-    2.43
-   ],
-   "WDS": [
-    "energy",
-    5.07
-   ],
-   "MPWR": [
-    "semis",
-    0.56
-   ],
-   "DBE": [
-    null,
-    null
-   ],
-   "F": [
-    "autos",
-    5.01
-   ],
-   "LIN": [
-    "chemicals",
-    1.19
-   ],
    "NTCT": [
     "tech",
     0
    ],
-   "DOC": [
-    "realEstate",
-    5.89
+   "SLV": [
+    null,
+    null
    ],
-   "HUT": [
+   "ADI": [
+    "semis",
+    1.26
+   ],
+   "ARR": [
+    "realEstate",
+    25.02
+   ],
+   "DDOG": [
     "tech",
+    0
+   ],
+   "BABA": [
+    "tech",
+    1.19
+   ],
+   "ETN": [
+    "industrial",
+    1.34
+   ],
+   "DAR": [
+    "food",
+    0
+   ],
+   "ADNT": [
+    "autos",
+    0
+   ],
+   "KRMN": [
+    "defence",
+    0
+   ],
+   "NVDL": [
+    null,
+    null
+   ],
+   "WVE": [
+    "health",
+    0
+   ],
+   "ARRY": [
+    "industrial",
+    0
+   ],
+   "CBT": [
+    "chemicals",
+    2.62
+   ],
+   "MRK": [
+    "health",
+    2.38
+   ],
+   "XOM": [
+    "energy",
+    2.57
+   ],
+   "V": [
+    "finance",
+    0.64
+   ],
+   "DE": [
+    "industrial",
+    0.98
+   ],
+   "EMHY": [
+    null,
+    null
+   ],
+   "MRAM": [
+    "semis",
+    0
+   ],
+   "KO": [
+    "food",
+    2.18
+   ],
+   "TAK": [
+    "health",
+    2.53
+   ],
+   "CVE": [
+    "energy",
+    2.11
+   ],
+   "MCHI": [
+    null,
+    null
+   ],
+   "AAPB": [
+    null,
+    null
+   ],
+   "AAOI": [
+    "semis",
     0
    ],
    "MOBI": [
     "health",
     0
    ],
-   "IMMR": [
-    "tech",
-    4.59
-   ],
-   "PHO": [
-    null,
-    null
-   ],
-   "SVNDY": [
-    "retail",
-    2.04
-   ],
-   "COR": [
-    "health",
-    0.69
-   ],
-   "BE": [
-    "semis",
-    0
-   ],
-   "CRML": [
+   "ROCK": [
     "metals",
     0
    ],
-   "EWH": [
-    null,
-    null
-   ],
-   "PATH": [
+   "CLSK": [
     "tech",
     0
    ],
-   "SKHY": [
-    "semis",
-    0
-   ],
-   "SDIV": [
+   "URA": [
     null,
     null
    ],
-   "RYCEY": [
+   "TDG": [
     "defence",
-    0.77
+    0
+   ],
+   "ACHR": [
+    "defence",
+    0
+   ],
+   "ICOP": [
+    null,
+    null
+   ],
+   "SHYG": [
+    null,
+    null
+   ],
+   "XLP": [
+    null,
+    null
    ],
    "NVDA": [
     "semis",
-    0.37
+    0.4
    ],
-   "DLR": [
-    "realEstate",
-    2.88
-   ],
-   "TSLA": [
-    "autos",
-    0
-   ],
-   "IVV": [
-    null,
-    null
-   ],
-   "SCHE": [
-    null,
-    null
-   ],
-   "REGN": [
-    "health",
-    0.37
-   ],
-   "CBT": [
-    "chemicals",
-    2.55
-   ],
-   "DE": [
-    "industrial",
-    0.97
-   ],
-   "RNW": [
+   "CEG": [
     "energy",
-    0
+    0.7
    ],
-   "APP": [
+   "GDX": [
+    null,
+    null
+   ],
+   "LHX": [
+    "defence",
+    1.87
+   ],
+   "CBRS": [
     "tech",
     0
    ],
-   "JNJ": [
+   "CHGCY": [
     "health",
-    1.98
+    2.39
    ],
-   "IMO": [
+   "RCL": [
+    "tourism",
+    1.69
+   ],
+   "ENTG": [
+    "industrial",
+    0.26
+   ],
+   "MARA": [
+    "tech",
+    0
+   ],
+   "FCEL": [
+    "tech",
+    0
+   ],
+   "VTRS": [
+    "health",
+    2.34
+   ],
+   "RCAT": [
+    "tech",
+    0
+   ],
+   "STE": [
+    "health",
+    1.01
+   ],
+   "PPLT": [
+    null,
+    null
+   ],
+   "EWJ": [
+    null,
+    null
+   ],
+   "SOXX": [
+    null,
+    null
+   ],
+   "LI": [
+    "autos",
+    0
+   ],
+   "RDW": [
+    "defence",
+    0
+   ],
+   "AMKR": [
+    "semis",
+    1.06
+   ],
+   "REX": [
+    "chemicals",
+    0
+   ],
+   "CVX": [
     "energy",
-    1.91
+    3.36
    ],
-   "PBJ": [
+   "MAGS": [
     null,
     null
    ],
-   "UFOX": [
+   "ARKX": [
     null,
     null
    ],
-   "LLY": [
+   "KMB": [
+    "food",
+    4.66
+   ],
+   "BP": [
+    "energy",
+    4.54
+   ],
+   "HUM": [
     "health",
-    0.49
+    0.83
    ],
-   "EEM": [
+   "MDT": [
+    "health",
+    3.04
+   ],
+   "HWM": [
+    "defence",
+    0.23
+   ],
+   "IBLC": [
+    null,
+    null
+   ],
+   "FTEC": [
+    null,
+    null
+   ],
+   "DGP": [
+    null,
+    null
+   ],
+   "CRWD": [
+    "tech",
+    0
+   ],
+   "ITRI": [
+    "tech",
+    0
+   ],
+   "VSH": [
+    "semis",
+    1.71
+   ],
+   "PDBC": [
+    null,
+    null
+   ],
+   "DOYU": [
+    "industrial",
+    0
+   ],
+   "MKC": [
+    "food",
+    3.86
+   ],
+   "BBVA": [
+    "banks",
+    3.77
+   ],
+   "CSX": [
+    "transport",
+    1.08
+   ],
+   "GNRC": [
+    "industrial",
+    0
+   ],
+   "MSTR": [
+    "finance",
+    0
+   ],
+   "APLD": [
+    "tech",
+    0
+   ],
+   "CNH": [
+    "industrial",
+    0.84
+   ],
+   "TXN": [
+    "semis",
+    2.11
+   ],
+   "IAU": [
+    null,
+    null
+   ],
+   "ODFL": [
+    "transport",
+    0.65
+   ],
+   "CHTR": [
+    "telecom",
+    0
+   ],
+   "PODD": [
+    "health",
+    0
+   ],
+   "RNMBY": [
+    "defence",
+    1.12
+   ],
+   "AXP": [
+    "finance",
+    1.19
+   ],
+   "RSP": [
+    null,
+    null
+   ],
+   "SCHD": [
+    null,
+    null
+   ],
+   "HSBC": [
+    "banks",
+    4.54
+   ],
+   "RDWR": [
+    "tech",
+    0
+   ],
+   "PSX": [
+    "energy",
+    2.05
+   ],
+   "TT": [
+    "industrial",
+    1.01
+   ],
+   "MNTK": [
+    "industrial",
+    0
+   ],
+   "RBRK": [
+    "tech",
+    0
+   ],
+   "VSEC": [
+    "construction",
+    0.21
+   ],
+   "VC": [
+    "autos",
+    1.56
+   ],
+   "PALL": [
+    null,
+    null
+   ],
+   "EWZ": [
     null,
     null
    ],
@@ -5216,103 +5216,227 @@
     "semis",
     0
    ],
-   "PDD": [
-    "retail",
-    0
-   ],
-   "CHGCY": [
-    "health",
-    2.39
-   ],
-   "MU": [
-    "semis",
-    0.08
-   ],
-   "MCD": [
-    "tourism",
-    2.61
-   ],
-   "AAL": [
-    "transport",
-    0
-   ],
    "SPCX": [
     "telecom",
     0
    ],
-   "KMI": [
-    "energy",
-    3.57
-   ],
-   "CRS": [
-    "metals",
-    0.26
-   ],
-   "RKLB": [
+   "THLLY": [
     "defence",
-    0
+    0.98
    ],
-   "ODFL": [
-    "transport",
-    0.63
+   "ESE": [
+    "tech",
+    0.15
    ],
-   "PLUG": [
-    "semis",
-    0
-   ],
-   "GVA": [
-    "construction",
-    0.4
-   ],
-   "SIVR": [
+   "DBE": [
     null,
     null
    ],
-   "TRGP": [
-    "energy",
-    1.52
+   "MICC": [
+    "food",
+    0
    ],
-   "SNDK": [
+   "DVN": [
+    "energy",
+    2.59
+   ],
+   "LOAR": [
+    "defence",
+    0
+   ],
+   "OII": [
+    "industrial",
+    0
+   ],
+   "OTEX": [
+    "tech",
+    4.79
+   ],
+   "ROST": [
+    "retail",
+    0.88
+   ],
+   "BWA": [
+    "industrial",
+    1.36
+   ],
+   "RPRX": [
+    "health",
+    1.31
+   ],
+   "ORA": [
+    "energy",
+    0.53
+   ],
+   "COIN": [
+    "finance",
+    0
+   ],
+   "CCEP": [
+    "food",
+    2.09
+   ],
+   "XLE": [
+    null,
+    null
+   ],
+   "MCHP": [
+    "semis",
+    3.01
+   ],
+   "ATRO": [
+    "defence",
+    0
+   ],
+   "PH": [
+    "industrial",
+    0.82
+   ],
+   "PM": [
+    "food",
+    3.18
+   ],
+   "GRMN": [
     "tech",
     0
    ],
-   "PODD": [
-    "health",
-    0
+   "ALB": [
+    "chemicals",
+    1.92
    ],
-   "GILD": [
-    "health",
-    1.86
+   "NCLH": [
+    "tourism",
+    0
    ],
    "DVLT": [
     "semis",
     0
    ],
-   "RIOT": [
+   "CPRT": [
+    "retail",
+    0
+   ],
+   "SWKS": [
+    "semis",
+    2.72
+   ],
+   "MTD": [
+    "health",
+    0
+   ],
+   "DLR": [
+    "realEstate",
+    2.93
+   ],
+   "SNDK": [
     "tech",
     0
    ],
-   "COP": [
-    "energy",
-    2.51
-   ],
-   "CME": [
+   "VIRT": [
     "finance",
-    3.54
+    1.62
    ],
-   "MKC": [
-    "food",
-    3.91
+   "NGLOY": [
+    "metals",
+    0.7
    ],
-   "IRDM": [
-    "telecom",
-    1.25
-   ],
-   "USFD": [
-    "food",
+   "TENB": [
+    "tech",
     0
    ],
-   "EMLC": [
+   "OSCR": [
+    "health",
+    0
+   ],
+   "GM": [
+    "autos",
+    0.82
+   ],
+   "SATL": [
+    "defence",
+    0
+   ],
+   "ITA": [
+    null,
+    null
+   ],
+   "KEEL": [
+    "tech",
+    0
+   ],
+   "VRRM": [
+    "transport",
+    0
+   ],
+   "CRL": [
+    "industrial",
+    0
+   ],
+   "MTUAY": [
+    "defence",
+    0.8
+   ],
+   "AMPX": [
+    "industrial",
+    0
+   ],
+   "SETM": [
+    null,
+    null
+   ],
+   "XEL": [
+    "energy",
+    2.9
+   ],
+   "HUYA": [
+    "industrial",
+    0
+   ],
+   "BSX": [
+    "health",
+    0
+   ],
+   "USL": [
+    null,
+    null
+   ],
+   "TPR": [
+    "retail",
+    1.33
+   ],
+   "WFC": [
+    "banks",
+    2.38
+   ],
+   "CRDO": [
+    "semis",
+    0
+   ],
+   "FANG": [
+    "energy",
+    2.46
+   ],
+   "NFLX": [
+    "tech",
+    0
+   ],
+   "PHG": [
+    "health",
+    2.76
+   ],
+   "DRAM": [
+    null,
+    null
+   ],
+   "AMAT": [
+    "industrial",
+    0.66
+   ],
+   "WDS": [
+    "energy",
+    5.03
+   ],
+   "XAR": [
     null,
     null
    ],
@@ -5320,559 +5444,483 @@
     "metals",
     0
    ],
-   "FIW": [
-    null,
-    null
-   ],
-   "LOGI": [
+   "CDW": [
     "tech",
-    1.6
-   ],
-   "OUST": [
-    "semis",
-    0
-   ],
-   "PANW": [
-    "tech",
-    0
-   ],
-   "CLS": [
-    "tech",
-    0
-   ],
-   "PZZA": [
-    "tourism",
-    7.33
-   ],
-   "ATRO": [
-    "defence",
-    0
-   ],
-   "XOM": [
-    "energy",
-    2.56
-   ],
-   "SHOP": [
-    "industrial",
-    0
-   ],
-   "GEV": [
-    "industrial",
-    0.25
+    1.4
    ],
    "GSIE": [
     null,
     null
    ],
-   "PENG": [
-    "semis",
+   "COLM": [
+    "textile",
+    1.7
+   ],
+   "LYV": [
+    "tourism",
     0
    ],
-   "NBIS": [
+   "CSGP": [
     "tech",
     0
    ],
-   "PSA": [
-    "realEstate",
-    3.55
+   "KMX": [
+    "retail",
+    0
    ],
-   "RMD": [
-    "health",
-    1.05
-   ],
-   "XLV": [
-    null,
-    null
-   ],
-   "MRSH": [
-    "finance",
-    1.76
-   ],
-   "IBKR": [
-    "finance",
-    0.45
-   ],
-   "SQM": [
-    "chemicals",
-    3.22
-   ],
-   "ORA": [
+   "PBF": [
     "energy",
-    0.52
-   ],
-   "VYM": [
-    null,
-    null
-   ],
-   "SOXS": [
-    null,
-    null
-   ],
-   "ALB": [
-    "chemicals",
-    1.92
-   ],
-   "KEEL": [
-    "tech",
-    0
-   ],
-   "GOEVQ": [
-    "autos",
-    0
-   ],
-   "MCHI": [
-    null,
-    null
-   ],
-   "GLXY": [
-    "finance",
-    0
-   ],
-   "VIRT": [
-    "finance",
-    1.57
-   ],
-   "AMGN": [
-    "health",
-    2.08
-   ],
-   "VONE": [
-    null,
-    null
-   ],
-   "ENGIY": [
-    "energy",
-    4.3
-   ],
-   "GLNCY": [
-    "industrial",
     1.89
    ],
-   "AVAV": [
-    "defence",
+   "INSM": [
+    "health",
     0
    ],
-   "AEIS": [
-    "semis",
-    0.18
-   ],
-   "VRRM": [
+   "SARO": [
     "transport",
     0
    ],
-   "TXT": [
-    "defence",
-    0.1
-   ],
-   "IBP": [
-    "construction",
-    0.64
-   ],
-   "MAR": [
-    "tourism",
-    0.68
-   ],
-   "IGV": [
-    null,
-    null
-   ],
-   "AXON": [
-    "defence",
-    0
-   ],
-   "SATL": [
-    "defence",
-    0
-   ],
-   "TLN": [
-    "energy",
-    0
-   ],
-   "GMAB": [
+   "HSIC": [
     "health",
     0
    ],
-   "GDX": [
-    null,
-    null
-   ],
-   "CRM": [
-    "tech",
-    0.96
-   ],
-   "RIG": [
+   "OKE": [
     "energy",
-    0
+    4.65
    ],
-   "EQIX": [
-    "realEstate",
-    2.03
-   ],
-   "XT": [
+   "MGV": [
     null,
     null
    ],
-   "WDAY": [
-    "tech",
-    0
-   ],
-   "NEE": [
-    "energy",
-    2.85
-   ],
-   "WFC": [
-    "banks",
-    2.36
-   ],
-   "MXI": [
+   "SIVR": [
     null,
     null
    ],
-   "ANET": [
-    "tech",
-    0
-   ],
-   "NDAQ": [
-    "finance",
-    1.04
-   ],
-   "GLD": [
+   "SPTE": [
     null,
     null
-   ],
-   "CF": [
-    "chemicals",
-    1.83
-   ],
-   "TXN": [
-    "semis",
-    2.05
-   ],
-   "RPRX": [
-    "health",
-    1.29
-   ],
-   "OXLC": [
-    "finance",
-    64.63
-   ],
-   "CBRS": [
-    "tech",
-    0
    ],
    "PAYX": [
     "tech",
-    4
+    4.01
    ],
-   "VZ": [
-    "telecom",
-    5.8
+   "FFIV": [
+    "tech",
+    0
    ],
-   "MXL": [
+   "MU": [
+    "semis",
+    0.08
+   ],
+   "CRML": [
+    "metals",
+    0
+   ],
+   "FLIN": [
+    null,
+    null
+   ],
+   "KIE": [
+    null,
+    null
+   ],
+   "SKHY": [
     "semis",
     0
    ],
-   "WGO": [
-    "autos",
-    4.57
+   "SM": [
+    "energy",
+    2.71
    ],
-   "TMUS": [
-    "telecom",
-    2.52
+   "MSI": [
+    "tech",
+    0.87
    ],
-   "ESTC": [
+   "VOYG": [
     "tech",
     0
    ],
-   "FTGC": [
+   "FDRV": [
     null,
     null
    ],
-   "CPRT": [
-    "retail",
+   "JNK": [
+    null,
+    null
+   ],
+   "FOA": [
+    "finance",
     0
    ],
-   "KNDI": [
-    "autos",
-    0
+   "ADM": [
+    "food",
+    3.21
    ],
-   "OXY": [
+   "EMB": [
+    null,
+    null
+   ],
+   "PFE": [
+    "health",
+    5.95
+   ],
+   "DINO": [
     "energy",
-    1.91
+    2.29
    ],
-   "TE": [
-    "industrial",
-    0
-   ],
-   "FTDS": [
+   "NVDU": [
     null,
     null
    ],
-   "BLOK": [
-    null,
-    null
-   ],
-   "THNQ": [
-    null,
-    null
-   ],
-   "NOC": [
-    "defence",
-    1.66
-   ],
-   "CNQ": [
-    "energy",
-    3.68
-   ],
-   "PLTK": [
+   "BILI": [
     "tech",
-    20.73
+    0
+   ],
+   "MUFG": [
+    "banks",
+    2.95
    ],
    "HPQ": [
     "tech",
-    3.81
+    3.84
    ],
-   "FLBR": [
+   "IGM": [
     null,
     null
    ],
-   "SNN": [
-    "health",
-    2.42
-   ],
-   "DIA": [
-    null,
-    null
-   ],
-   "U": [
-    "tech",
-    0
-   ],
-   "PL": [
-    "tech",
-    0
-   ],
-   "BBWI": [
-    "retail",
-    4.42
-   ],
-   "DKNG": [
-    "tourism",
-    0
-   ],
-   "MP": [
-    "metals",
-    0
-   ],
-   "GFS": [
-    "semis",
-    0.62
-   ],
-   "XAR": [
-    null,
-    null
-   ],
-   "QQQ": [
-    null,
-    null
-   ],
-   "TEX": [
-    "industrial",
-    1.11
-   ],
-   "CAKE": [
-    "tourism",
-    1.11
-   ],
-   "MSTX": [
-    null,
-    null
-   ],
-   "PUK": [
+   "IBKR": [
     "finance",
-    2.08
+    0.44
    ],
-   "CRDO": [
-    "semis",
-    0
-   ],
-   "KKR": [
-    "finance",
-    0.81
-   ],
-   "ALAB": [
-    "semis",
-    0
-   ],
-   "OGC": [
-    "metals",
-    1.3
-   ],
-   "BABA": [
-    "tech",
-    1.21
-   ],
-   "SE": [
-    "tech",
-    0
-   ],
-   "FTI": [
-    "energy",
-    0.32
-   ],
-   "EOG": [
-    "energy",
-    2.72
-   ],
-   "AAPL": [
-    "tech",
-    0.31
-   ],
-   "ONTO": [
-    "tech",
-    0
-   ],
-   "NTR": [
-    "chemicals",
-    3.15
-   ],
-   "TENB": [
-    "tech",
-    0
-   ],
-   "PICK": [
-    null,
-    null
-   ],
-   "HON": [
-    "industrial",
-    2.65
-   ],
-   "QCLN": [
-    null,
-    null
-   ],
-   "PBA": [
-    "energy",
-    3.92
-   ],
-   "SLAB": [
-    "semis",
-    0
-   ],
-   "AZN": [
+   "ALGN": [
     "health",
-    1.64
-   ],
-   "ENPH": [
-    "industrial",
     0
    ],
-   "SPYI": [
+   "MPWR": [
+    "semis",
+    0.58
+   ],
+   "SOXL": [
     null,
     null
    ],
-   "VOD": [
-    "telecom",
-    3.59
+   "APP": [
+    "tech",
+    0
    ],
-   "A": [
-    "health",
-    0.55
+   "QLYS": [
+    "tech",
+    0
    ],
-   "EWW": [
+   "WMB": [
+    "energy",
+    2.86
+   ],
+   "EEM": [
     null,
     null
    ],
-   "CAT": [
-    "industrial",
-    1.07
+   "OUST": [
+    "semis",
+    0
    ],
-   "RNMBY": [
-    "defence",
-    1.09
+   "HERO": [
+    null,
+    null
    ],
    "NVTS": [
     "semis",
     0
    ],
-   "WMT": [
-    "retail",
-    0.77
+   "CNQ": [
+    "energy",
+    3.68
    ],
-   "GE": [
+   "FLBR": [
+    null,
+    null
+   ],
+   "MXL": [
+    "semis",
+    0
+   ],
+   "UI": [
+    "tech",
+    0.49
+   ],
+   "NDAQ": [
+    "finance",
+    1.03
+   ],
+   "BKSY": [
+    "tech",
+    0
+   ],
+   "BNY": [
+    "finance",
+    1.62
+   ],
+   "USO": [
+    null,
+    null
+   ],
+   "WULF": [
+    "tech",
+    0
+   ],
+   "GT": [
+    "autos",
+    0
+   ],
+   "HII": [
     "defence",
-    0.53
+    1.81
    ],
-   "NOMD": [
-    "food",
-    5.66
+   "SONY": [
+    "tech",
+    0.6
+   ],
+   "OGC": [
+    "metals",
+    1.32
+   ],
+   "DRIV": [
+    null,
+    null
+   ],
+   "ZTS": [
+    "health",
+    2.54
+   ],
+   "XLV": [
+    null,
+    null
+   ],
+   "EWS": [
+    null,
+    null
+   ],
+   "SPG": [
+    "realEstate",
+    3.86
+   ],
+   "IHI": [
+    null,
+    null
+   ],
+   "MSTX": [
+    null,
+    null
+   ],
+   "KEYS": [
+    "tech",
+    0
+   ],
+   "TMC": [
+    "metals",
+    0
+   ],
+   "FIRY": [
+    "tech",
+    0
+   ],
+   "NIO": [
+    "autos",
+    0
+   ],
+   "VGK": [
+    null,
+    null
+   ],
+   "DOW": [
+    "chemicals",
+    4.87
+   ],
+   "HBAN": [
+    "banks",
+    4.41
+   ],
+   "ON": [
+    "semis",
+    0
+   ],
+   "IVE": [
+    null,
+    null
+   ],
+   "SBUX": [
+    "tourism",
+    2.28
+   ],
+   "DIOD": [
+    "semis",
+    0
+   ],
+   "BX": [
+    "finance",
+    4.23
+   ],
+   "AMT": [
+    "realEstate",
+    3.74
+   ],
+   "DXCM": [
+    "health",
+    0
+   ],
+   "ADSK": [
+    "tech",
+    0
+   ],
+   "GTLB": [
+    "tech",
+    0
+   ],
+   "BLOK": [
+    null,
+    null
    ],
    "BNO": [
     null,
     null
    ],
-   "OII": [
+   "AEP": [
+    "energy",
+    2.98
+   ],
+   "SLAB": [
+    "semis",
+    0
+   ],
+   "LRCX": [
+    "industrial",
+    0.58
+   ],
+   "HUBB": [
+    "industrial",
+    1.32
+   ],
+   "CEVA": [
+    "semis",
+    0
+   ],
+   "NTAP": [
+    "tech",
+    1.21
+   ],
+   "IREN": [
+    "tech",
+    0
+   ],
+   "BLNK": [
     "industrial",
     0
    ],
-   "APAM": [
-    "finance",
-    9.51
+   "FAST": [
+    "industrial",
+    1.89
    ],
-   "IBM": [
-    "tech",
-    2.49
-   ],
-   "HMC": [
-    "autos",
-    3.39
-   ],
-   "ATAT": [
-    "tourism",
-    2.48
-   ],
-   "AIPO": [
-    null,
-    null
-   ],
-   "VST": [
+   "LNG": [
     "energy",
     0.71
    ],
-   "ROP": [
+   "VEEV": [
     "tech",
-    0.74
+    0
    ],
-   "RCL": [
-    "tourism",
-    1.67
+   "ITT": [
+    "autos",
+    0.66
    ],
-   "IYW": [
+   "SNN": [
+    "health",
+    2.41
+   ],
+   "IGV": [
     null,
     null
    ],
-   "CVE": [
+   "SNPE": [
+    null,
+    null
+   ],
+   "EIX": [
     "energy",
-    2.08
+    5.49
    ],
-   "GS": [
-    "finance",
-    2.2
-   ],
-   "SOLS": [
-    "chemicals",
-    0.41
-   ],
-   "ACN": [
+   "CVLT": [
     "tech",
+    0
+   ],
+   "MS": [
+    "finance",
     2.57
    ],
-   "KIM": [
-    "realEstate",
-    4.18
+   "BAESY": [
+    "defence",
+    1.58
    ],
-   "ZINC": [
+   "ASTS": [
+    "telecom",
+    0
+   ],
+   "VYLR": [
+    "industrial",
+    0.18
+   ],
+   "SAIC": [
+    "tech",
+    0.89
+   ],
+   "EQIX": [
+    "realEstate",
+    2.05
+   ],
+   "INDA": [
+    null,
+    null
+   ],
+   "IXN": [
+    null,
+    null
+   ],
+   "GSK": [
+    "health",
+    3.46
+   ],
+   "STX": [
+    "tech",
+    0.58
+   ],
+   "SQM": [
+    "chemicals",
+    3.26
+   ],
+   "HAGHY": [
+    "defence",
+    0.52
+   ],
+   "ABNB": [
+    "tourism",
+    0
+   ],
+   "CAN": [
+    "semis",
+    0
+   ],
+   "IBM": [
+    "tech",
+    2.52
+   ],
+   "KHC": [
+    "food",
+    6.23
+   ],
+   "VOO": [
+    null,
+    null
+   ],
+   "XLF": [
     null,
     null
    ],
@@ -5880,136 +5928,100 @@
     "tech",
     0
    ],
-   "NAIL": [
-    null,
-    null
-   ],
-   "KTOS": [
-    "defence",
-    0
-   ],
-   "PLTR": [
+   "ONDS": [
     "tech",
     0
    ],
-   "MEOH": [
-    "chemicals",
-    1.08
-   ],
-   "MRCY": [
-    "defence",
+   "CSIQ": [
+    "semis",
     0
    ],
-   "RIVN": [
-    "autos",
-    0
-   ],
-   "LEA": [
-    "autos",
-    2.98
-   ],
-   "IVZ": [
-    "finance",
-    2.94
-   ],
-   "LITE": [
-    "industrial",
-    0
-   ],
-   "DRS": [
-    "defence",
-    1.02
-   ],
-   "COIN": [
-    "finance",
-    0
-   ],
-   "TMO": [
-    "health",
-    0.26
-   ],
-   "ATEN": [
+   "NBIS": [
     "tech",
-    0.68
-   ],
-   "ISRG": [
-    "health",
     0
    ],
-   "WTAI": [
+   "S": [
+    "tech",
+    0
+   ],
+   "QQQI": [
     null,
     null
-   ],
-   "PBR": [
-    "energy",
-    6.96
    ],
    "INFY": [
     "tech",
-    3.57
+    3.51
    ],
-   "XLP": [
+   "SCHE": [
     null,
     null
    ],
-   "USO": [
+   "EQNR": [
+    "energy",
+    3.04
+   ],
+   "VIST": [
+    "energy",
+    0
+   ],
+   "LQD": [
     null,
     null
    ],
-   "WST": [
+   "BAX": [
     "health",
-    0.25
+    0.15
    ],
-   "QTUM": [
-    null,
-    null
-   ],
-   "AMT": [
-    "realEstate",
-    3.77
-   ],
-   "KHC": [
+   "HSY": [
     "food",
-    6.26
+    3.19
    ],
-   "PI": [
-    "semis",
+   "LCID": [
+    "autos",
     0
    ],
-   "JD": [
-    "tech",
-    3.9
+   "VSNT": [
+    "telecom",
+    3.14
    ],
-   "QCOM": [
-    "semis",
-    2.23
-   ],
-   "CVLT": [
-    "tech",
-    0
-   ],
-   "SPTE": [
+   "RSPH": [
     null,
     null
    ],
-   "SPY": [
-    null,
-    null
-   ],
-   "SCCO": [
+   "RS": [
     "metals",
-    2.81
+    1.2
    ],
-   "ARRY": [
-    "industrial",
-    0
+   "IYW": [
+    null,
+    null
    ],
-   "ZS": [
-    "tech",
-    0
-   ],
-   "DVA": [
+   "UTHR": [
     "health",
+    0
+   ],
+   "THNQ": [
+    null,
+    null
+   ],
+   "COP": [
+    "energy",
+    2.54
+   ],
+   "BG": [
+    "food",
+    3.2
+   ],
+   "FTGC": [
+    null,
+    null
+   ],
+   "VZ": [
+    "telecom",
+    5.77
+   ],
+   "FLR": [
+    "construction",
     0
    ]
   }
