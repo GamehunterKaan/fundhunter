@@ -181,7 +181,7 @@ export class KapClient {
       try {
         this.stats.requests++;
         const res = await fetch(url, { ...init, headers: { ...HEADERS, ...init.headers }, signal: ctrl.signal });
-        if (res.status === 429 || res.status >= 500) {
+        if (res.status === 408 || res.status === 429 || res.status >= 500) {
           lastErr = new Error(`HTTP ${res.status}`);
           this._penalise();
           continue;
@@ -192,6 +192,10 @@ export class KapClient {
         this._reward();
         return buf;
       } catch (err) {
+        // Any other refusal (a 404 on a withdrawn attachment, say) is permanent:
+        // retrying it only burns time and penalising it would slow every later
+        // request for a fault that has nothing to do with pace.
+        if (/^HTTP \d/.test(err.message)) throw err;
         lastErr = err.name === 'AbortError' ? new Error(`Timeout after ${this.timeoutMs}ms`) : err;
         // A dropped connection is this server's way of saying "too fast".
         this._penalise();

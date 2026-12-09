@@ -6,7 +6,7 @@ import {
   parseReport, check, numberStyle, parseNumber, joinWrapped, columnGuide,
   pctColumnAt, readPeriod, periodName,
 } from '../scripts/lib/portfolio.mjs';
-import { parseAttachments, publishDay, unwrap, PORTFOLIO_SUBJECT } from '../scripts/lib/kap.mjs';
+import { parseAttachments, publishDay, unwrap, PORTFOLIO_SUBJECT, KapClient } from '../scripts/lib/kap.mjs';
 import { extractRows } from '../scripts/lib/pdf.mjs';
 
 // A real "Portföy Dağılım Raporu" as filed on KAP — QNB Portföy Altın Fonu,
@@ -153,6 +153,23 @@ test('KAP responses are decoded the way KAP actually sends them', () => {
   const wrapped = Buffer.concat([Buffer.from([0xac, 0xed, 0x00, 0x05]), Buffer.from('%PDF-1.5\nx')]);
   assert.equal(unwrap(wrapped).toString('latin1'), '%PDF-1.5\nx');
   assert.equal(unwrap(Buffer.from('not a pdf')), null);
+});
+
+test('a missing KAP file fails at once instead of being read as throttling', async () => {
+  // A 404 on a withdrawn attachment used to be retried and penalised like a
+  // dropped connection, stretching the spacing of every later request to 8s.
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => { calls++; return new Response('', { status: 404 }); };
+  try {
+    const kap = new KapClient({ minIntervalMs: 0, maxRetry: 3 });
+    await assert.rejects(kap._fetch('https://example.test/missing'), /HTTP 404/);
+    assert.equal(calls, 1);
+    assert.equal(kap.stats.throttled, 0);
+    assert.equal(kap.minIntervalMs, 0);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });
 
 // The other template in the wild: a narrow portrait table with lettered asset
