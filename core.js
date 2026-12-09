@@ -2313,14 +2313,21 @@ export function fmtMoney(n, lang = 'tr') {
   if (n == null || !Number.isFinite(n)) return '—';
   const sign = n < 0 ? '-' : '';
   const abs = Math.abs(n);
-  for (const [factor, suffix] of SCALES[lang] ?? SCALES.tr) {
-    if (abs >= factor) {
-      // Always one decimal: ₺216,9 mr and ₺217,3 mr must stay distinguishable,
-      // otherwise sorting the list by size shows a column of identical numbers.
-      return `${sign}₺${fmtNum(abs / factor, lang, 1)} ${suffix}`;
-    }
+  const scales = SCALES[lang] ?? SCALES.tr;
+  // The tier is picked from the raw value, but the shown value is rounded: when
+  // rounding reaches 1000 (999 960 → "₺1.000,0 b") it belongs one tier up
+  // ("₺1,0 mn"). toFixed rounds the same exact way the Intl formatter does.
+  let i = scales.findIndex(([factor]) => abs >= factor);
+  if (i === -1) {
+    if (Number(abs.toFixed(0)) < 1000) return `${sign}₺${fmtNum(abs, lang, 0)}`;
+    i = scales.length - 1;
+  } else if (i > 0 && Number((abs / scales[i][0]).toFixed(1)) >= 1000) {
+    i--;
   }
-  return `${sign}₺${fmtNum(abs, lang, 0)}`;
+  const [factor, suffix] = scales[i];
+  // Always one decimal: ₺216,9 mr and ₺217,3 mr must stay distinguishable,
+  // otherwise sorting the list by size shows a column of identical numbers.
+  return `${sign}₺${fmtNum(abs / factor, lang, 1)} ${suffix}`;
 }
 
 /**

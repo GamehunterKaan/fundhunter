@@ -75,6 +75,17 @@ test('fmtMoney abbreviates Turkish-lira magnitudes', () => {
   assert.equal(fmtMoney(null, 'tr'), '—');
 });
 
+test('fmtMoney moves up a tier when rounding reaches 1000', () => {
+  assert.equal(fmtMoney(999_960, 'tr'), '₺1,0 mn');
+  assert.equal(fmtMoney(999_960_000, 'tr'), '₺1,0 mr');
+  assert.equal(fmtMoney(999_960, 'en'), '₺1.0 M');
+  assert.equal(fmtMoney(999_960_000, 'en'), '₺1.0 B');
+  assert.equal(fmtMoney(-999_960, 'tr'), '-₺1,0 mn');
+  assert.equal(fmtMoney(999.6, 'tr'), '₺1,0 b');
+  // Below the rounding edge the lower tier keeps its extra precision.
+  assert.equal(fmtMoney(999_940, 'tr'), '₺999,9 b');
+});
+
 test('fmtPct keeps the sign when unsigned, and pairs an arrow when signed', () => {
   // Max drawdown is negative and rendered without `signed` — the minus must
   // survive, and in Turkish it belongs ahead of the percent sign.
