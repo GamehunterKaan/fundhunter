@@ -3584,9 +3584,12 @@ export function returnOver(series, days) {
   }
   if (!pick) return null;
 
-  // Still refuse when the history genuinely does not cover the horizon.
+  // Still refuse when the history genuinely does not cover the horizon. The base
+  // may fall short of the target by one market closure, no more: a launch price
+  // 183 days back is a since-launch return, not a 1-year one. Half the horizon
+  // stays as the floor for short windows, where days - CLOSURE_MAX_DAYS is <= 0.
   const span = (lastTs - Date.parse(pick[0])) / 86400000;
-  if (span < days * 0.5) return null;
+  if (span < Math.max(days * 0.5, days - CLOSURE_MAX_DAYS)) return null;
   return round2((lastValue / pick[1] - 1) * 100);
 }
 
