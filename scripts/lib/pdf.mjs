@@ -41,10 +41,17 @@ function indexObjects(buf) {
       if (latin[start] === '\r') start++;
       if (latin[start] === '\n') start++;
       // /Length is authoritative when it is a literal; when it is a reference
-      // (or wrong, which happens) fall back to the endstream marker.
-      const len = /\/Length\s+(\d+)(?!\s+\d+\s+R)/.exec(dict);
+      // (or wrong, which happens) fall back to the endstream marker. The `\b`
+      // matters: without it `/Length 123 0 R` backtracks into a literal 12.
+      const len = /\/Length\s+(\d+)\b(?!\s+\d+\s+R)/.exec(dict);
       const marker = latin.indexOf('endstream', start);
-      const end = len ? start + Number(len[1]) : marker;
+      let end = marker;
+      if (len) {
+        // A literal counts as right when endstream follows where it says the data
+        // stops. With no marker at all it is the only bound there is.
+        const at = start + Number(len[1]);
+        if (marker < 0 || /^\s*endstream/.test(latin.slice(at, at + 16))) end = at;
+      }
       if (end > start) stream = buf.subarray(start, Math.min(end, buf.length));
     }
     objs.set(num, { dict, stream });

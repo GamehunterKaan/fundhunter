@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import zlib from 'node:zlib';
 
 import { extractText, extractRows, parseCMaps, joinRow, unwrapPdf } from '../scripts/lib/pdf.mjs';
 
@@ -109,6 +110,27 @@ test('pages are kept apart and taken in reading order', () => {
     const ys = rows.filter((r) => r.page === p).map((r) => r.y);
     assert.deepEqual(ys, [...ys].sort((a, b) => b - a), `page ${p} rows are not top-to-bottom`);
   }
+});
+
+test('a stream length held in another object is never read as a literal', () => {
+  // `/Length 123 0 R` once matched as a literal 12: the stream was cut to twelve
+  // bytes, inflate failed and the filing parsed to nothing. Single-digit
+  // references slipped through, which is why the real fixture never caught it.
+  const content = zlib.deflateSync('BT /F1 12 Tf 72 700 Td (Hello holdings, this line must survive) Tj ET');
+  const build = (length) => Buffer.concat([
+    Buffer.from('%PDF-1.4\n'
+      + '1 0 obj << /Type /Pages /Kids [2 0 R] /Count 1 >> endobj\n'
+      + '2 0 obj << /Type /Page /Parent 1 0 R /Contents 3 0 R >> endobj\n'
+      + `3 0 obj << ${length} /Filter /FlateDecode >> stream\n`, 'latin1'),
+    content,
+    Buffer.from(`\nendstream endobj\n123 0 obj ${content.length} endobj\n%%EOF\n`, 'latin1'),
+  ]);
+  const want = ['Hello holdings, this line must survive'];
+  assert.deepEqual(extractText(build('/Length 123 0 R')), want);
+  // A literal that is plainly wrong — not followed by endstream — is not trusted
+  // either; the marker is the better bound.
+  assert.deepEqual(extractText(build('/Length 10')), want);
+  assert.deepEqual(extractText(build(`/Length ${content.length}`)), want);
 });
 
 test('streams are decoded by their filter, not by assumption', () => {
