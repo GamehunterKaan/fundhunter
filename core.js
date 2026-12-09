@@ -2338,14 +2338,15 @@ export function fmtMoney(n, lang = 'tr') {
  */
 export function fmtPct(n, lang = 'tr', { signed = false, digits = 2 } = {}) {
   if (n == null || !Number.isFinite(n)) return '—';
+  const abs = fmtNum(Math.abs(n), lang, digits);
+  const dir = shownSign(n, abs, lang, digits);
   if (!signed) {
     // Turkish puts the percent sign first, but the minus stays ahead of it:
     // "-%25,2", never "%-25,2".
-    if (lang !== 'tr') return `${fmtNum(n, lang, digits)}%`;
-    return `${n < 0 ? '-' : ''}%${fmtNum(Math.abs(n), lang, digits)}`;
+    const minus = dir < 0 ? '-' : '';
+    return lang === 'tr' ? `${minus}%${abs}` : `${minus}${abs}%`;
   }
-  const arrow = n > 0 ? '▲' : n < 0 ? '▼' : '·';
-  const abs = fmtNum(Math.abs(n), lang, digits);
+  const arrow = dir > 0 ? '▲' : dir < 0 ? '▼' : '·';
   return lang === 'tr' ? `${arrow} %${abs}` : `${arrow} ${abs}%`;
 }
 
@@ -2362,9 +2363,21 @@ export function fmtPoints(n, lang = 'tr', { signed = false, digits = 1, unit = t
   // every cell only makes the column too wide to fit.
   const suffix = unit ? ` ${t(lang, 'points')}` : '';
   const abs = fmtNum(Math.abs(n), lang, digits);
-  if (!signed) return `${n < 0 ? '-' : ''}${abs}${suffix}`;
-  const arrow = n > 0 ? '▲' : n < 0 ? '▼' : '·';
+  const dir = shownSign(n, abs, lang, digits);
+  if (!signed) return `${dir < 0 ? '-' : ''}${abs}${suffix}`;
+  const arrow = dir > 0 ? '▲' : dir < 0 ? '▼' : '·';
   return `${arrow} ${abs}${suffix}`;
+}
+
+/**
+ * The direction a formatted figure may claim: the sign of `n`, unless the digits
+ * actually printed (`abs`) round to zero. -0.004 shown to two places is "0,00",
+ * and a minus or an arrow in front of it would point somewhere the number does
+ * not. Compared against the formatter's own zero rather than re-rounded here, so
+ * it follows Intl's rounding exactly (-0.005 prints "0,01" and keeps its minus).
+ */
+function shownSign(n, abs, lang, digits) {
+  return abs === fmtNum(0, lang, digits) ? 0 : Math.sign(n);
 }
 
 export function fmtDate(iso, lang = 'tr') {
