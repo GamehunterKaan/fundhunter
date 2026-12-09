@@ -1538,6 +1538,17 @@ test('lots are read in date order however they were entered', () => {
   assert.equal(ordered.realised, 200);
 });
 
+test('a buy and a sale on the same day are read buy first', () => {
+  // A day has no time of day, so the sale entered first must still come out of
+  // that day's buy rather than be clamped to nothing and silently lost.
+  const p = positionOf([
+    { units: -10, price: 120, at: '2026-08-26' },
+    { units: 10, price: 100, at: '2026-08-26' },
+  ], 95);
+  assert.equal(p.units, 0, 'sold out');
+  assert.equal(p.realised, 200);
+});
+
 test('selling more than is held is clamped, not a short position', () => {
   const p = positionOf([
     { units: 10, price: 100, at: '2026-08-25' },
@@ -1571,6 +1582,17 @@ test('one unanswerable lot leaves the whole position without a basis', () => {
   assert.equal(p.avg, null);
   assert.equal(p.profit, null);
   assert.equal(p.pct, null);
+});
+
+test('a sale out of an unanswerable position cannot report what it made', () => {
+  // What a sale made is what it fetched less what it cost, and nobody knows
+  // what it cost.
+  const p = positionOf([
+    { units: 10, at: '2026-01-01' },
+    { units: -5, price: 100, at: '2026-02-01' },
+  ], 120, () => null);
+  assert.equal(p.basis, null);
+  assert.equal(p.realised, null);
 });
 
 test('a position without a size is not a position', () => {

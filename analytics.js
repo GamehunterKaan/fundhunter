@@ -1903,7 +1903,10 @@ export function positionOf(lots, priceNow, priceAt = null) {
       units: l.units,
       price: Number.isFinite(l.price) && l.price > 0 ? l.price : null,
     }))
-    .sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')));
+    // A day has no time of day, so on the same one buys go before sells: a sale
+    // read ahead of the buy it came out of would be clamped to nothing and lost.
+    .sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? ''))
+      || (b.units > 0) - (a.units > 0));
   if (!rows.length) return null;
 
   let units = 0;
@@ -1966,7 +1969,9 @@ export function positionOf(lots, priceNow, priceAt = null) {
     pct: value != null && basis != null && basis > 0
       ? round2((value / basis - 1) * 100)
       : null,
-    realised: realisedKnown && sells ? round2(realised) : null,
+    // A sale out of a position with no basis made nothing anyone can name: what
+    // it cost is part of the basis nobody knows.
+    realised: !unknown && realisedKnown && sells ? round2(realised) : null,
   };
 }
 
