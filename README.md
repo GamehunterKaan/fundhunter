@@ -459,7 +459,7 @@ so re-run the validator if you touch it. The 55 raw TEFAS fields still appear
 individually in the fund detail table; the groups only govern colour and the
 coarse exposure filters.
 
-Two related rules the UI holds to: the teal accent exists precisely because red
+Two related rules the UI holds to: the ink-blue accent exists precisely because red
 and green are reserved for gains and losses, and every return value pairs its
 colour with an arrow glyph so colour is never the only carrier of meaning.
 

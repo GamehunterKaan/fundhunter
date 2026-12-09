@@ -8,8 +8,13 @@
  * Colour rules that are load-bearing, not taste:
  *   - The eight asset-group hues are a CVD-validated categorical set in a fixed
  *     order (see scripts/lib/taxonomy.mjs). Never reorder or extend them here.
- *   - The accent is teal precisely because red and green are reserved for
- *     gains and losses; an accent in either would collide with return values.
+ *   - The accent is bank-note ink blue precisely because red and green are
+ *     reserved for gains and losses; an accent in either would collide with
+ *     return values. It sits far darker than the equity blue so the two never
+ *     read as one.
+ *
+ * The look is a fund prospectus: mineral paper, serif titles, and sections
+ * opened by a heavy ink rule rather than boxed in as cards.
  *   - Returns always pair colour with an arrow glyph, so colour is never the
  *     only carrier of meaning.
  */
@@ -19,19 +24,19 @@
 :root {
   color-scheme: light;
 
-  --plane: #f4f5f7;
-  --surface: #fbfbfc;
+  --plane: #eef2f1;
+  --surface: #ffffff;
   --raised: #ffffff;
-  --ink: #10131a;
-  --ink-2: #4a5160;
-  --ink-muted: #7c8494;
-  --hairline: #e2e5ea;
-  --rule: #ced4dd;
-  --accent: #0f6b70;
-  --accent-soft: #e2f0f0;
+  --ink: #15212b;
+  --ink-2: #44525f;
+  --ink-muted: #5c6875;
+  --hairline: #dde3e2;
+  --rule: #c3cccb;
+  --accent: #233f8c;
+  --accent-soft: #e3e8f5;
   --on-accent: #ffffff;
-  --focus: #0f6b70;
-  --tape: #eceef2;
+  --focus: #233f8c;
+  --tape: #e3e9e8;
 
   --up: #006300;
   --down: #c0392e;
@@ -59,32 +64,35 @@
   --slice-8: #c0392e;
   --slice-rest: #9aa2b1;
 
-  --font-ui: 'Archivo', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-ui: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-head: 'IBM Plex Serif', Georgia, serif;
+  /* Figures are set in the UI face with tabular digits, not in a monospace:
+   * the columns still line up, and a page of numbers stops reading as code. */
+  --font-mono: var(--font-ui);
 
   /* Full bleed, less a gutter. The page is a dashboard and an eleven-column
    * table; both want the screen. The cap is only there so an ultrawide monitor
    * does not stretch a line of prose to a metre. */
   --page: min(2560px, 100% - 2rem);
-  --radius: 10px;
+  --radius: 4px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:where(:not([data-theme='light'])) {
     color-scheme: dark;
-    --plane: #0e1116;
-    --surface: #171b22;
-    --raised: #1e232c;
-    --ink: #f2f4f8;
-    --ink-2: #a7b0c0;
-    --ink-muted: #78818f;
-    --hairline: #262c36;
-    --rule: #333b47;
-    --accent: #3fb9bd;
-    --accent-soft: #10312f;
-    --on-accent: #06231f;
-    --focus: #3fb9bd;
-    --tape: #12161c;
+    --plane: #10161d;
+    --surface: #171f28;
+    --raised: #1d2732;
+    --ink: #edf1f4;
+    --ink-2: #a9b5c1;
+    --ink-muted: #82909d;
+    --hairline: #26313d;
+    --rule: #34414f;
+    --accent: #93a9ec;
+    --accent-soft: #1e2a4a;
+    --on-accent: #0d1530;
+    --focus: #93a9ec;
+    --tape: #0c1218;
     --up: #0ca30c;
     --down: #e66767;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
@@ -113,19 +121,19 @@
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --plane: #0e1116;
-  --surface: #171b22;
-  --raised: #1e232c;
-  --ink: #f2f4f8;
-  --ink-2: #a7b0c0;
-  --ink-muted: #78818f;
-  --hairline: #262c36;
-  --rule: #333b47;
-  --accent: #3fb9bd;
-  --accent-soft: #10312f;
-  --on-accent: #06231f;
-  --focus: #3fb9bd;
-  --tape: #12161c;
+  --plane: #10161d;
+  --surface: #171f28;
+  --raised: #1d2732;
+  --ink: #edf1f4;
+  --ink-2: #a9b5c1;
+  --ink-muted: #82909d;
+  --hairline: #26313d;
+  --rule: #34414f;
+  --accent: #93a9ec;
+  --accent-soft: #1e2a4a;
+  --on-accent: #0d1530;
+  --focus: #93a9ec;
+  --tape: #0c1218;
   --up: #0ca30c;
   --down: #e66767;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -12px rgba(0, 0, 0, 0.7);
@@ -168,6 +176,7 @@ body {
   font-family: var(--font-ui);
   font-size: 15px;
   line-height: 1.5;
+  font-feature-settings: 'tnum';
   font-synthesis-weight: none;
   -webkit-font-smoothing: antialiased;
 }
@@ -176,8 +185,8 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 700;
-  letter-spacing: -0.015em;
+  font-family: var(--font-head);
+  font-weight: 600;
   line-height: 1.15;
 }
 
@@ -234,9 +243,8 @@ button {
   justify-content: space-between;
   gap: 1rem;
   padding: 0.7rem calc((100% - var(--page)) / 2);
-  background: color-mix(in srgb, var(--plane) 86%, transparent);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--hairline);
+  background: var(--surface);
+  border-bottom: 1px solid var(--rule);
 }
 
 .wordmark {
@@ -244,13 +252,12 @@ button {
   align-items: center;
   gap: 0.55rem;
   text-decoration: none;
-  font-weight: 700;
-  font-size: 1.05rem;
-  font-variation-settings: 'wdth' 112;
-  letter-spacing: -0.01em;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 1.1rem;
 }
 .wordmark b {
-  font-weight: 800;
+  font-weight: 600;
   color: var(--accent);
 }
 
@@ -279,8 +286,8 @@ button {
   margin-left: 0.75rem;
 }
 .masthead-nav a {
-  padding: 0.35rem 0.65rem;
-  border-radius: 999px;
+  padding: 0.35rem 0.55rem;
+  border-bottom: 2px solid transparent;
   text-decoration: none;
   font-size: 0.86rem;
   font-weight: 600;
@@ -289,11 +296,10 @@ button {
 }
 .masthead-nav a:hover {
   color: var(--ink);
-  background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .masthead-nav a[aria-current='page'] {
-  color: var(--accent);
-  background: var(--accent-soft);
+  color: var(--ink);
+  border-bottom-color: var(--accent);
 }
 
 /* Drawn only by the bottom tab bar. On a desktop the nav is five words and an
@@ -311,7 +317,7 @@ button {
 .seg {
   display: inline-flex;
   border: 1px solid var(--rule);
-  border-radius: 999px;
+  border-radius: var(--radius);
   overflow: hidden;
   background: var(--surface);
 }
@@ -336,7 +342,7 @@ button {
   width: 32px;
   height: 32px;
   border: 1px solid var(--rule);
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--surface);
   cursor: pointer;
 }
@@ -378,7 +384,7 @@ button {
   border: 1px solid var(--rule);
   background: var(--surface);
   color: var(--ink);
-  border-radius: 8px;
+  border-radius: var(--radius);
   padding: 0.4rem 2rem 0.4rem 2rem;
   font: inherit;
   font-size: 0.86rem;
@@ -426,7 +432,7 @@ button {
 /* ---------------------------------------------------------------- market tape */
 
 /* The rail sits under the masthead as its own instrument: a distinct ground, a
- * hairline top and bottom, and figures set entirely in the mono face. */
+ * hairline top and bottom, and figures set in tabular digits. */
 /* Deliberately not sticky. The masthead, toolbar and table header already claim
  * ~175px; adding the tape would put a quarter of a laptop screen above the first
  * row. The tape is reference you read once, not a control you keep reaching for. */
@@ -453,10 +459,8 @@ button {
   flex: none;
   padding-right: 0.9rem;
   border-right: 1px solid var(--hairline);
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.74rem;
+  font-weight: 500;
   color: var(--ink-muted);
   max-width: 8rem;
   line-height: 1.2;
@@ -482,7 +486,7 @@ button {
   min-width: 8.5rem;
   padding: 0.45rem 0.7rem;
   text-decoration: none;
-  border-radius: 8px;
+  border-left: 1px solid var(--hairline);
 }
 .tape-tile:hover {
   background: color-mix(in srgb, var(--ink) 4%, transparent);
@@ -492,10 +496,8 @@ button {
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 0.74rem;
+  font-weight: 500;
   color: var(--ink-muted);
   min-width: 0;
   overflow: hidden;
@@ -589,12 +591,9 @@ main {
 }
 
 .eyebrow {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 600;
   color: var(--ink-muted);
-  font-variation-settings: 'wdth' 95;
 }
 
 /* Section pages (popular, favourites) — quieter than the hero, same rhythm. */
@@ -605,8 +604,6 @@ main {
 }
 .page-title {
   font-size: clamp(1.8rem, 4.5vw, 2.6rem);
-  font-variation-settings: 'wdth' 112;
-  letter-spacing: -0.025em;
   margin: 0.3rem 0 0;
 }
 .page-lede {
@@ -802,10 +799,9 @@ ul.comp-legend {
 }
 .lot-head h3 {
   margin: 0;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 600;
   color: var(--ink-muted);
 }
 .lot-summary {
@@ -843,10 +839,8 @@ ul.comp-legend {
   border-top: 1px solid var(--hairline);
 }
 .lot-kind {
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--ink-muted);
 }
 .lot-row.is-sale .lot-kind,
@@ -1029,9 +1023,7 @@ ul.comp-legend {
 .donut-eyebrow {
   font-family: var(--font-ui);
   font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-weight: 600;
   fill: var(--ink-muted);
 }
 .donut-total {
@@ -1133,8 +1125,7 @@ ul.comp-legend {
   margin-bottom: 0.7rem;
 }
 .section-head h2 {
-  font-size: 0.95rem;
-  font-variation-settings: 'wdth' 104;
+  font-size: 1.2rem;
 }
 .section-note {
   margin: 0;
@@ -1492,10 +1483,8 @@ ul.comp-legend {
   gap: 0.2rem;
 }
 .field > label {
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--ink-muted);
 }
 
@@ -1724,8 +1713,7 @@ ul.comp-legend {
 
 .table-wrap {
   background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
+  border-top: 2px solid var(--ink);
 }
 
 /* Fixed layout, not auto. An auto table sizes itself to max-content when nothing
@@ -1763,10 +1751,8 @@ table.funds th {
   top: var(--stick-table, 115px);
   z-index: 2;
   text-align: left;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 500;
   color: var(--ink-muted);
   background: var(--surface);
   padding: 0.65rem 0.7rem;
@@ -1817,6 +1803,7 @@ table.funds tbody tr:hover {
 
 .fund-name {
   display: block;
+  font-family: var(--font-head);
   color: var(--ink);
   text-decoration: none;
   overflow: hidden;
@@ -1969,7 +1956,6 @@ td.col-rank {
 }
 .detail-title {
   font-size: clamp(1.4rem, 3.5vw, 2.1rem);
-  font-variation-settings: 'wdth' 105;
   margin-top: 0.15rem;
   text-wrap: balance;
 }
@@ -1986,7 +1972,7 @@ td.col-rank {
   font-size: 0.75rem;
   font-weight: 600;
   padding: 0.2rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--raised);
   border: 1px solid var(--hairline);
   color: var(--ink-2);
@@ -1998,8 +1984,7 @@ td.col-rank {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
   background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
+  border-top: 2px solid var(--ink);
   overflow: hidden;
   margin-bottom: 2rem;
 }
@@ -2020,16 +2005,14 @@ td.col-rank {
   box-shadow: inset 1px 0 0 var(--hairline), inset 0 1px 0 var(--hairline);
 }
 .stat dt {
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 500;
   color: var(--ink-muted);
 }
 .stat dd {
   margin: 0.25rem 0 0;
   font-size: 1.15rem;
-  font-weight: 600;
+  font-weight: 500;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
@@ -2090,14 +2073,12 @@ td.col-rank {
 
 .panel {
   background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: var(--radius);
+  border-top: 2px solid var(--ink);
   padding: 1.25rem;
   margin-bottom: 1.5rem;
 }
 .panel > h2 {
-  font-size: 1.05rem;
-  font-variation-settings: 'wdth' 104;
+  font-size: 1.2rem;
   margin-bottom: 0.15rem;
 }
 /* Capped to a measure, like the page lede above it. A panel is as wide as the
@@ -2208,10 +2189,8 @@ a.dash-row:hover {
   background: var(--surface-2, rgba(127, 127, 127, 0.07));
 }
 .dash-head {
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--ink-muted);
   padding-bottom: 0.3rem;
 }
@@ -2461,9 +2440,7 @@ a.dash-row:hover {
 }
 .breakdown th {
   text-align: left;
-  font-size: 0.66rem;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
   color: var(--ink-muted);
   padding: 0.4rem 0.5rem;
   border-bottom: 1px solid var(--rule);
@@ -3008,19 +2985,18 @@ a.dash-row:hover {
  * the buttons: on a phone the metric picker lost the left of "Revenue" and the
  * top of "Total assets" to the curve.
  *
- * So the wrapping seg gets a plain rounded rectangle, a little padding so the
- * rows are not welded to the border, and a pill per button instead — which is
- * where the pill belonged once there was more than one row of them. */
+ * So the wrapping seg gets the plain squared rectangle every control has, and
+ * a little padding so the rows are not welded to the border. */
 .seg-lines {
   flex-wrap: wrap;
-  border-radius: 14px;
+  border-radius: var(--radius);
   padding: 0.25rem;
   gap: 0.2rem;
   overflow: visible;
 }
 .seg-lines button {
   font-size: 0.78rem;
-  border-radius: 999px;
+  border-radius: calc(var(--radius) - 1px);
 }
 .fin-chart {
   margin: 0.9rem 0 0.2rem;
@@ -3224,10 +3200,8 @@ a.dash-row:hover {
   justify-content: space-between;
   align-items: baseline;
   gap: 0.5rem;
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.78rem;
+  font-weight: 600;
   color: var(--ink-muted);
 }
 .vs-cash-hz {
@@ -3331,10 +3305,8 @@ a.dash-row:hover {
   font-variant-numeric: tabular-nums;
 }
 .overlap-label {
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--ink-muted);
 }
 
@@ -3394,10 +3366,9 @@ a.dash-row:hover {
 }
 .mover-col h3 {
   margin: 0 0 0.4rem;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--ink-muted);
 }
 .mover-col ul {
@@ -3550,10 +3521,8 @@ a.dash-row:hover {
   .port-table td.num-cell::before {
     content: attr(data-label);
     display: block;
-    font-size: 0.6rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.72rem;
+    font-weight: 600;
     color: var(--ink-muted);
   }
   .port-table td.num-cell {
@@ -3654,7 +3623,7 @@ a.dash-row:hover {
 .btn {
   padding: 0.45rem 1.1rem;
   border: 1px solid var(--rule);
-  border-radius: 999px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: var(--ink);
   font: inherit;
@@ -3734,8 +3703,8 @@ a.dash-row:hover {
  * because a tooltip nobody can see is not an explanation.
  *
  * The type is set here rather than inherited: the mark also sits inside the
- * filter strip's labels, which are uppercase, bold and letter-spaced, and a
- * trailing 0.1em inside a fixed-width circle pushes the glyph off centre. */
+ * filter strip's labels, which are bold, and any spacing inherited into a
+ * fixed-width circle pushes the glyph off centre. */
 .figure-mark {
   display: inline-block;
   margin-left: 0.3rem;
@@ -3786,9 +3755,7 @@ a.dash-row:hover {
   color: var(--ink-muted);
 }
 .range-label {
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  font-size: 0.66rem;
+  font-size: 0.72rem;
 }
 
 /* --- who owns it ----------------------------------------------------------- */
@@ -3816,10 +3783,8 @@ a.dash-row:hover {
 }
 .own-table th {
   text-align: left;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--ink-muted);
   padding: 0.4rem 0.6rem;
   border-bottom: 1px solid var(--rule);
@@ -4378,10 +4343,8 @@ table.funds.daily-table th {
   .col-metric::before {
     content: attr(data-label);
     display: block;
-    font-size: 0.6rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.72rem;
+    font-weight: 600;
     color: var(--ink-muted);
   }
   .col-ret,
@@ -4408,10 +4371,8 @@ table.funds.daily-table th {
   .crash-table td.num-cell::before {
     content: attr(data-label);
     display: block;
-    font-size: 0.6rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.72rem;
+    font-weight: 600;
     color: var(--ink-muted);
   }
 
@@ -4444,10 +4405,9 @@ table.funds.daily-table th {
 }
 .trend-half h3 {
   margin: 0 0 0.35rem;
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--ink-muted);
 }
 .trend-list {
@@ -4513,8 +4473,7 @@ table.funds.daily-table th {
    * bottom of the MASTHEAD and it sat there covering the search box. The bar
    * carries its own blur; up here a plain background does the same job. */
   .masthead {
-    background: var(--plane);
-    backdrop-filter: none;
+    background: var(--surface);
   }
   .masthead-nav {
     position: fixed;
@@ -4542,11 +4501,10 @@ table.funds.daily-table th {
     justify-content: center;
     gap: 0.2rem;
     padding: 0.42rem 0.15rem 0.34rem;
-    border-radius: 14px;
-    font-size: 0.56rem;
-    font-weight: 700;
-    letter-spacing: 0.09em;
-    text-transform: uppercase;
+    border-bottom: 0;
+    border-radius: var(--radius);
+    font-size: 0.72rem;
+    font-weight: 600;
     color: var(--ink-muted);
   }
   .masthead-nav a:hover {
@@ -4583,8 +4541,7 @@ table.funds.daily-table th {
  * controls, and the search takes the line under them. */
 @media (max-width: 420px) {
   .masthead-nav a {
-    font-size: 0.52rem;
-    letter-spacing: 0.06em;
+    font-size: 0.66rem;
   }
   .nav-icon {
     width: 21px;
@@ -4682,10 +4639,8 @@ table.funds.daily-table th {
   color: var(--ink-2);
 }
 .nav-hit-kind {
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--ink-muted);
 }
 .nav-hit-empty {
@@ -4720,10 +4675,8 @@ table.funds.daily-table th {
 .map-group-name {
   display: block;
   padding: 1px 4px;
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.66rem;
+  font-weight: 600;
   color: var(--ink-muted);
   white-space: nowrap;
   overflow: hidden;
