@@ -290,6 +290,21 @@ test('ridgeFit refuses when there is not enough data', () => {
   assert.equal(ridgeFit([], []), null);
 });
 
+test('ridgeFit refuses a short history even when it clears the per-parameter floor', () => {
+  // YZE: 17 daily returns against four factors fit with r² 0.685 and an
+  // intercept that annualised to +12,300% alpha.
+  let seed = 3;
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648) * 2 - 1;
+  const X = [];
+  const y = [];
+  for (let i = 0; i < 17; i++) {
+    const row = [rand() * 0.02, rand() * 0.015, rand() * 0.01, rand() * 0.001];
+    X.push(row);
+    y.push(0.01 + 0.8 * row[0] + rand() * 0.005);
+  }
+  assert.equal(ridgeFit(y, X), null);
+});
+
 test('predictReturn applies the model to fresh factor moves', () => {
   const model = { intercept: 0.0001, coef: [1, 0, 0, 0], r2: 0.9, se: 0.002 };
   const out = predictReturn(model, { bist100: 0.02, goldgram: 0, usdtry: 0, mmf: 0 });
