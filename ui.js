@@ -1284,9 +1284,15 @@ const dashEstimates = new Map();
 
 function loadHoldings(code) {
   if (holdingsCache.has(code)) return holdingsCache.get(code);
+  // A 404 is the answer "no filing" and is kept. Anything else that fails is a
+  // blip, not an answer: the entry is dropped so the next visit asks again.
   const job = fetch(`${DATA}/holdings/${code}.json`)
-    .then((r) => (r.ok ? r.json() : null))
-    .catch(() => null);
+    .then((r) => {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    })
+    .catch(() => { holdingsCache.delete(code); return null; });
   holdingsCache.set(code, job);
   return job;
 }
@@ -1303,11 +1309,17 @@ const isShareCode = (code) => /^[A-Z][A-Z0-9]{3,4}$/.test(code);
 function loadHistory(code) {
   if (historyCache.has(code)) return historyCache.get(code);
   const dir = isShareCode(code) ? 'stocks' : 'history';
+  // Same rule as the holdings: a missing file is an empty history and is kept,
+  // a failed request is forgotten so the next draw retries it.
   const job = fetch(`${DATA}/${dir}/${code}.jsonl`)
-    .then((r) => (r.ok ? r.text() : ''))
+    .then((r) => {
+      if (r.status === 404) return '';
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.text();
+    })
     .then(parseJsonl)
     .then((rows) => rows.filter((r) => r.p != null).map((r) => [r.d, r.p]))
-    .catch(() => []);
+    .catch(() => { historyCache.delete(code); return []; });
   historyCache.set(code, job);
   return job;
 }
@@ -5231,7 +5243,10 @@ let cpiJob = null;
 function loadCpi() {
   if (cpi) return Promise.resolve(cpi);
   cpiJob ??= fetch(`${DATA}/cpi.json`)
-    .then((r) => (r.ok ? r.json() : null))
+    .then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    })
     .then((data) => {
       // A file with no `latest` cannot deflate anything, and half a deflator is
       // worse than none: the toggle simply does nothing rather than restating
@@ -5239,7 +5254,10 @@ function loadCpi() {
       cpi = data?.years && data?.latest ? data : null;
       return cpi;
     })
-    .catch(() => null);
+    // The file always exists, so a failed request is a blip: forget the job and
+    // let the next press ask again. A file that arrived but cannot deflate stays
+    // memoised — asking again would only fetch the same bytes.
+    .catch(() => { cpiJob = null; return null; });
   return cpiJob;
 }
 
@@ -5250,7 +5268,10 @@ let sharesJob = null;
 function loadShares() {
   if (shares) return Promise.resolve(shares);
   sharesJob ??= fetch(`${DATA}/stocks.json`)
-    .then((r) => (r.ok ? r.json() : null))
+    .then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    })
     .then((data) => {
       if (!data?.stocks) return null;
       shares = {
@@ -5260,7 +5281,10 @@ function loadShares() {
       };
       return shares;
     })
-    .catch(() => null);
+    // One timeout must not cost the share pages and the masthead search for the
+    // rest of the session: the failed job is forgotten and the next caller asks
+    // again.
+    .catch(() => { sharesJob = null; return null; });
   return sharesJob;
 }
 
@@ -7377,9 +7401,14 @@ function loadFundamentals(stock) {
   // fund's page does not open by asking for a file that was never written.
   if (!code || !stock.fin) return Promise.resolve(null);
   if (finCache.has(code)) return finCache.get(code);
+  // The index has already said the file exists, so any failure here is a blip
+  // and the entry is dropped for the next visit to retry.
   const job = fetch(`${DATA}/stocks/${code}.fin.json`)
-    .then((r) => (r.ok ? r.json() : null))
-    .catch(() => null);
+    .then((r) => {
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return r.json();
+    })
+    .catch(() => { finCache.delete(code); return null; });
   finCache.set(code, job);
   return job;
 }
