@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import {
   staleCutoff, partitionUniverse, lastDate, isRealPrice, officialReturns, PRUNE_GRACE_DAYS, unambiguousCategories
 } from '../scripts/lib/universe.mjs';
+import { readJsonl } from '../scripts/lib/jsonl.mjs';
 
 // A fund that publishes an hour late and a fund that has wound up look the same
 // on the day. The build used to treat both as gone, which deleted the late
@@ -72,6 +76,27 @@ test('the grace default is the documented one', () => {
 test('lastDate reads the newest key without needing a sorted map', () => {
   assert.equal(lastDate(new Map([['2026-09-02', 1], ['2026-08-11', 1], ['2026-09-01', 1]])), '2026-09-02');
   assert.equal(lastDate(new Map()), null);
+});
+
+// A history file is read whole and written back whole. When one truncated line
+// threw out of the read, everything after it was never loaded — and so never
+// written back: the rest of the fund's history went with the bad line.
+test('one corrupt history line costs that line, not the rows after it', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'fh-jsonl-'));
+  try {
+    const file = path.join(dir, 'AAA.jsonl');
+    await fs.writeFile(file, [
+      '{"d":"2026-08-27","p":1}',
+      '{"d":"2026-08-28","p":',
+      '{"d":"2026-08-31","p":2}',
+      '{"d":"2026-09-01","p":3}',
+    ].join('\n') + '\n');
+    const recs = await readJsonl(file);
+    assert.deepEqual([...recs.keys()], ['2026-08-27', '2026-08-31', '2026-09-01']);
+    assert.equal((await readJsonl(path.join(dir, 'missing.jsonl'))).size, 0, 'no file is a first run');
+  } finally {
+    await fs.rm(dir, { recursive: true, force: true });
+  }
 });
 
 // 2026-09-07: the run landed at 05:47 UTC, while TEFAS was still publishing. It
