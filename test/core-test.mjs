@@ -411,6 +411,15 @@ test('returnOver refuses to answer when history is too short', () => {
   assert.equal(returnOver([['2026-08-14', 100]], 30), null);
 });
 
+test('returnOver needs history that covers the horizon, less one closure', () => {
+  // 200 days is not a year: the closest point is just the launch price.
+  assert.equal(returnOver(walk(201), 365), null);
+  assert.equal(typeof returnOver(walk(361), 365), 'number');
+  // A week's return measured across a 9-day bayram closure still answers.
+  const closure = [['2026-03-27', 100], ['2026-04-05', 103]];
+  assert.equal(returnOver(closure, 7), 3);
+});
+
 test('volatility annualises daily moves and needs enough data', () => {
   assert.equal(volatility(walk(10)), null, 'too few points');
   const flat = walk(120, 1, 0.0002, 0);
