@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  carryForward, carryReport, CARRIED_FIELDS, CARRY_NOTICE_SHARE,
+  carryForward, carryReport, carriedFieldsFor, CARRIED_FIELDS, CARRY_NOTICE_SHARE,
 } from '../scripts/lib/carry.mjs';
 
 // The third time this repo has had to learn that an absent value is TEFAS not
@@ -31,9 +31,20 @@ test('an unpublished risk value stays unpublished rather than freezing a derived
   // nulls are structural (~520 funds in every export since 2026-08-17), not an
   // outage, so there is nothing for a carry to protect.
   assert.ok(!CARRIED_FIELDS.includes('risk'));
-  const { row: out, carried } = carryForward(row(), row({ risk: 6, volBand: 7 }));
+  const answeredNull = carriedFieldsFor({ risk: null });
+  const { row: out, carried } = carryForward(row(), row({ risk: 6, volBand: 7 }), answeredNull);
   assert.equal(out.risk, null);
   assert.deepEqual(carried, []);
+});
+
+test('a fund the export did not return at all keeps its risk value', () => {
+  // No row is not a null row: an export that answers with an empty list would
+  // otherwise null every official 7 and let qualified-only funds through.
+  for (const profile of [{}, undefined]) {
+    const { row: out, carried } = carryForward(row(), row({ risk: 7 }), carriedFieldsFor(profile));
+    assert.equal(out.risk, 7);
+    assert.deepEqual(carried, ['risk']);
+  }
 });
 
 test('an answer that did arrive is never overwritten by an older one', () => {

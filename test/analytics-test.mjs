@@ -8,7 +8,7 @@ import {
   netFlow, investorChange, allocationTurnover,
   ridgeFit, predictReturn, dailyReturns, factorReader, pendingFactorReturns,
   scoreFund, qualityFlags, median, cashReturnFor,
-  QUALIFIED_INVESTOR_RISK, requiresQualifiedInvestor,
+  QUALIFIED_INVESTOR_RISK, requiresQualifiedInvestor, riskValue,
   crashEpisodes, crashSpared, crashProtection,
   themeExposure, MIN_THEME_WEIGHT,
   ownership, rangePosition, TOP_HOLDERS, MAX_WEIGHT_MOVE,
@@ -122,6 +122,13 @@ test('risk value 7 means qualified investors only', () => {
   assert.equal(requiresQualifiedInvestor(fund({ risk: null })), false);
   assert.equal(requiresQualifiedInvestor(fund({ vol: 90 })), false, 'high volatility alone is not a restriction');
   assert.equal(QUALIFIED_INVESTOR_RISK, 7);
+});
+
+test('the risk value to rank by is the official one, else the volatility band', () => {
+  assert.equal(riskValue(fund({ risk: 5, volBand: 2 })), 5);
+  assert.equal(riskValue(fund({ risk: null, volBand: 7 })), 7);
+  assert.equal(requiresQualifiedInvestor(fund({ risk: null, volBand: 7 })), false);
+  assert.equal(riskValue(fund({ risk: null, volBand: null })), null);
 });
 
 test('the computed volatility band is not the official risk value', () => {
