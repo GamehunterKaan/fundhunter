@@ -29,6 +29,7 @@ import { collapseReason } from './lib/collapse.mjs';
 import { planWindows } from './lib/chunks.mjs';
 import { implausibleMoves, massEventReason } from './lib/plausible.mjs';
 import { carryForward, carryReport } from './lib/carry.mjs';
+import { readJsonl } from './lib/jsonl.mjs';
 // Shared with the browser so a "1-year return" means the same thing in both.
 // LAGGING_SHARE is the one definition of "this day is not finished", read here,
 // by the freshness watchdog and by the stamp on the page.
@@ -266,18 +267,10 @@ async function pruneHistory(keep) {
  */
 async function writeHistory(code, prices, allocByDate) {
   const file = path.join(OUT_DIR, 'history', `${code}.jsonl`);
-  const records = new Map();
-
-  try {
-    const txt = await fs.readFile(file, 'utf8');
-    for (const line of txt.split('\n')) {
-      if (!line.trim()) continue;
-      const rec = JSON.parse(line);
-      records.set(rec.d, rec);
-    }
-  } catch {
-    // First run for this fund.
-  }
+  // A missing file is the first run for this fund. A corrupt line is skipped on
+  // its own: the file is rewritten from what is read here, so anything a parse
+  // error stopped short of would be lost for good.
+  const records = await readJsonl(file);
 
   const before = records.size;
 
