@@ -71,6 +71,7 @@ jobs:
     outputs:
       partial: ${{ steps.fetch.outputs.partial }}
       lagging: ${{ steps.fetch.outputs.lagging }}
+      stocks: ${{ steps.stocks.outcome }}
 
     steps:
       - uses: actions/checkout@v5
@@ -125,9 +126,16 @@ jobs:
       # One scanner request for the whole exchange, then one Yahoo request per
       # share for its history. The Yahoo cache has separate pre/post-close
       # generations, and the post-close one is accepted only when it contains
-      # TradingView's actual session date. This step is required: a failed or
-      # incomplete stock refresh must make the prices workflow red.
+      # TradingView's actual session date. A failed or incomplete stock refresh
+      # must make the prices workflow red — but at the END, after the commit, not
+      # here. Required here, two thin shares Yahoo prints late (ISBTR, a few lots
+      # a day; TRHOL, halted) failed five runs in a row from 2026-12-08 18:55Z,
+      # and every one threw away the fund prices with them. fetch-stocks writes
+      # stocks.json before it throws, with each row's own quote and history date,
+      # so what is committed is honest about the rows that lag.
       - name: Fetch Borsa İstanbul shares and their history
+        id: stocks
+        continue-on-error: true
         run: node scripts/fetch-stocks.mjs
 
       # After the shares, because it reads the logoid they bring back, and before
@@ -145,6 +153,12 @@ jobs:
       - uses: ./.github/actions/commit-data
         with:
           message: update fund prices and contents
+
+      - name: Fail the run if the share refresh did not complete
+        if: steps.stocks.outcome == 'failure'
+        run: |
+          echo "::error::the share refresh failed or lags its session; the fund data above was still committed"
+          exit 1
 
   # Finish the day that this run caught half-published.
   #
@@ -169,7 +183,11 @@ jobs:
     # `github.event.inputs` is null on a scheduled run, so an absent attempt
     # reads as zero. Three rounds of thirty minutes covers ninety minutes past
     # the first run; publication on 2026-09-09 was complete inside a hundred.
+    # A run red only because of the shares still committed a partial fund day,
+    # so it still needs finishing.
     if: >-
+      !cancelled() &&
+      (needs.prices.result == 'success' || needs.prices.outputs.stocks == 'failure') &&
       needs.prices.outputs.partial == 'true' &&
       fromJSON(github.event.inputs.heal_attempt || '0') < 3
     runs-on: ubuntu-latest
