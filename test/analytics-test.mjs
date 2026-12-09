@@ -2529,6 +2529,19 @@ test('only the days both funds printed on are compared', () => {
   assert.ok(out.pairs[0].days < full.length / 2 + 2, `compared ${out.pairs[0].days} days`);
 });
 
+test('a fund with gaps in its prints still correlates perfectly with itself', () => {
+  const full = walk(wobble(200));
+  // The same fund, missing every third day. Each fund's own consecutive prints
+  // would pair a one-day move with a two-day move on the day after each gap.
+  const gappy = full.filter((_, i) => i % 3 !== 0);
+  const out = correlationMatrix([
+    { code: 'FULL', series: full },
+    { code: 'GAPPY', series: gappy },
+  ]);
+  assert.equal(out.pairs[0].r, 1);
+  assert.equal(out.pairs[0].days, gappy.length - 1);
+});
+
 test('too little shared history is left out rather than reported', () => {
   const short = walk(wobble(10));
   assert.equal(correlationMatrix([

@@ -2232,16 +2232,21 @@ export function correlationMatrix(rows, { min = MIN_CORRELATION_DAYS } = {}) {
   const usable = (rows ?? []).filter((r) => r?.code && r.series?.length > min);
   if (usable.length < 2) return null;
 
-  const returns = new Map(usable.map((r) => [r.code, dailyReturns(r.series)]));
+  const printed = new Map(usable.map((r) => [r.code, new Set(r.series.map(([date]) => date))]));
   const pairs = [];
   let total = 0;
 
   for (let i = 0; i < usable.length; i++) {
     for (let j = i + 1; j < usable.length; j++) {
-      const a = returns.get(usable[i].code);
-      const b = returns.get(usable[j].code);
       // The days both funds actually printed on. A fund that did not publish is
-      // not a fund that did not move.
+      // not a fund that did not move. The returns are taken between consecutive
+      // SHARED days, so both sides of every pair span the same stretch: each
+      // fund's own consecutive prints would set a one-day move against a
+      // two-day move on the day after the other's gap.
+      const onI = printed.get(usable[i].code);
+      const onJ = printed.get(usable[j].code);
+      const a = dailyReturns(usable[i].series.filter(([date]) => onJ.has(date)));
+      const b = dailyReturns(usable[j].series.filter(([date]) => onI.has(date)));
       const left = [];
       const right = [];
       for (const [date, value] of a) {
