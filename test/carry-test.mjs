@@ -1,15 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  carryForward, carryReport, CARRIED_FIELDS, CARRY_NOTICE_SHARE,
+  carryForward, carryReport, carriedFieldsFor, CARRIED_FIELDS, CARRY_NOTICE_SHARE,
 } from '../scripts/lib/carry.mjs';
 
 // The third time this repo has had to learn that an absent value is TEFAS not
 // answering rather than a fact about the fund — after a late fund read as a
-// delisted one, and a blank price read as a fund worth nothing. This one was
-// caught by running the fetch and diffing its output against what was already
-// committed: 466 funds would have lost their official risk value to nulls that
-// arrived on one bad afternoon.
+// delisted one, and a blank price read as a fund worth nothing.
 
 const row = (over = {}) => ({
   c: 'AAA', n: 'A FUND', p: 12.5, d: '2026-09-07', sz: 1e9, iv: 100,
@@ -18,13 +15,36 @@ const row = (over = {}) => ({
 });
 
 test('a field TEFAS declined to answer keeps its last known value', () => {
-  const prev = row({ risk: 2, tefas: true, cat: 'Serbest Şemsiye Fonu', expenseRatio: 3.65 });
+  const prev = row({ tefas: true, cat: 'Serbest Şemsiye Fonu', expenseRatio: 3.65 });
   const { row: out, carried } = carryForward(row(), prev);
-  assert.equal(out.risk, 2);
   assert.equal(out.tefas, true);
   assert.equal(out.cat, 'Serbest Şemsiye Fonu');
   assert.equal(out.expenseRatio, 3.65);
-  assert.deepEqual(carried.sort(), ['cat', 'expenseRatio', 'risk', 'tefas']);
+  assert.deepEqual(carried.sort(), ['cat', 'expenseRatio', 'tefas']);
+});
+
+test('an unpublished risk value stays unpublished rather than freezing a derived band', () => {
+  // The previous funds.json is build-analytics' output, and a `risk` read back
+  // from it may be a volatility band that stood in for a missing official
+  // value. Carried, that band froze at its first reading and passed for TEFAS's
+  // own figure — a derived 7 marking a fund as qualified-investors-only. The
+  // nulls are structural (~520 funds in every export since 2026-08-17), not an
+  // outage, so there is nothing for a carry to protect.
+  assert.ok(!CARRIED_FIELDS.includes('risk'));
+  const answeredNull = carriedFieldsFor({ risk: null });
+  const { row: out, carried } = carryForward(row(), row({ risk: 6, volBand: 7 }), answeredNull);
+  assert.equal(out.risk, null);
+  assert.deepEqual(carried, []);
+});
+
+test('a fund the export did not return at all keeps its risk value', () => {
+  // No row is not a null row: an export that answers with an empty list would
+  // otherwise null every official 7 and let qualified-only funds through.
+  for (const profile of [{}, undefined]) {
+    const { row: out, carried } = carryForward(row(), row({ risk: 7 }), carriedFieldsFor(profile));
+    assert.equal(out.risk, 7);
+    assert.deepEqual(carried, ['risk']);
+  }
 });
 
 test('an answer that did arrive is never overwritten by an older one', () => {
@@ -87,7 +107,7 @@ test('the report says which field and how many, and shouts when it is not a hand
   assert.match(quiet.line, /risk 12, expenseRatio 3 \(of 2065 funds\)/);
   assert.equal(quiet.loud, false);
 
-  // The afternoon of 2026-09-07: 466 of 2,065, which is 22.6%.
+  // 466 of 2,065, which is 22.6%.
   const loud = carryReport({ risk: 466 }, 2065);
   assert.equal(loud.loud, true);
   assert.ok(466 / 2065 > CARRY_NOTICE_SHARE);

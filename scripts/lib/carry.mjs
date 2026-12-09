@@ -28,6 +28,16 @@
 // settled for a zero. What is NOT carried is anything that is an observation of
 // a particular day: the price, the date, the size, the investor count. Those are
 // measurements, and a measurement that did not happen must not be invented.
+//
+// `risk` is carried only for a fund the export did not return at all, though it
+// started out as the reason for all of this. The previous row is
+// build-analytics' output, which used to fill a missing official value with the
+// volatility band — so the "466 funds with a real risk value" above were mostly
+// that band, and carrying it froze the first reading for good and passed it off
+// as TEFAS's figure, a derived 7 included. Every cached export from 2026-08-17
+// to 09-09 lacks `riskDegeri` for the same ~520 funds: a row that comes back
+// without one is TEFAS publishing none, not TEFAS failing to answer, and the
+// reader-facing fallback to `volBand` lives with the consumers instead.
 
 /**
  * Fields that describe what a fund IS, rather than what it did on a given day.
@@ -36,7 +46,17 @@
  * whole universe at once and occasionally declines to publish at all, where the
  * previous answer is still the best available one.
  */
-export const CARRIED_FIELDS = ['risk', 'tefas', 'cat', 'mgmtFee', 'maxMgmtFee', 'expenseRatio'];
+export const CARRIED_FIELDS = ['tefas', 'cat', 'mgmtFee', 'maxMgmtFee', 'expenseRatio'];
+
+/**
+ * The fields to carry for one fund: `risk` as well only when the return export
+ * did not list the fund, so `profile.risk` was never set. A listed fund whose
+ * `riskDegeri` came back null has no official value, and keeps none.
+ *
+ * @param {object|undefined} profile the fund's entry from fetchFundProfiles
+ */
+export const carriedFieldsFor = (profile) =>
+  (profile?.risk === undefined ? [...CARRIED_FIELDS, 'risk'] : CARRIED_FIELDS);
 
 /**
  * Share of the universe that can lose a field before it stops being a handful of

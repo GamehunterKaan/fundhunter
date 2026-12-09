@@ -149,11 +149,19 @@ export const QUALIFIED_INVESTOR_RISK = 7;
 export const requiresQualifiedInvestor = (fund) => fund?.risk === QUALIFIED_INVESTOR_RISK;
 
 /**
+ * The risk value to rank, cap and display by: TEFAS's official one, or the
+ * volatility band where TEFAS publishes none. Never for the qualified-investor
+ * check above, which only the official value can trigger.
+ */
+export const riskValue = (fund) => fund?.risk ?? fund?.volBand ?? null;
+
+/**
  * Volatility-based risk band, 1–7, using the standard UCITS SRRI boundaries.
  *
  * This is a FALLBACK and a secondary signal. TEFAS publishes an official risk
  * value (`riskDegeri`) which is what `fund.risk` holds; this computed band is
- * stored as `volBand` and only fills in when the official figure is missing.
+ * stored as `volBand` and stands in for it, through `riskValue`, only where the
+ * official figure is missing. `fund.risk` itself is never overwritten.
  * They are not interchangeable — measured on TLY, TEFAS says 7 while realised
  * volatility puts it at 6.
  */

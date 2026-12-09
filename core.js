@@ -2761,8 +2761,10 @@ export function filterFunds(funds, query = {}) {
     // exclude funds you would be overpaying, and "unknown" is not "cheap".
     if (maxFee != null && (f.expenseRatio == null || f.expenseRatio > maxFee)) return false;
     // Unrated funds are excluded by a risk cap rather than silently kept: an
-    // unknown risk is not the same as an acceptable one.
-    if (maxRisk != null && (f.risk == null || f.risk > maxRisk)) return false;
+    // unknown risk is not the same as an acceptable one. The volatility band
+    // stands in where TEFAS publishes no official value (see `riskValue`).
+    const risk = f.risk ?? f.volBand;
+    if (maxRisk != null && (risk == null || risk > maxRisk)) return false;
     // TEFAS risk value 7 means qualified investors only — a legal restriction,
     // so it is filtered on the official value, never on a derived one.
     if (retailOnly && f.risk === 7) return false;

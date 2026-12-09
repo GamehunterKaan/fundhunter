@@ -350,6 +350,17 @@ test('a risk cap excludes unrated funds rather than assuming they are safe', () 
   assert.deepEqual(filterFunds(funds, { maxRisk: 4 }).map((f) => f.c), ['LOW']);
 });
 
+test('a risk cap falls back to the volatility band where TEFAS publishes no risk value', () => {
+  const funds = [
+    fund({ c: 'BAND', risk: null, volBand: 3 }),
+    fund({ c: 'WILD', risk: null, volBand: 6 }),
+    fund({ c: 'OFFICIAL', risk: 5, volBand: 2 }),
+  ];
+  assert.deepEqual(filterFunds(funds, { maxRisk: 4 }).map((f) => f.c), ['BAND']);
+  // A derived 7 is not the regulatory 7: only TEFAS can restrict a fund.
+  assert.equal(filterFunds([fund({ risk: null, volBand: 7 })], { retailOnly: true }).length, 1);
+});
+
 test('cheapest-first sorting puts unknown fees last, not first', () => {
   const funds = [
     fund({ c: 'UNKNOWN', expenseRatio: null }),

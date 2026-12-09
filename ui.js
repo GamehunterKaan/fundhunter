@@ -17,7 +17,7 @@ import {
 } from './core.js';
 import {
   taxRatesFor, taxRateFor, scoreFund, qualityFlags, predictReturn,
-  pendingFactorReturns, requiresQualifiedInvestor, cashReturnFor, FACTORS,
+  pendingFactorReturns, requiresQualifiedInvestor, riskValue, cashReturnFor, FACTORS,
   crashSpared, rangePosition,
   trailingTwelve, yearOnYear, ratioSeries, netDebtToEbitda, altmanBand, piotroskiBand,
   consensus, shareOfTotal, beatRecord, surpriseOf, peersOf, peerMedians,
@@ -67,7 +67,7 @@ const POPULAR_MIN_RISK = 4;
  * and "status unknown" — an unknown is not a yes.
  */
 const popularPool = () =>
-  state.funds.filter((f) => f.risk != null && f.risk >= POPULAR_MIN_RISK && f.tefas === true);
+  state.funds.filter((f) => riskValue(f) != null && riskValue(f) >= POPULAR_MIN_RISK && f.tefas === true);
 
 const state = {
   lang: 'tr',
@@ -3140,18 +3140,20 @@ function lagMark(f) {
 }
 
 /**
- * TEFAS's official risk value, 1–7. The number carries the meaning; the colour
+ * TEFAS's official risk value, 1–7, or the volatility band where TEFAS publishes
+ * none — the tooltip says which. The number carries the meaning; the colour
  * only reinforces it, so a monochrome or colour-blind reader loses nothing.
  * A 7 is marked because it restricts the fund to qualified investors.
  */
 function riskChip(fund) {
-  if (fund.risk == null) return h('span', { class: 'delta flat' }, '—');
+  const risk = riskValue(fund);
+  if (risk == null) return h('span', { class: 'delta flat' }, '—');
   const qualified = requiresQualifiedInvestor(fund);
-  const parts = [`${T('riskLevelOfficial')}: ${fund.risk}/7`];
+  const parts = [`${T(fund.risk != null ? 'riskLevelOfficial' : 'volBand')}: ${risk}/7`];
   if (fund.vol != null) parts.push(`${T('volatility')} ${fmtPct(fund.vol, state.lang, { digits: 1 })}`);
   if (qualified) parts.push(T('qualifiedOnly'));
   return h('span', { class: 'risk-cell' },
-    h('span', { class: `risk-chip risk-${fund.risk}`, title: parts.join(' · ') }, String(fund.risk)),
+    h('span', { class: `risk-chip risk-${risk}`, title: parts.join(' · ') }, String(risk)),
     qualified ? h('span', { class: 'nq-mark', title: T('qualifiedNote') }, 'NY') : null
   );
 }
@@ -3934,7 +3936,7 @@ function renderStats(f) {
     stat(T('price'), late ? [`₺${fmtNum(f.p, state.lang, 4)}`, late] : `₺${fmtNum(f.p, state.lang, 4)}`),
     stat(T('size'), fmtMoney(f.sz, state.lang)),
     stat(T('investors'), fmtInt(f.iv, state.lang)),
-    stat(T('riskLevel'), f.risk == null ? '—' : `${f.risk} / 7`),
+    stat(T('riskLevel'), riskValue(f) == null ? '—' : `${riskValue(f)} / 7`),
     ret('m1', 'return1m'),
     ret('ytd', 'returnYtd'),
     ret('y1', 'return1y'),
@@ -4932,7 +4934,7 @@ const COMPARE_FACTS = [
   { labelKey: 'founder', get: (f) => f.f },
   { labelKey: 'stanceLabel', get: (f) => (f.stance
     ? T(`stance${f.stance[0].toUpperCase()}${f.stance.slice(1)}`) : null) },
-  { labelKey: 'riskLevel', get: (f) => (f.risk == null ? null : String(f.risk)) },
+  { labelKey: 'riskLevel', get: (f) => (riskValue(f) == null ? null : String(riskValue(f))) },
 ];
 
 /**

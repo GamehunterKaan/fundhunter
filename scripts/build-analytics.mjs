@@ -670,7 +670,6 @@ async function main() {
     // than replacing it: they measure different things, and the official figure
     // is the one that carries regulatory meaning (7 = qualified investors only).
     fund.volBand = riskBand(fund.vol);
-    if (fund.risk == null) fund.risk = fund.volBand;
 
     // --- lifecycle ---
     if (prices.length) {
