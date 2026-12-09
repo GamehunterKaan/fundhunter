@@ -3126,9 +3126,10 @@ export function decodeScreen(query) {
   // The tax control is either the published defaults or one flat rate somebody
   // typed. `taxRatesFor` already falls back safely, but an unrecognised value
   // would still sit in the URL and in the control looking like a setting.
+  // Only a plain decimal is a rate: Number() reads ' ' as 0 and '0x0' as hex.
   const tax = q.get('tax');
   if (tax === 'default') p.tax = tax;
-  else if (tax != null && tax !== '' && Number(tax) >= 0 && Number(tax) <= 1) p.tax = tax;
+  else if (/^\d*\.?\d+$/.test(tax ?? '') && Number(tax) <= 1) p.tax = tax;
 
   const raw = q.get('sort');
   if (raw) {

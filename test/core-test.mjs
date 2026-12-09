@@ -1204,6 +1204,19 @@ test('the speculative control keeps its two shapes apart', () => {
   assert.equal(decodeScreen('spec=13').prefs.speculative, '');
 });
 
+test('a tax rate is a written number, not whatever Number() forgives', () => {
+  const base = defaultScreen().prefs.tax;
+  // Number(' ') is 0: a mangled link would otherwise switch withholding off.
+  for (const bad of ['%20', '0x0', '1e-1', '-0', '.', '0.1.2']) {
+    assert.equal(decodeScreen(`tax=${bad}`).prefs.tax, base, bad);
+  }
+  for (const rate of ['0', '0.175', '1']) {
+    const screen = defaultScreen();
+    screen.prefs.tax = rate;
+    assert.deepEqual(decodeScreen(encodeScreen(screen)), screen);
+  }
+});
+
 test('a theme carries the share that makes it mean something', () => {
   const screen = defaultScreen();
   screen.filters.theme = THEME_IDS[0];
