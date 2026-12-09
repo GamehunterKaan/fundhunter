@@ -1420,7 +1420,9 @@ function renderDashboard() {
   // it is fetched only when a starred share needs it, and the pane redraws.
   const starredShares = [...state.favs].some(isShareCode);
   if (starredShares && !shares) {
-    loadShares().then(() => { if (state.page === 'dash') renderDashboard(); });
+    // Only a load that succeeded redraws: a failed one leaves `shares` null, and
+    // redrawing would ask again and loop forever.
+    loadShares().then((loaded) => { if (loaded && state.page === 'dash') renderDashboard(); });
   }
   const watched = [...favourites, ...favouriteShares()];
   const fromFavourites = watched.length > 0;
@@ -2052,7 +2054,11 @@ function renderList(page = state.page) {
     // Funds and shares are starred from the same list, so the page has to be
     // able to show either half on its own: someone who has only starred shares
     // was being told they had no favourites at all.
-    const shareCodes = [...state.favs].filter(isShareCode);
+    // Once the index is in, a starred code it no longer names gets no panel —
+    // the heading still counts it — or the panel would find nothing to show and
+    // send the page straight back here.
+    const shareCodes = [...state.favs]
+      .filter((c) => isShareCode(c) && (!shares || shares.byCode.has(c)));
     const hasFunds = state.results.length > 0;
     view.replaceChildren(
       renderFavHead(),
@@ -2358,8 +2364,16 @@ function renderFavShares(codes) {
     body.replaceChildren(...rows.map((stock) => shareRow(stock, draw)));
   };
 
-  loadShares().then(() => {
+  loadShares().then((loaded) => {
     if (state.page !== 'favs') return;
+    // A failed load says so in place: drawing would find no rows and re-render
+    // the page, which would load, fail and draw again.
+    if (!loaded) {
+      body.replaceChildren(h('tr', {},
+        h('td', { colspan: String(SHARE_COLUMNS.length + 3) },
+          h('span', { class: 'panel-note' }, T('sharesUnavailable')))));
+      return;
+    }
     draw();
     // Same single scan as everywhere else, so the prices here and on the share
     // list are the same prices.
