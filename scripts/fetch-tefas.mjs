@@ -21,7 +21,7 @@ import {
   TefasClient, requestBody, mapPool, ymd, addDays, splitRange, weeklyAnchors,
 } from './lib/tefas.mjs';
 import {
-  staleCutoff, partitionUniverse, lastDate, isRealPrice, unambiguousCategories,
+  staleCutoff, partitionUniverse, lastDate, isRealPrice, unambiguousCategories, officialReturns,
   PRUNE_GRACE_DAYS,
 } from './lib/universe.mjs';
 import { ASSETS, ASSET_CODES, GROUPS, KINDS, CATEGORY_EN } from './lib/taxonomy.mjs';
@@ -500,25 +500,21 @@ async function fetchFundProfiles() {
   };
 
   for (const kind of KINDS.map((k) => k.id)) {
+    // All three exports are read fresh on every run. Keyed by the trading day,
+    // the first run of a day used to cache whatever half-published answer it
+    // got and every later run replayed it — 296 funds at 0% everywhere on
+    // 2026-12-08. Three requests per kind is cheap against the history reads.
     const returns = await client.postUrl(
       EXPORT_URL,
       exportBody('return', kind),
-      { cacheKey: USE_CACHE ? `export-return-v2-${kind}-${latestTag}` : null }
+      { cacheKey: USE_CACHE ? `export-return-v2-${kind}-${latestTag}` : null, refresh: true }
     );
     for (const row of returns) {
       const risk = trNumber(row.riskDegeri);
       upsert(row.fonKodu, {
         risk: risk != null ? Math.round(risk) : null,
         umbrella: tidyName(row.fonTurAciklama) || null,
-        returns: {
-          m1: row.getiri1a ?? null,
-          m3: row.getiri3a ?? null,
-          m6: row.getiri6a ?? null,
-          ytd: row.getiriyb ?? null,
-          y1: row.getiri1y ?? null,
-          y3: row.getiri3y ?? null,
-          y5: row.getiri5y ?? null,
-        },
+        returns: officialReturns(row),
       });
     }
 
@@ -528,6 +524,7 @@ async function fetchFundProfiles() {
       exportBody('return', kind, 1),
       {
         cacheKey: USE_CACHE ? `export-traded-v2-${kind}-${latestTag}` : null,
+        refresh: true,
         reduce: (rows) => rows.map((r) => [r.fonKodu]),
       }
     );
@@ -539,7 +536,7 @@ async function fetchFundProfiles() {
     const fees = await client.postUrl(
       EXPORT_URL,
       exportBody('management', kind),
-      { cacheKey: USE_CACHE ? `export-mgmt-v2-${kind}-${latestTag}` : null }
+      { cacheKey: USE_CACHE ? `export-mgmt-v2-${kind}-${latestTag}` : null, refresh: true }
     );
     // TEFAS writes an unpublished fee as "0" rather than leaving the field
     // empty, and a zero here is the absence of a number, not a fund that

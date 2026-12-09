@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  staleCutoff, partitionUniverse, lastDate, isRealPrice, PRUNE_GRACE_DAYS, unambiguousCategories
+  staleCutoff, partitionUniverse, lastDate, isRealPrice, officialReturns, PRUNE_GRACE_DAYS, unambiguousCategories
 } from '../scripts/lib/universe.mjs';
 
 // A fund that publishes an hour late and a fund that has wound up look the same
@@ -93,6 +93,17 @@ test('a real price of any plausible size is kept', () => {
   assert.equal(isRealPrice(2.268487), true);
   assert.equal(isRealPrice(9140.087628), true);
   assert.equal(isRealPrice(0.000001), true, 'small is not the same as absent');
+});
+
+test('a zero official return is TEFAS not having published one', () => {
+  // KLU came back 0 in every period from a half-published export while its own
+  // prices said +43.6% over the year. Null lets the build fall back to the
+  // series instead of printing the gap as a flat year.
+  const r = officialReturns({
+    getiri1a: 0, getiri3a: -2.5, getiri6a: 0.0001, getiriyb: null,
+    getiri1y: 43.6, getiri3y: 0,
+  });
+  assert.deepEqual(r, { m1: null, m3: -2.5, m6: 0.0001, ytd: null, y1: 43.6, y3: null, y5: null });
 });
 
 test('a fund whose price has not landed is late, not wiped out', () => {

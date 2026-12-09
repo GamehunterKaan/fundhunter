@@ -88,6 +88,29 @@ export function isRealPrice(p) {
 }
 
 /**
+ * TEFAS's official returns from one fund-returns export row, with a zero read
+ * as unpublished.
+ *
+ * The export is published in stages too: a run landing early gets rows whose
+ * every `getiri*` is 0 — 296 funds on 2026-12-08, KLU among them at 0% in every
+ * period against +43.6% over the year in its own prices. A return of exactly
+ * zero to four decimals is not something a fund does, so it is the gap, the
+ * same way a zero fee is (incident 4). Unlike a price, a negative is real.
+ */
+export function officialReturns(row) {
+  const published = (v) => (typeof v === 'number' && Number.isFinite(v) && v !== 0 ? v : null);
+  return {
+    m1: published(row.getiri1a),
+    m3: published(row.getiri3a),
+    m6: published(row.getiri6a),
+    ytd: published(row.getiriyb),
+    y1: published(row.getiri1y),
+    y3: published(row.getiri3y),
+    y5: published(row.getiri5y),
+  };
+}
+
+/**
  * Which umbrella-category answers can be trusted.
  *
  * `fetchCategories` asks TEFAS for the funds in each umbrella type in turn and
