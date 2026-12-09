@@ -32,7 +32,7 @@ import {
 } from './analytics.js';
 import {
   LIVE_SOURCE, LIVE_REFRESH_MS, LIVE_TIMEOUT_MS,
-  liveRequestUrl, parseLiveQuotes, liveClock,
+  liveRequestUrl, parseLiveQuotes, liveClock, freshLive,
 } from './live.js';
 import {
   QUOTE_SOURCE, QUOTE_REFRESH_MS, QUOTE_TIMEOUT_MS, MIN_COVERAGE,
@@ -809,12 +809,30 @@ async function loadLive() {
 
 /** Poll while the tab is visible; stop bothering the source when it is not. */
 function startLive() {
+  // The interval and a tab coming back into view can both start a poll, and
+  // responses need not land in the order they were asked for. Only a response
+  // newer than the one on screen may replace it.
+  let started = 0;
+  let applied = 0;
   const tick = async () => {
     if (document.hidden) return;
+    // A tab back from hours in the background must not show its old quote as
+    // live while this poll is still out.
+    if (state.live && !freshLive(state.live)) {
+      state.live = null;
+      renderTape();
+    }
+    const seq = ++started;
     const live = await loadLive();
     // A failed refresh must not wipe a good quote off the screen, but it must
-    // not let it go on claiming to be live either — `renderTape` re-stamps it.
-    state.live = live;
+    // not let it go on claiming to be live either: it is held for LIVE_STALE_MS
+    // and then dropped, which takes the tape back to the closes.
+    if (live && seq > applied) {
+      applied = seq;
+      state.live = { ...live, at: Date.now() };
+    } else {
+      state.live = freshLive(state.live);
+    }
     renderTape();
   };
   tick();
@@ -1127,8 +1145,9 @@ function renderTape() {
       // market's own stamp stays next to the tiles it labels.
       stamp,
       // The stamp is the honest part: live and its clock when the feed answered,
-      // the close date when it did not. It is re-derived on every render, so a
-      // dropped refresh downgrades the label rather than leaving a stale "live".
+      // the close date when it did not. It is re-derived on every render, and
+      // `startLive` drops a quote once it is past LIVE_STALE_MS, so an outage
+      // downgrades the label rather than leaving a stale "live".
       h('span', { class: `tape-stamp${anyLive ? ' is-live' : ''}`,
         title: anyLive ? T('tapeSource', { name: LIVE_SOURCE.name }) : T('tapeFallback') },
         anyLive

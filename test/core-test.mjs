@@ -19,7 +19,9 @@ import {
   dataFreshness, marketClosureBound, fundLags, LAGGING_SHARE,
   HEARTBEAT_HOURS, CLOSURE_MIN_DAYS, CLOSURE_MAX_DAYS,
 } from '../core.js';
-import { LIVE_SOURCE, liveRequestUrl, parseLiveQuotes, liveClock } from '../live.js';
+import {
+  LIVE_SOURCE, LIVE_REFRESH_MS, LIVE_STALE_MS, liveRequestUrl, parseLiveQuotes, liveClock, freshLive,
+} from '../live.js';
 import {
   GROUPS, ASSETS, ASSET_CODES, KINDS,
   THEME_INDUSTRIES, THEME_OF_INDUSTRY, THEME_OVERRIDES,
@@ -700,6 +702,19 @@ test('liveClock reads the wall time without inventing a timezone', () => {
   assert.equal(liveClock('2026-08-17 09:05'), '09:05');
   assert.equal(liveClock('garbage'), null);
   assert.equal(liveClock(null), null);
+});
+
+test('freshLive holds a quote through a dropped poll, then lets it go', () => {
+  const at = 1723912500000;
+  const live = { updated: '2026-08-17 21:55:01', quotes: { usdtry: { price: 47.9, change: 0.04 } }, at };
+  // One failed refresh is a blip: the last good quote stays on screen and in the
+  // estimates rather than flipping both back to yesterday's close.
+  assert.equal(freshLive(live, at + LIVE_REFRESH_MS + 6_000), live);
+  assert.ok(LIVE_STALE_MS > 2 * LIVE_REFRESH_MS, 'two missed polls must not expire it');
+  // Past the window it must stop claiming to be live.
+  assert.equal(freshLive(live, at + LIVE_STALE_MS), null);
+  assert.equal(freshLive(null, at), null);
+  assert.equal(freshLive({ ...live, at: undefined }, at), null, 'no arrival time, no proof it is fresh');
 });
 
 // ---------------------------------------------------------------- holdings
