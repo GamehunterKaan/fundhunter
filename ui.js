@@ -865,6 +865,10 @@ window.matchMedia?.(RING_TIGHT)?.addEventListener?.('change', () => portfolioVie
 
 /** One scan in flight per market and ticker set; every caller shares its answer. */
 const quoteJobs = new Map();
+// setInterval keeps to its original schedule, so a tick can land a few ms less
+// than one interval after the request the previous tick stamped. Quotes that
+// old are the previous tick's and must not hold this one back.
+const QUOTE_TICK_SLACK_MS = 1_000;
 
 /** Whether a scan has ever come back, so the first paint says nothing yet. */
 let quotesTried = false;
@@ -895,13 +899,19 @@ async function loadMarket(market, tickers) {
 function fetchMarket(market, tickers) {
   const key = `${market}|${tickers ? tickers.join(',') : '*'}`;
   const held = state.quotes?.[market];
-  if (held?.key === key && Date.now() - held.fetchedAt < QUOTE_REFRESH_MS) return Promise.resolve();
+  if (held?.key === key && Date.now() - held.fetchedAt < QUOTE_REFRESH_MS - QUOTE_TICK_SLACK_MS) {
+    return Promise.resolve();
+  }
 
   let job = quoteJobs.get(key);
   if (!job) {
+    // Stamped when the request goes out, not when it lands: the poll ticks one
+    // interval after the last request, and a stamp taken at completion would be
+    // younger than the interval then, so every other tick would be skipped.
+    const fetchedAt = Date.now();
     job = loadMarket(market, tickers).then((parsed) => {
       if (parsed) {
-        state.quotes = { ...state.quotes, [market]: { ...parsed, key, fetchedAt: Date.now() } };
+        state.quotes = { ...state.quotes, [market]: { ...parsed, key, fetchedAt } };
       }
       quotesTried = true;
       quoteJobs.delete(key);
