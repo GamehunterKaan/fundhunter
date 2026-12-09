@@ -4,7 +4,7 @@
 // price has done.
 //
 //   node scripts/fetch-stocks.mjs [--no-cache] [--limit N] [--only CODE,CODE]
-//                                 [--figures-only]
+//                                 [--figures-only] [--allow-shrink]
 //
 // The site already knows every fund's holdings, which means it knows more about
 // who owns Turkish shares than a share page normally can. This is the other half
@@ -48,6 +48,7 @@ import {
   historyResponseIsCurrent, quoteDateOf, yahooCacheContext, yahooCacheKey,
 } from './lib/stock-dates.mjs';
 import { stockDateSummary } from './lib/stock-freshness.mjs';
+import { collapseReason } from './lib/collapse.mjs';
 import { THEME_OF_INDUSTRY, THEME_OVERRIDES, POOLED_INDUSTRY } from './lib/taxonomy.mjs';
 import { periodEnds, quarterLabel } from '../analytics.js';
 
@@ -147,6 +148,7 @@ const args = process.argv.slice(2);
 const USE_CACHE = !args.includes('--no-cache');
 /** Skip the Yahoo pass: the figures come from one request, the history from 648. */
 const FIGURES_ONLY = args.includes('--figures-only');
+const ALLOW_SHRINK = args.includes('--allow-shrink');
 const LIMIT = Number(args[args.indexOf('--limit') + 1]) || null;
 const ONLY = args.includes('--only')
   ? args[args.indexOf('--only') + 1].split(',').map((s) => s.trim().toUpperCase())
@@ -180,6 +182,38 @@ async function scanMarket() {
   if (!res.ok) throw new Error(`scanner: HTTP ${res.status}`);
   const json = await res.json();
   return (json.data ?? []).map((row) => Object.fromEntries(asked.map((c, i) => [c, row.d[i]])));
+}
+
+/**
+ * Whether this scan may be written, and whether it may prune what it lacks.
+ *
+ * The scanner answers HTTP 200 with whatever rows it has, and the pruners
+ * delete every history and statement file not in the answer — so an empty or
+ * truncated scan would take ~640 history and ~600 statement files with it. The
+ * same guard as the fund side, for the same reason; see scripts/lib/collapse.mjs.
+ *
+ * `--only` and `--limit` cut the run short, not the exchange, so they never prune.
+ *
+ * @param {number} scanned listings the scanner returned, before --only/--limit
+ * @param {number} before listings the last run wrote, or 0 if there is none
+ * @returns {{refuse: string|null, prune: boolean}}
+ */
+export function scanVerdict(scanned, before, { only = null, limit = null, allowShrink = false } = {}) {
+  const reason = collapseReason(scanned, before, { allowShrink });
+  return {
+    refuse: reason && `scanner: ${reason} (counting listings)`,
+    prune: !only && !limit,
+  };
+}
+
+/** How many listings the last run wrote, or 0 if there is no readable last run. */
+async function readPreviousCount() {
+  try {
+    const last = JSON.parse(await fs.readFile(OUT, 'utf8'));
+    return last.count ?? last.stocks?.length ?? 0;
+  } catch {
+    return 0;
+  }
 }
 
 /**
@@ -694,6 +728,13 @@ async function main() {
   for (const r of raw) kinds[kindOf(r)] = (kinds[kindOf(r)] ?? 0) + 1;
   log(`  ${raw.length} listings: ` +
     Object.entries(kinds).map(([k, n]) => `${n} ${k}`).join(', '));
+  // Checked against the whole scan, before anything is written or pruned.
+  const before = await readPreviousCount();
+  const verdict = scanVerdict(raw.length, before, { only: ONLY, limit: LIMIT, allowShrink: ALLOW_SHRINK });
+  if (verdict.refuse) throw new Error(`${verdict.refuse}. Refusing to write.`);
+  if (ALLOW_SHRINK && before && raw.length < before) {
+    log(`  WARN --allow-shrink: writing ${raw.length} listings over the last run's ${before}`);
+  }
   if (ONLY) rows = rows.filter((r) => ONLY.includes(r.name));
   if (LIMIT) rows = rows.slice(0, LIMIT);
 
@@ -720,7 +761,7 @@ async function main() {
 
   if (FIGURES_ONLY) {
     await carryHistory(stocks);
-    const pruned = await pruneFundamentals(new Set(stocks.map((s) => s.c)));
+    const pruned = verdict.prune ? await pruneFundamentals(new Set(stocks.map((s) => s.c))) : 0;
     await finish(stocks, stockDateSummary(stocks), { appended: 0, files: 0, pruned }, t0);
     return;
   }
@@ -762,7 +803,7 @@ async function main() {
   });
 
   const live = new Set(stocks.map((s) => s.c));
-  const pruned = (await prune(live)) + (await pruneFundamentals(live));
+  const pruned = verdict.prune ? (await prune(live)) + (await pruneFundamentals(live)) : 0;
   const dates = stockDateSummary(stocks);
   await finish(stocks, dates, { appended, files, pruned }, t0);
 

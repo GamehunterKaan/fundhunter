@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
-import { COLUMNS, parseChart, shape } from '../scripts/fetch-stocks.mjs';
+import { COLUMNS, parseChart, scanVerdict, shape } from '../scripts/fetch-stocks.mjs';
 import {
   historyResponseIsCurrent, quoteDateOf, yahooCacheContext, yahooCacheKey,
 } from '../scripts/lib/stock-dates.mjs';
@@ -132,6 +132,25 @@ test('a missing stocks.json builtAt is a freshness failure', () => {
   assert.equal(verdict.ok, false);
   assert.equal(verdict.level, 'alert');
   assert.match(verdict.reason, /builtAt/);
+});
+
+test('a collapsed scan writes nothing, and a partial run prunes nothing', () => {
+  // The scanner answers HTTP 200 with whatever rows it has. Taken at its word,
+  // an empty or truncated answer would prune ~640 history files and ~600
+  // statement files, the same accident that once wiped the fund history.
+  assert.ok(scanVerdict(0, 648).refuse);
+  assert.ok(scanVerdict(0, 0).refuse);
+  assert.ok(scanVerdict(0, 648, { allowShrink: true }).refuse);
+  assert.ok(scanVerdict(12, 648).refuse);
+  assert.match(scanVerdict(12, 648).refuse, /648/);
+  assert.equal(scanVerdict(12, 648, { allowShrink: true }).refuse, null);
+
+  assert.deepEqual(scanVerdict(647, 648), { refuse: null, prune: true });
+  assert.deepEqual(scanVerdict(647, 0), { refuse: null, prune: true });
+  // --only and --limit cut the run short, not the exchange: everything outside
+  // the cut is still listed and its files must stay.
+  assert.deepEqual(scanVerdict(647, 648, { only: ['THYAO'] }), { refuse: null, prune: false });
+  assert.deepEqual(scanVerdict(647, 648, { limit: 5 }), { refuse: null, prune: false });
 });
 
 test('stock fetch failures can no longer pass the prices workflow', async () => {
