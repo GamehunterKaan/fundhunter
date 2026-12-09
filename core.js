@@ -2389,8 +2389,17 @@ export function fmtDate(iso, lang = 'tr') {
   }).format(d);
 }
 
-/** Sign class for return values. Paired with an arrow glyph, never colour alone. */
-export const signOf = (n) => (n == null || !Number.isFinite(n) ? 'flat' : n > 0.0001 ? 'up' : n < -0.0001 ? 'down' : 'flat');
+/**
+ * Sign class for return values. Paired with an arrow glyph, never colour alone.
+ *
+ * `digits` is what the figure beside it is printed to, so the colour and the
+ * arrow `fmtPct`/`fmtPoints` draw agree: 0.03 shown as "· %0,0" is flat, not green.
+ */
+export function signOf(n, digits = 2) {
+  if (n == null || !Number.isFinite(n)) return 'flat';
+  const dir = shownSign(n, fmtNum(Math.abs(n), 'en', digits), 'en', digits);
+  return dir > 0 ? 'up' : dir < 0 ? 'down' : 'flat';
+}
 
 // ---------------------------------------------------------------- parsing
 

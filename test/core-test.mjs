@@ -118,6 +118,17 @@ test('signOf classifies returns for the colour + glyph pairing', () => {
   assert.equal(signOf(null), 'flat');
 });
 
+test('signOf agrees with the digits the figure is printed to', () => {
+  // 0.03 printed to one place is "0,0": a green cell around it would claim a
+  // rise the number does not show.
+  assert.equal(signOf(0.03, 1), 'flat');
+  assert.equal(signOf(-0.04, 1), 'flat');
+  assert.equal(signOf(0.06, 1), 'up');
+  assert.equal(signOf(0.004), 'flat');
+  assert.equal(signOf(-0.006), 'down');
+  assert.equal(signOf(0.4, 0), 'flat');
+});
+
 test('fmtInt uses Turkish thousands separators', () => {
   assert.equal(fmtInt(1234567, 'tr'), '1.234.567');
   assert.equal(fmtInt(1234567, 'en'), '1,234,567');

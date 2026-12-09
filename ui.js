@@ -1143,7 +1143,7 @@ function renderTape() {
             `${item.prefix}${fmtNum(price, state.lang, item.digits)}`),
           sparkline(window)
         ),
-        h('span', { class: `tape-change delta ${signOf(change)}` },
+        h('span', { class: `tape-change delta ${signOf(change, 1)}` },
           fmtPct(change, state.lang, { signed: true, digits: 1 }))
       )
     );
@@ -1645,7 +1645,7 @@ function vsCashStrip(funds) {
     h('dl', { class: 'vs-cash-figures' },
       h('div', {},
         h('dt', {}, T('vsCashMedian')),
-        h('dd', { class: `num delta ${signOf(view.median)}` },
+        h('dd', { class: `num delta ${signOf(view.median, 1)}` },
           fmtPct(view.median, state.lang, { signed: true, digits: 1 }))),
       h('div', {},
         h('dt', {}, T('vsCashHurdle')),
@@ -1654,7 +1654,7 @@ function vsCashStrip(funds) {
         // The gap is in POINTS. Two percentages differ by points, and printing
         // that difference with a percent sign is the easiest way to mislead.
         h('dt', {}, T('vsCashGap')),
-        h('dd', { class: `num delta ${signOf(view.gap)}` },
+        h('dd', { class: `num delta ${signOf(view.gap, 1)}` },
           fmtPoints(view.gap, state.lang, { signed: true, digits: 1 })))
     ),
     // How many of them clear the hurdle, under the median that hides it: three
@@ -1843,7 +1843,7 @@ function renderTrending() {
           // The shares, for the same reason the themes strip points at them.
           href: sharesInThemeHref(s.id),
         }, themeName(s.id)),
-        h('span', { class: `num delta ${signOf(s.move)}` },
+        h('span', { class: `num delta ${signOf(s.move, 1)}` },
           fmtPct(s.move, state.lang, { signed: true, digits: 1 })))))
     ) : null,
 
@@ -1862,7 +1862,7 @@ function renderTrending() {
               title: T('specNote'),
             }, T('specChip'))
           : null,
-        h('span', { class: `num delta ${signOf(s.move)}` },
+        h('span', { class: `num delta ${signOf(s.move, 1)}` },
           fmtPct(s.move, state.lang, { signed: true, digits: 1 })))))
     ) : null
   );
@@ -2035,14 +2035,14 @@ function tileFor(item, series, range, share, quote, redraw, fellBack) {
   }, rangesFor(share).map((r) =>
     h('option', { value: r.key, selected: r.key === range }, T(r.labelKey))));
 
-  return h('div', { class: `watch-tile ${signOf(change)}` },
+  return h('div', { class: `watch-tile ${signOf(change, shown === 'd1' ? 2 : 1)}` },
     h('a', { class: 'watch-head', href: `#/${share ? 'hisse' : 'fon'}/${item.c}`, title: item.n },
       h('span', { class: 'watch-top' },
         // A watchlist mixes the two: a share wears its own company's mark, a
         // fund its manager's.
         share ? mark('stock', item.c) : mark('manager', item.f),
         h('span', { class: 'dash-code num' }, item.c),
-        h('span', { class: `delta ${signOf(change)}` },
+        h('span', { class: `delta ${signOf(change, shown === 'd1' ? 2 : 1)}` },
           fmtPct(change, state.lang, { signed: true, digits: shown === 'd1' ? 2 : 1 }))),
       h('span', { class: 'watch-name' },
         h('span', { class: 'watch-name-text' }, item.n),
@@ -3075,7 +3075,7 @@ function appendRows(body) {
           // table), and " puan" on every row was five characters of column that
           // the digits then lost to `overflow: hidden`.
           : h('td', { class: COL.excess, dataset: { label: T('vsCash') } },
-              h('span', { class: `delta ${signOf(f._score?.excess)}` },
+              h('span', { class: `delta ${signOf(f._score?.excess, 1)}` },
                 fmtPoints(f._score?.excess, state.lang, { signed: true, digits: 1, unit: false }))),
         h('td', { class: `${COL.fee} num` },
           f.expenseRatio == null ? '—' : fmtPct(f.expenseRatio, state.lang, { digits: 2 })),
@@ -3107,7 +3107,7 @@ const deltaCell = (v, cls = 'num-cell', dataLabel = null) =>
   h('td', {
     class: cls,
     dataset: dataLabel ? { label: dataLabel } : undefined,
-  }, h('span', { class: `delta ${signOf(v)}` },
+  }, h('span', { class: `delta ${signOf(v, Math.abs(v) >= 1000 ? 0 : 1)}` },
     // A tenth of a point on a four-figure return is noise, and it is the exact
     // character that pushes the column past its width: %11.493,9 does not fit
     // where %11.494 does. Turkish one-year returns reach four figures often
@@ -3446,7 +3446,7 @@ function renderCrash(fund) {
       h('td', { class: 'num-cell', dataset: { label: T('crashThisFund') } },
         ret == null
           ? h('span', { class: 'delta flat' }, '—')
-          : h('span', { class: `delta ${signOf(ret)}` },
+          : h('span', { class: `delta ${signOf(ret, 1)}` },
               fmtPct(ret, state.lang, { signed: true, digits: 1 }))),
       h('td', { class: 'num-cell', dataset: { label: T('crashSpared') } }, sparedCell(spared))
     );
@@ -3456,7 +3456,7 @@ function renderCrash(fund) {
     h('dl', { class: 'stat-row' },
       stat(T('crashSpared'), sparedCell(cr.s)),
       stat(T('crashWorst'),
-        fmtPct(cr.w, state.lang, { signed: true, digits: 1 }), `delta ${signOf(cr.w)}`),
+        fmtPct(cr.w, state.lang, { signed: true, digits: 1 }), `delta ${signOf(cr.w, 1)}`),
       stat(T('crashCovered'), `${fmtInt(cr.n, state.lang)} / ${fmtInt(cr.of, state.lang)}`)
     ),
     h('p', { class: 'panel-note' }, T('crashSparedNote')),
@@ -3833,7 +3833,7 @@ function renderConsistency(prices) {
     // third, which is precisely what these two did.
     h('span', { class: 'stat-sub num' },
       T('consistencyOf', { n: w.wins, of: w.windows }),
-      h('span', { class: `hit-median delta ${signOf(w.median)}` },
+      h('span', { class: `hit-median delta ${signOf(w.median, 1)}` },
         T('consistencyMedian', {
           v: fmtPoints(w.median, state.lang, { signed: true, digits: 1 }),
         })))
@@ -3925,7 +3925,7 @@ function renderStats(f) {
     f.r?.[key] == null
       ? null
       : stat(T(labelKey), fmtPct(f.r[key], state.lang, { signed: true, digits: 1 }),
-          `delta ${signOf(f.r[key])}`);
+          `delta ${signOf(f.r[key], 1)}`);
 
   // The headline figure is the one that goes stale, so the mark sits on it
   // rather than only in the panel note further down the page.
@@ -3940,12 +3940,12 @@ function renderStats(f) {
     ret('y1', 'return1y'),
     stat(T('riskLabel'), f.vol == null ? '—' : fmtPct(f.vol, state.lang, { digits: 1 })),
     stat(T('maxDrawdown'), f.mdd == null ? '—' : fmtPct(f.mdd, state.lang, { digits: 1 }),
-      `delta ${signOf(f.mdd)}`, T('maxDrawdownHint')),
+      `delta ${signOf(f.mdd, 1)}`, T('maxDrawdownHint')),
     // Only where the history is meaningfully longer than the one-year window,
     // so this never restates the figure beside it under a second name.
     f.mddAll == null ? null : stat(T('maxDrawdownAll'),
       fmtPct(f.mddAll, state.lang, { digits: 1 }),
-      `delta ${signOf(f.mddAll)}`, T('maxDrawdownAllHint')),
+      `delta ${signOf(f.mddAll, 1)}`, T('maxDrawdownAllHint')),
     // The pair invites a comparison it does not support: one is the rate being
     // charged today, the other what a past period actually cost. PHE applies
     // 2.5% and reports 2.19%, which is a fee that moved mid-window, not an
@@ -3994,13 +3994,13 @@ function renderVsCash(fund) {
     h('dl', { class: 'stat-row stat-row-inset' },
       stat(`${T('thisFund')} · ${period}`,
         fmtPct(score.net, state.lang, { signed: true, digits: 1 }),
-        `delta ${signOf(score.net)}`),
+        `delta ${signOf(score.net, 1)}`),
       stat(`${T('cashBenchmark')} · ${period}`,
         fmtPct(score.cashNet, state.lang, { signed: true, digits: 1 }),
-        `delta ${signOf(score.cashNet)}`),
+        `delta ${signOf(score.cashNet, 1)}`),
       stat(T('difference'),
         fmtPoints(gap, state.lang, { signed: true, digits: 1 }),
-        `delta ${signOf(gap)}`)
+        `delta ${signOf(gap, 1)}`)
     ),
     h('p', { class: 'note' },
       T(verdict, {
@@ -4104,7 +4104,7 @@ function renderQuality(fund) {
   // which is noise wearing a decimal point.
   if (fund.alpha != null && (fund.bm?.r2 ?? 0) >= MIN_PREDICTION_R2) {
     rows.push(stat(T('alpha'), fmtPct(fund.alpha, state.lang, { signed: true, digits: 1 }),
-      `delta ${signOf(fund.alpha)}`));
+      `delta ${signOf(fund.alpha, 1)}`));
   }
   if (fund.fl30 != null) {
     rows.push(stat(T('flow30'), fmtMoney(fund.fl30, state.lang),
@@ -5098,7 +5098,7 @@ function compareTable(picked) {
       },
         v == null || (typeof v === 'number' && !Number.isFinite(v))
           ? '—'
-          : h('span', { class: spec.delta ? `delta ${signOf(v)}` : '' },
+          : h('span', { class: spec.delta ? `delta ${signOf(v, spec.digits)}` : '' },
               isFact ? v : spec.fmt(v)))));
   };
 
@@ -5230,18 +5230,18 @@ async function renderSinceVisit(favourites, slot) {
         // doubling says nothing about the rest — the same reason the cash
         // comparison on this page is a median and says so.
         h('dt', { title: T('sinceVisitHint') }, T('sinceVisitMedian')),
-        h('dd', { class: `delta ${signOf(out.median)}` },
+        h('dd', { class: `delta ${signOf(out.median, 1)}` },
           fmtPct(out.median, state.lang, { signed: true, digits: 1 })),
         h('span', { class: 'stat-sub num' },
           T('sinceVisitOf', { n: out.counted }))),
       h('div', { class: 'stat' },
         h('dt', {}, T('sinceVisitBest')),
-        h('dd', { class: `delta ${signOf(out.best.pct)}` },
+        h('dd', { class: `delta ${signOf(out.best.pct, 1)}` },
           fmtPct(out.best.pct, state.lang, { signed: true, digits: 1 })),
         h('span', { class: 'stat-sub num' }, out.best.code)),
       out.worst.code === out.best.code ? null : h('div', { class: 'stat' },
         h('dt', {}, T('sinceVisitWorst')),
-        h('dd', { class: `delta ${signOf(out.worst.pct)}` },
+        h('dd', { class: `delta ${signOf(out.worst.pct, 1)}` },
           fmtPct(out.worst.pct, state.lang, { signed: true, digits: 1 })),
         h('span', { class: 'stat-sub num' }, out.worst.code)),
       !fresh ? null : h('div', { class: 'stat' },
@@ -5429,9 +5429,9 @@ const SHARE_COLUMNS = [
   { key: 'ch', labelKey: 'dayChange', num: true, delta: true,
     get: (s) => sharePrice(s).change,
     cell: (s) => fmtPct(sharePrice(s).change, state.lang, { signed: true, digits: 2 }) },
-  { key: 'm1', labelKey: 'return1m', num: true, delta: true,
+  { key: 'm1', labelKey: 'return1m', num: true, delta: true, digits: 1,
     get: (s) => s.r?.m1, cell: (s) => fmtPct(s.r?.m1, state.lang, { signed: true, digits: 1 }) },
-  { key: 'y1', labelKey: 'return1y', num: true, delta: true,
+  { key: 'y1', labelKey: 'return1y', num: true, delta: true, digits: 1,
     get: (s) => s.r?.y1, cell: (s) => fmtPct(s.r?.y1, state.lang, { signed: true, digits: 1 }) },
   { key: 'pe', labelKey: 'peRatio', num: true,
     get: (s) => s.pe, cell: (s) => fmtNum(s.pe, state.lang, 1) },
@@ -5883,7 +5883,7 @@ function shareRow(stock, onFav = () => drawShares()) {
           h('a', { href: `#/hisse/${stock.c}` }, stock.n),
           stock.th ? h('span', { class: 'row-sub' }, themeName(stock.th)) : null))),
     SHARE_COLUMNS.map((col) =>
-      h('td', { class: `col-figure num-cell${col.delta ? ` delta ${signOf(col.get(stock))}` : ''}` },
+      h('td', { class: `col-figure num-cell${col.delta ? ` delta ${signOf(col.get(stock), col.digits)}` : ''}` },
         // The dot marks the two cells the exchange is feeding live; the rest of
         // the row is last night's close and must not borrow its currency.
         col.key === 'ch' && live ? h('span', { class: 'live-dot', 'aria-hidden': 'true' }) : null,
@@ -6040,7 +6040,7 @@ function shareFigures(stock) {
   const ret = (key, labelKey) =>
     stock.r?.[key] == null ? null
       : stat(T(labelKey), fmtPct(stock.r[key], state.lang, { signed: true, digits: 1 }),
-          `delta ${signOf(stock.r[key])}`);
+          `delta ${signOf(stock.r[key], 1)}`);
 
   return h('dl', { class: 'stat-row', id: 'share-figures' },
     stat(T('price'), money(price, 2)),
@@ -6388,7 +6388,7 @@ function portfolioRow(code, series, onChange) {
       pos.buys + pos.sells > 1 ? T('posLotCount', { n: pos.buys + pos.sells }) : null,
     ].filter(Boolean).join(' · ');
 
-    sinceCell.className = `num num-cell delta ${signOf(since)}`;
+    sinceCell.className = `num num-cell delta ${signOf(since, 1)}`;
     sinceCell.textContent = since == null
       ? '—' : fmtPct(since, state.lang, { signed: true, digits: 1 });
 
@@ -6841,13 +6841,13 @@ function portfolioSummary(valued, history) {
         h('span', { class: 'stat-sub num' }, fmtMoney(alternative.value, state.lang))),
       gap == null ? null : h('div', { class: 'stat' },
         h('dt', {}, T('portVsCashGap')),
-        h('dd', { class: `delta ${signOf(gap)}` },
+        h('dd', { class: `delta ${signOf(gap, 1)}` },
           fmtPoints(gap, state.lang, { signed: true, digits: 1 }))),
       // Beside the profit, because it is the same money asked a better
       // question: not how much, but at what rate.
       rate == null ? null : h('div', { class: 'stat' },
         h('dt', { title: T('portRateHint') }, T('portRate')),
-        h('dd', { class: `delta ${signOf(rate.pct)}` },
+        h('dd', { class: `delta ${signOf(rate.pct, 1)}` },
           fmtPct(rate.pct, state.lang, { signed: true, digits: 1 })),
         rate.counted < rate.of
           ? h('span', { class: 'stat-sub num' },
@@ -7636,7 +7636,7 @@ function renderFinancials(stock, fin) {
         formatLine(spec, values[lastAt]), labels[lastAt]),
       lastAt < 0 || growth[lastAt] == null ? null : figureStat(T('yoyChange'),
         fmtPct(growth[lastAt], state.lang, { signed: true, digits: 1 }), null,
-        `delta ${signOf(growth[lastAt])}`),
+        `delta ${signOf(growth[lastAt], 1)}`),
       margins?.[lastAt] == null ? null : figureStat(T('ofRevenue'),
         fmtPct(margins[lastAt], state.lang, { digits: 1 }), null),
     ].filter(Boolean));
@@ -7905,7 +7905,7 @@ function shareAnalysts(stock) {
         h('dt', {}, T('priceTarget')), h('dd', {}, money(view.target, 2))),
       view.upside == null ? null : h('div', { class: 'stat' },
         h('dt', {}, T('targetUpside')),
-        h('dd', { class: `delta ${signOf(view.upside)}` },
+        h('dd', { class: `delta ${signOf(view.upside, 1)}` },
           fmtPct(view.upside, state.lang, { signed: true, digits: 1 }))),
       h('div', { class: 'stat' },
         h('dt', {}, T('coverage')), h('dd', {}, fmtInt(view.n, state.lang))),
@@ -8022,7 +8022,7 @@ function renderEstimates(stock, fin) {
             h('td', { class: 'num num-cell', 'data-label': T('estimateActual') },
               r.done ? fmtMoney(r.rev, state.lang)
                 : h('span', { class: 'row-sub' }, T('awaitingReport'))),
-            h('td', { class: `num num-cell delta ${signOf(gap)}`, 'data-label': T('surprise') },
+            h('td', { class: `num num-cell delta ${signOf(gap, 1)}`, 'data-label': T('surprise') },
               gap == null ? '—' : fmtPct(gap, state.lang, { signed: true, digits: 1 })));
         }))
       )),
@@ -8447,7 +8447,7 @@ function renderChart({ raw, series: SERIES, emphasis = null, titleKey = 'chartPa
       b.setAttribute('aria-pressed', String(CHART_RANGES[i].key === range)));
     for (const [key, el] of valueEls) {
       const change = changeOf?.(key);
-      el.className = `val num delta ${signOf(change)}`;
+      el.className = `val num delta ${signOf(change, 1)}`;
       el.textContent = change == null
         ? '—'
         : fmtPct(change, state.lang, { signed: true, digits: 1 });
