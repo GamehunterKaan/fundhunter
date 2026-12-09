@@ -1192,6 +1192,17 @@ function route() {
   const fund = hash.match(/^\/fon\/([A-Za-z0-9]+)$/);
   const share = hash.match(/^\/hisse\/([A-Za-z0-9]+)$/);
   const versus = hash.match(/^\/karsilastir\/([A-Za-z0-9,]+)$/);
+  // Codes are typed by hand, so `#/fon/tly` has to work — but the pages check
+  // the hash again after every await to drop a stale response, against the
+  // upper-cased code. Rewriting the address to its canonical form here keeps
+  // those checks true. `replaceState` fires no `hashchange`, so this is no
+  // second pass through `route()`.
+  const coded = fund ?? share ?? versus;
+  if (coded && coded[1] !== coded[1].toUpperCase()) {
+    const q = hashQuery();
+    const path = hash.slice(0, -coded[1].length) + coded[1].toUpperCase();
+    history.replaceState(null, '', `#${path}${q ? `?${q}` : ''}`);
+  }
   syncNav();
   syncSearchInput();
   // Leaving the dashboard has to drop its refresh loop, or the timer keeps
