@@ -86,6 +86,18 @@ test('fmtPct keeps the sign when unsigned, and pairs an arrow when signed', () =
   assert.equal(fmtPct(null, 'tr'), '—');
 });
 
+test('fmtPct takes its sign from the rounded figure, so zero never shows a direction', () => {
+  assert.equal(fmtPct(-0.004, 'tr'), '%0,00');
+  assert.equal(fmtPct(-0.004, 'en'), '0.00%');
+  assert.equal(fmtPct(-0, 'en'), '0.00%');
+  assert.equal(fmtPct(0.004, 'tr', { signed: true }), '· %0,00');
+  assert.equal(fmtPct(-0.004, 'en', { signed: true }), '· 0.00%');
+  assert.equal(fmtPct(-0.03, 'tr', { signed: true, digits: 1 }), '· %0,0');
+  // Rounds away from zero, so this one does show a move — and keeps its minus.
+  assert.equal(fmtPct(-0.005, 'tr'), '-%0,01');
+  assert.equal(fmtPct(-0.005, 'tr', { signed: true }), '▼ %0,01');
+});
+
 test('signOf classifies returns for the colour + glyph pairing', () => {
   assert.equal(signOf(1), 'up');
   assert.equal(signOf(-1), 'down');
@@ -623,6 +635,14 @@ test('percentage-point gaps are labelled as points, never as per cent', () => {
   assert.equal(fmtPoints(null, 'tr'), '—');
   // A gap must never render with a percent sign — that is the bug this guards.
   for (const lang of LANGS) assert.ok(!fmtPoints(4.5, lang).includes('%'));
+});
+
+test('fmtPoints takes its sign from the rounded figure, so zero never shows a direction', () => {
+  assert.equal(fmtPoints(-0.04, 'tr'), '0,0 puan');
+  assert.equal(fmtPoints(-0, 'en'), '0.0 pts');
+  assert.equal(fmtPoints(0.04, 'tr', { signed: true }), '· 0,0 puan');
+  assert.equal(fmtPoints(-0.04, 'en', { signed: true, unit: false }), '· 0.0');
+  assert.equal(fmtPoints(-0.05, 'tr'), '-0,1 puan');
 });
 
 // ---------------------------------------------------------------- new filters
