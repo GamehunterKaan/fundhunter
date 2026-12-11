@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-11T06:19:04.394Z",
+  "lastUpdated": "2026-12-11T08:13:39.763Z",
   "latestDate": "2026-12-11",
   "lastWideRead": "2026-12-07T09:36:16.204Z",
   "rangeStart": "2025-12-11",
@@ -7,8 +7,8 @@
   "source": "https://www.tefas.gov.tr",
   "counts": {
     "funds": 2019,
-    "priced": 1870,
-    "lagging": 149,
+    "priced": 2015,
+    "lagging": 4,
     "implausible": 3,
     "carried": 75,
     "byKind": {
@@ -1555,11 +1555,11 @@
         0.1
       ],
       [
-        "DMLKT",
+        "EKGYO",
         0.0731
       ],
       [
-        "EKGYO",
+        "DMLKT",
         0.0731
       ],
       [
@@ -2191,15 +2191,15 @@
         0.0453
       ],
       [
+        "KRDMB",
+        0.0393
+      ],
+      [
         "KRDMD",
         0.0393
       ],
       [
         "KRDMA",
-        0.0393
-      ],
-      [
-        "KRDMB",
         0.0393
       ],
       [
@@ -3843,152 +3843,151 @@
     "sectors": [
       {
         "id": "defence",
-        "move": 4.3,
+        "move": 6.2,
         "of": 5
       },
       {
         "id": "health",
-        "move": 4.05,
+        "move": 3.47,
         "of": 16
       },
       {
         "id": "finance",
-        "move": 2.78,
+        "move": 2.29,
         "of": 59
       },
       {
-        "id": "tourism",
-        "move": 1.19,
-        "of": 28
-      },
-      {
         "id": "metals",
-        "move": -0.42,
+        "move": 2.02,
         "of": 37
       },
       {
-        "id": "retail",
-        "move": -1.83,
-        "of": 27
-      },
-      {
-        "id": "industrial",
-        "move": -2.81,
-        "of": 105
-      },
-      {
-        "id": "transport",
-        "move": -2.83,
-        "of": 13
-      },
-      {
-        "id": "realEstate",
-        "move": -3.12,
-        "of": 63
+        "id": "tourism",
+        "move": 0.3,
+        "of": 28
       },
       {
         "id": "autos",
-        "move": -3.18,
+        "move": -0.01,
         "of": 14
       },
       {
+        "id": "retail",
+        "move": -0.17,
+        "of": 27
+      },
+      {
+        "id": "transport",
+        "move": -0.63,
+        "of": 13
+      },
+      {
         "id": "energy",
-        "move": -3.3,
+        "move": -1.39,
         "of": 44
       },
       {
-        "id": "food",
-        "move": -3.43,
-        "of": 67
+        "id": "industrial",
+        "move": -1.84,
+        "of": 105
+      },
+      {
+        "id": "tech",
+        "move": -2.88,
+        "of": 28
       },
       {
         "id": "chemicals",
-        "move": -3.83,
+        "move": -3.21,
         "of": 12
       },
       {
         "id": "construction",
-        "move": -3.95,
+        "move": -3.43,
         "of": 35
       },
       {
-        "id": "tech",
-        "move": -3.95,
-        "of": 28
+        "id": "realEstate",
+        "move": -3.43,
+        "of": 63
+      },
+      {
+        "id": "food",
+        "move": -3.5,
+        "of": 67
       },
       {
         "id": "banks",
-        "move": -4.54,
+        "move": -3.52,
         "of": 12
       },
       {
         "id": "textile",
-        "move": -6.62,
+        "move": -5.97,
         "of": 33
       },
       {
-        "id": "telecom",
-        "move": -9.95,
-        "of": 9
+        "id": "semis",
+        "move": -8.48,
+        "of": 4
       },
       {
-        "id": "semis",
-        "move": -11.15,
-        "of": 4
+        "id": "telecom",
+        "move": -8.68,
+        "of": 9
       }
     ],
     "shares": [
       {
+        "c": "SARAE",
+        "n": "SA-RA Enerji Insaat Ticaret ve Sanayi A.S.",
+        "move": 38.3,
+        "th": "industrial"
+      },
+      {
         "c": "ANELE",
         "n": "Anel Elektrik Proje Taahhut ve Ticaret A.S.",
-        "move": 68,
+        "move": 38.2,
         "th": "construction"
       },
       {
         "c": "KTLEV",
         "n": "KATILIMEVIM TASARRUF FINANSMAN A.S.",
-        "move": 39.8,
+        "move": 24.6,
         "th": "finance"
       },
       {
-        "c": "SARAE",
-        "n": "SA-RA Enerji Insaat Ticaret ve Sanayi A.S.",
-        "move": 37,
-        "th": "industrial"
-      },
-      {
-        "c": "BIGEN",
-        "n": "Birlesim Grup Enerji Yatirimlari AS",
-        "move": 33.4,
-        "th": "energy",
-        "spec": 1
+        "c": "KRONT",
+        "n": "Kron Teknoloji AS",
+        "move": 23.2,
+        "th": "telecom"
       },
       {
         "c": "KNFRT",
         "n": "Konfrut Tarim A.S.",
-        "move": 33,
+        "move": 23.1,
         "th": "food"
       },
       {
         "c": "ETILR",
         "n": "Etiler Gida ve Ticari Yatirimlar Sanayi ve Ticaret A.S.",
-        "move": 30.8,
+        "move": 23.1,
         "th": "tourism"
       },
       {
-        "c": "KRONT",
-        "n": "Kron Teknoloji AS",
-        "move": 29.4,
-        "th": "telecom"
+        "c": "SMART",
+        "n": "Smartiks Yazilim AS",
+        "move": 19.3,
+        "th": "tech"
       },
       {
-        "c": "DSTKF",
-        "n": "Destek Finans Faktoring A.S.",
-        "move": 25.4,
-        "th": "finance"
+        "c": "DMRGD",
+        "n": "DMR Unlu Mamuller Uretim Gida Toptan Perakende Ihracat A.S.",
+        "move": 17.9,
+        "th": "food"
       }
     ],
-    "floor": 20441810,
+    "floor": 18682444,
     "of": 309
   },
   "peerGroups": [
@@ -4035,8 +4034,8 @@
   ],
   "peerStats": {
     "equity": {
-      "count": 596,
-      "medianY1": 5.55635,
+      "count": 597,
+      "medianY1": 5.6076,
       "medianVol": 23.85
     },
     "metals": {
@@ -4051,39 +4050,39 @@
     },
     "bonds": {
       "count": 536,
-      "medianY1": 21.393099999999997,
+      "medianY1": 21.41315,
       "medianVol": 3.0949999999999998
     },
     "cash": {
-      "count": 340,
-      "medianY1": 27.6193,
-      "medianVol": 2.715
+      "count": 339,
+      "medianY1": 26.4229,
+      "medianVol": 2.75
     },
     "fundOfFunds": {
-      "count": 137,
-      "medianY1": 21.7658,
-      "medianVol": 10.440000000000001
+      "count": 136,
+      "medianY1": 21.9113,
+      "medianVol": 10.38
     },
     "balanced": {
-      "count": 117,
-      "medianY1": 20.8117,
+      "count": 115,
+      "medianY1": 20.7901,
       "medianVol": 14.77
     },
     "conservative": {
-      "count": 199,
-      "medianY1": 35.35025,
+      "count": 202,
+      "medianY1": 35.564099999999996,
       "medianVol": 3.36
     }
   },
   "cashReturn": 43.47,
   "cashReturns": {
-    "m1": 2.47,
+    "m1": 2.46,
     "m3": 7.7,
     "m6": 18.77,
     "ytd": 40.56,
     "y1": 43.47,
-    "y3": 253.58,
-    "y5": 451.9
+    "y3": 253.47,
+    "y5": 450.97
   },
   "cashBasis": {
     "m1": {
@@ -4103,11 +4102,11 @@
     },
     "y3": {
       "from": "published",
-      "funds": 45
+      "funds": 46
     },
     "y5": {
       "from": "published",
-      "funds": 35
+      "funds": 36
     }
   },
   "taxDefaults": {
@@ -4120,5 +4119,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-11T06:20:11.553Z"
+  "analyticsBuiltAt": "2026-12-11T08:14:45.907Z"
 }
