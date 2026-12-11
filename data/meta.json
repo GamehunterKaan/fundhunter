@@ -1,14 +1,14 @@
 {
-  "lastUpdated": "2026-12-11T01:05:48.960Z",
-  "latestDate": "2026-12-10",
+  "lastUpdated": "2026-12-11T04:27:25.009Z",
+  "latestDate": "2026-12-11",
   "lastWideRead": "2026-12-07T09:36:16.204Z",
-  "rangeStart": "2025-12-10",
+  "rangeStart": "2025-12-11",
   "months": 12,
   "source": "https://www.tefas.gov.tr",
   "counts": {
     "funds": 2019,
-    "priced": 2017,
-    "lagging": 2,
+    "priced": 1572,
+    "lagging": 447,
     "implausible": 3,
     "carried": 75,
     "byKind": {
@@ -2191,15 +2191,15 @@
         0.0453
       ],
       [
-        "KRDMD",
-        0.0393
-      ],
-      [
         "KRDMA",
         0.0393
       ],
       [
         "KRDMB",
+        0.0393
+      ],
+      [
+        "KRDMD",
         0.0393
       ],
       [
@@ -3490,35 +3490,35 @@
     "tourism": [
       [
         "DOCO",
-        0.4646
+        0.462
       ],
       [
         "TABGD",
-        0.1393
+        0.1399
       ],
       [
         "GRSEL",
-        0.0674
+        0.0677
       ],
       [
         "SSAAT",
-        0.0441
+        0.0443
       ],
       [
         "NTHOL",
-        0.044
+        0.0443
       ],
       [
         "FENER",
-        0.0337
+        0.0339
       ],
       [
         "GSRAY",
-        0.0272
+        0.0273
       ],
       [
         "AYCES",
-        0.0219
+        0.022
       ],
       [
         "MAALT",
@@ -3526,7 +3526,7 @@
       ],
       [
         "TSPOR",
-        0.0174
+        0.0175
       ],
       [
         "KSTUR",
@@ -3534,11 +3534,11 @@
       ],
       [
         "BLUME",
-        0.0164
+        0.0165
       ],
       [
         "BJKAS",
-        0.0138
+        0.0139
       ],
       [
         "ATATR",
@@ -3550,7 +3550,7 @@
       ],
       [
         "MERIT",
-        0.0097
+        0.0098
       ],
       [
         "PKENT",
@@ -3566,7 +3566,7 @@
       ],
       [
         "GZNMI",
-        0.0042
+        0.0043
       ],
       [
         "MARTI",
@@ -3578,7 +3578,7 @@
       ],
       [
         "BIGCH",
-        0.0032
+        0.0033
       ],
       [
         "FLAP",
@@ -3848,7 +3848,7 @@
       },
       {
         "id": "health",
-        "move": 3.97,
+        "move": 4.05,
         "of": 16
       },
       {
@@ -3858,7 +3858,7 @@
       },
       {
         "id": "tourism",
-        "move": 1.22,
+        "move": 1.19,
         "of": 28
       },
       {
@@ -3923,7 +3923,7 @@
       },
       {
         "id": "textile",
-        "move": -6.67,
+        "move": -6.62,
         "of": 33
       },
       {
@@ -3988,7 +3988,7 @@
         "th": "finance"
       }
     ],
-    "floor": 20412114,
+    "floor": 20441810,
     "of": 309
   },
   "peerGroups": [
@@ -4035,55 +4035,55 @@
   ],
   "peerStats": {
     "equity": {
-      "count": 595,
-      "medianY1": 4.5249,
-      "medianVol": 23.84
+      "count": 596,
+      "medianY1": 5.468999999999999,
+      "medianVol": 23.85
     },
     "metals": {
-      "count": 55,
-      "medianY1": 5.57,
-      "medianVol": 24.85
+      "count": 56,
+      "medianY1": 5.421799999999999,
+      "medianVol": 24.880000000000003
     },
     "foreign": {
       "count": 38,
-      "medianY1": 18.5026,
+      "medianY1": 18.563850000000002,
       "medianVol": 19.21
     },
     "bonds": {
       "count": 536,
-      "medianY1": 21.3156,
-      "medianVol": 3.1
+      "medianY1": 21.365000000000002,
+      "medianVol": 3.0949999999999998
     },
     "cash": {
-      "count": 342,
-      "medianY1": 28.675150000000002,
-      "medianVol": 2.435
+      "count": 340,
+      "medianY1": 27.6193,
+      "medianVol": 2.715
     },
     "fundOfFunds": {
-      "count": 138,
-      "medianY1": 22.092,
-      "medianVol": 9.92
+      "count": 137,
+      "medianY1": 21.7658,
+      "medianVol": 10.440000000000001
     },
     "balanced": {
-      "count": 122,
-      "medianY1": 20.18465,
-      "medianVol": 15.09
+      "count": 117,
+      "medianY1": 20.8117,
+      "medianVol": 14.77
     },
     "conservative": {
-      "count": 193,
-      "medianY1": 35.1277,
+      "count": 199,
+      "medianY1": 35.35025,
       "medianVol": 3.36
     }
   },
-  "cashReturn": 43.49,
+  "cashReturn": 43.47,
   "cashReturns": {
-    "m1": 2.46,
-    "m3": 7.72,
-    "m6": 18.78,
-    "ytd": 40.42,
-    "y1": 43.49,
-    "y3": 253.12,
-    "y5": 451.09
+    "m1": 2.47,
+    "m3": 7.71,
+    "m6": 18.77,
+    "ytd": 40.56,
+    "y1": 43.47,
+    "y3": 253.47,
+    "y5": 451.91
   },
   "cashBasis": {
     "m1": {
@@ -4103,11 +4103,11 @@
     },
     "y3": {
       "from": "published",
-      "funds": 46
+      "funds": 40
     },
     "y5": {
       "from": "published",
-      "funds": 36
+      "funds": 32
     }
   },
   "taxDefaults": {
@@ -4120,5 +4120,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-11T04:02:19.464Z"
+  "analyticsBuiltAt": "2026-12-11T04:28:31.479Z"
 }
