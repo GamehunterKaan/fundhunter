@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-14T05:15:03.299Z",
+  "lastUpdated": "2026-12-14T05:45:57.966Z",
   "latestDate": "2026-12-14",
   "lastWideRead": "2026-12-07T09:36:16.204Z",
   "rangeStart": "2025-12-14",
@@ -7,8 +7,8 @@
   "source": "https://www.tefas.gov.tr",
   "counts": {
     "funds": 2019,
-    "priced": 1184,
-    "lagging": 835,
+    "priced": 1364,
+    "lagging": 655,
     "implausible": 1,
     "carried": 75,
     "byKind": {
@@ -1555,11 +1555,11 @@
         0.1032
       ],
       [
-        "DMLKT",
+        "EKGYO",
         0.0742
       ],
       [
-        "EKGYO",
+        "DMLKT",
         0.0742
       ],
       [
@@ -2191,15 +2191,15 @@
         0.0444
       ],
       [
+        "KRDMD",
+        0.039
+      ],
+      [
         "KRDMA",
         0.039
       ],
       [
         "KRDMB",
-        0.039
-      ],
-      [
-        "KRDMD",
         0.039
       ],
       [
@@ -4035,8 +4035,8 @@
   "peerStats": {
     "equity": {
       "count": 602,
-      "medianY1": 3.43,
-      "medianVol": 23.87
+      "medianY1": 3.5698,
+      "medianVol": 23.86
     },
     "metals": {
       "count": 55,
@@ -4049,29 +4049,29 @@
       "medianVol": 19.205
     },
     "bonds": {
-      "count": 536,
-      "medianY1": 21.31,
+      "count": 534,
+      "medianY1": 21.25,
       "medianVol": 3.09
     },
     "cash": {
-      "count": 344,
-      "medianY1": 29.060850000000002,
+      "count": 346,
+      "medianY1": 28.7379,
       "medianVol": 2.43
     },
     "fundOfFunds": {
-      "count": 136,
-      "medianY1": 20.73755,
-      "medianVol": 10.44
+      "count": 135,
+      "medianY1": 20.8211,
+      "medianVol": 10.37
     },
     "balanced": {
       "count": 118,
-      "medianY1": 20.81,
-      "medianVol": 14.41
+      "medianY1": 20.4383,
+      "medianVol": 14.68
     },
     "conservative": {
-      "count": 190,
+      "count": 191,
       "medianY1": 34.564499999999995,
-      "medianVol": 3.6550000000000002
+      "medianVol": 3.6
     }
   },
   "cashReturn": 43.28,
@@ -4119,5 +4119,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-14T05:15:11.856Z"
+  "analyticsBuiltAt": "2026-12-14T05:46:05.032Z"
 }
