@@ -1,15 +1,15 @@
 {
-  "lastUpdated": "2026-12-13T02:49:06.295Z",
-  "latestDate": "2026-12-11",
+  "lastUpdated": "2026-12-14T04:44:08.401Z",
+  "latestDate": "2026-12-14",
   "lastWideRead": "2026-12-07T09:36:16.204Z",
-  "rangeStart": "2025-12-11",
+  "rangeStart": "2025-12-14",
   "months": 12,
   "source": "https://www.tefas.gov.tr",
   "counts": {
     "funds": 2019,
-    "priced": 2016,
-    "lagging": 3,
-    "implausible": 4,
+    "priced": 1184,
+    "lagging": 835,
+    "implausible": 1,
     "carried": 75,
     "byKind": {
       "YAT": 1983,
@@ -3490,15 +3490,15 @@
     "tourism": [
       [
         "DOCO",
-        0.464
+        0.4649
       ],
       [
         "TABGD",
-        0.1393
+        0.1391
       ],
       [
         "GRSEL",
-        0.0673
+        0.0672
       ],
       [
         "NTHOL",
@@ -3506,7 +3506,7 @@
       ],
       [
         "SSAAT",
-        0.0436
+        0.0435
       ],
       [
         "FENER",
@@ -3530,7 +3530,7 @@
       ],
       [
         "KSTUR",
-        0.0173
+        0.0172
       ],
       [
         "BLUME",
@@ -3542,11 +3542,11 @@
       ],
       [
         "KERVN",
-        0.0103
+        0.0102
       ],
       [
         "ATATR",
-        0.0102
+        0.0101
       ],
       [
         "MERIT",
@@ -3574,7 +3574,7 @@
       ],
       [
         "BYDNR",
-        0.0036
+        0.0035
       ],
       [
         "BIGCH",
@@ -4034,55 +4034,55 @@
   ],
   "peerStats": {
     "equity": {
-      "count": 598,
-      "medianY1": 5.5775,
-      "medianVol": 23.85
+      "count": 602,
+      "medianY1": 3.43,
+      "medianVol": 23.87
     },
     "metals": {
-      "count": 56,
-      "medianY1": 5.421799999999999,
-      "medianVol": 24.880000000000003
+      "count": 55,
+      "medianY1": 1.7963,
+      "medianVol": 24.86
     },
     "foreign": {
       "count": 38,
-      "medianY1": 18.778750000000002,
-      "medianVol": 19.21
+      "medianY1": 18.81795,
+      "medianVol": 19.205
     },
     "bonds": {
       "count": 536,
-      "medianY1": 21.41315,
-      "medianVol": 3.0949999999999998
+      "medianY1": 21.31,
+      "medianVol": 3.09
     },
     "cash": {
-      "count": 339,
-      "medianY1": 26.4229,
-      "medianVol": 2.75
+      "count": 344,
+      "medianY1": 29.060850000000002,
+      "medianVol": 2.43
     },
     "fundOfFunds": {
       "count": 136,
-      "medianY1": 21.9113,
-      "medianVol": 10.38
+      "medianY1": 20.73755,
+      "medianVol": 10.44
     },
     "balanced": {
-      "count": 114,
-      "medianY1": 20.8009,
-      "medianVol": 14.72
+      "count": 118,
+      "medianY1": 20.81,
+      "medianVol": 14.68
     },
     "conservative": {
-      "count": 202,
-      "medianY1": 35.564099999999996,
-      "medianVol": 3.36
+      "count": 190,
+      "medianY1": 34.564499999999995,
+      "medianVol": 3.6550000000000002
     }
   },
-  "cashReturn": 43.46,
+  "cashReturn": 43.28,
   "cashReturns": {
-    "m1": 2.46,
-    "m3": 7.7,
-    "m6": 18.76,
-    "ytd": 40.55,
-    "y1": 43.46,
-    "y3": 253.47,
-    "y5": 450.97
+    "m1": 2.6,
+    "m3": 7.69,
+    "m6": 18.71,
+    "ytd": 40.97,
+    "y1": 43.28,
+    "y3": 253.49,
+    "y5": 453.3
   },
   "cashBasis": {
     "m1": {
@@ -4102,11 +4102,11 @@
     },
     "y3": {
       "from": "published",
-      "funds": 46
+      "funds": 41
     },
     "y5": {
       "from": "published",
-      "funds": 36
+      "funds": 33
     }
   },
   "taxDefaults": {
@@ -4119,5 +4119,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-14T03:00:21.268Z"
+  "analyticsBuiltAt": "2026-12-14T04:44:15.025Z"
 }
