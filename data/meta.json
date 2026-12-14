@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-14T05:45:57.966Z",
+  "lastUpdated": "2026-12-14T06:16:50.861Z",
   "latestDate": "2026-12-14",
   "lastWideRead": "2026-12-07T09:36:16.204Z",
   "rangeStart": "2025-12-14",
@@ -7,9 +7,9 @@
   "source": "https://www.tefas.gov.tr",
   "counts": {
     "funds": 2019,
-    "priced": 1364,
-    "lagging": 655,
-    "implausible": 1,
+    "priced": 1823,
+    "lagging": 196,
+    "implausible": 5,
     "carried": 75,
     "byKind": {
       "YAT": 1983,
@@ -1179,7 +1179,6 @@
     "TRCAS",
     "TRENJ",
     "TRGYO",
-    "TRHOL",
     "TRILC",
     "TRMET",
     "TSGYO",
@@ -1259,11 +1258,11 @@
         0.1806
       ],
       [
-        "ISCTR",
+        "ISBTR",
         0.0956
       ],
       [
-        "ISBTR",
+        "ISCTR",
         0.0956
       ],
       [
@@ -1302,51 +1301,51 @@
     "finance": [
       [
         "INVES",
-        0.1371
+        0.1374
       ],
       [
         "KTLEV",
-        0.0963
+        0.0965
       ],
       [
         "QNBFK",
-        0.0914
+        0.0916
       ],
       [
         "KLNMA",
-        0.0731
+        0.0733
       ],
       [
         "TURSG",
-        0.0635
+        0.0637
       ],
       [
         "ANSGR",
-        0.0477
+        0.0478
       ],
       [
         "DSTKF",
-        0.0435
+        0.0436
       ],
       [
         "ISMEN",
-        0.0426
+        0.0427
       ],
       [
         "AGESA",
-        0.0411
+        0.0412
       ],
       [
         "ANHYT",
-        0.0383
+        0.0384
       ],
       [
         "VERUS",
-        0.0348
+        0.0349
       ],
       [
         "GLYHO",
-        0.0306
+        0.0307
       ],
       [
         "ADGYO",
@@ -1354,23 +1353,23 @@
       ],
       [
         "TSKB",
-        0.0271
+        0.0272
       ],
       [
         "QUICK",
-        0.0264
+        0.0265
       ],
       [
         "HEDEF",
-        0.0178
+        0.0179
       ],
       [
         "ECZYT",
-        0.0172
+        0.0173
       ],
       [
         "RAYSG",
-        0.0163
+        0.0164
       ],
       [
         "ISFIN",
@@ -1382,7 +1381,7 @@
       ],
       [
         "GEDIK",
-        0.0082
+        0.0083
       ],
       [
         "VAKFA",
@@ -1434,11 +1433,7 @@
       ],
       [
         "LIDFA",
-        0.0028
-      ],
-      [
-        "TRHOL",
-        0.0023
+        0.0029
       ],
       [
         "CRDFA",
@@ -2191,15 +2186,15 @@
         0.0444
       ],
       [
-        "KRDMD",
-        0.039
-      ],
-      [
         "KRDMA",
         0.039
       ],
       [
         "KRDMB",
+        0.039
+      ],
+      [
+        "KRDMD",
         0.039
       ],
       [
@@ -4035,8 +4030,8 @@
   "peerStats": {
     "equity": {
       "count": 602,
-      "medianY1": 3.5698,
-      "medianVol": 23.86
+      "medianY1": 3.7093,
+      "medianVol": 23.85
     },
     "metals": {
       "count": 55,
@@ -4045,42 +4040,42 @@
     },
     "foreign": {
       "count": 38,
-      "medianY1": 18.81795,
-      "medianVol": 19.205
+      "medianY1": 17.31475,
+      "medianVol": 19.270000000000003
     },
     "bonds": {
-      "count": 534,
-      "medianY1": 21.25,
+      "count": 536,
+      "medianY1": 21.1035,
       "medianVol": 3.09
     },
     "cash": {
-      "count": 346,
-      "medianY1": 28.7379,
-      "medianVol": 2.43
+      "count": 347,
+      "medianY1": 28.587699999999998,
+      "medianVol": 2.45
     },
     "fundOfFunds": {
       "count": 135,
       "medianY1": 20.8211,
-      "medianVol": 10.37
+      "medianVol": 10.51
     },
     "balanced": {
       "count": 118,
-      "medianY1": 20.4383,
-      "medianVol": 14.68
+      "medianY1": 19.8958,
+      "medianVol": 14.69
     },
     "conservative": {
-      "count": 191,
-      "medianY1": 34.564499999999995,
-      "medianVol": 3.6
+      "count": 188,
+      "medianY1": 34.345,
+      "medianVol": 3.6550000000000002
     }
   },
-  "cashReturn": 43.28,
+  "cashReturn": 43.27,
   "cashReturns": {
-    "m1": 2.6,
-    "m3": 7.69,
-    "m6": 18.71,
-    "ytd": 40.97,
-    "y1": 43.28,
+    "m1": 2.58,
+    "m3": 7.68,
+    "m6": 18.7,
+    "ytd": 40.95,
+    "y1": 43.27,
     "y3": 253.49,
     "y5": 453.3
   },
@@ -4102,11 +4097,11 @@
     },
     "y3": {
       "from": "published",
-      "funds": 41
+      "funds": 45
     },
     "y5": {
       "from": "published",
-      "funds": 33
+      "funds": 35
     }
   },
   "taxDefaults": {
@@ -4119,5 +4114,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-14T05:46:05.032Z"
+  "analyticsBuiltAt": "2026-12-14T06:16:59.025Z"
 }
