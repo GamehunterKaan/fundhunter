@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-16T06:05:35.367Z",
+  "lastUpdated": "2026-12-16T06:37:30.119Z",
   "latestDate": "2026-12-16",
   "lastWideRead": "2026-12-14T21:42:09.268Z",
   "rangeStart": "2025-12-16",
@@ -7,8 +7,8 @@
   "source": "https://www.tefas.gov.tr",
   "counts": {
     "funds": 2019,
-    "priced": 1887,
-    "lagging": 132,
+    "priced": 1967,
+    "lagging": 52,
     "implausible": 4,
     "carried": 75,
     "byKind": {
@@ -1550,11 +1550,11 @@
         0.1046
       ],
       [
-        "EKGYO",
+        "DMLKT",
         0.0742
       ],
       [
-        "DMLKT",
+        "EKGYO",
         0.0742
       ],
       [
@@ -2190,11 +2190,11 @@
         0.0402
       ],
       [
-        "KRDMB",
+        "KRDMA",
         0.0402
       ],
       [
-        "KRDMA",
+        "KRDMB",
         0.0402
       ],
       [
@@ -4031,7 +4031,7 @@
   "peerStats": {
     "equity": {
       "count": 593,
-      "medianY1": 3.4804500000000003,
+      "medianY1": 3.49765,
       "medianVol": 23.81
     },
     "metals": {
@@ -4046,7 +4046,7 @@
     },
     "bonds": {
       "count": 538,
-      "medianY1": 21.0429,
+      "medianY1": 20.9544,
       "medianVol": 3.09
     },
     "cash": {
@@ -4055,19 +4055,19 @@
       "medianVol": 2.49
     },
     "fundOfFunds": {
-      "count": 139,
-      "medianY1": 20.1007,
+      "count": 137,
+      "medianY1": 20.276,
       "medianVol": 10.51
     },
     "balanced": {
-      "count": 116,
-      "medianY1": 18.246299999999998,
-      "medianVol": 14.815000000000001
+      "count": 115,
+      "medianY1": 18.2043,
+      "medianVol": 14.9
     },
     "conservative": {
-      "count": 192,
-      "medianY1": 34.36625,
-      "medianVol": 3.685
+      "count": 195,
+      "medianY1": 33.6167,
+      "medianVol": 3.89
     }
   },
   "cashReturn": 43.42,
@@ -4077,8 +4077,8 @@
     "m6": 18.66,
     "ytd": 41.24,
     "y1": 43.42,
-    "y3": 252.89,
-    "y5": 454.04
+    "y3": 252.58,
+    "y5": 453.07
   },
   "cashBasis": {
     "m1": {
@@ -4098,11 +4098,11 @@
     },
     "y3": {
       "from": "published",
-      "funds": 42
+      "funds": 45
     },
     "y5": {
       "from": "published",
-      "funds": 34
+      "funds": 36
     }
   },
   "taxDefaults": {
@@ -4115,5 +4115,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-16T06:06:39.276Z"
+  "analyticsBuiltAt": "2026-12-16T06:38:32.508Z"
 }
