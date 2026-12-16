@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-16T06:37:30.119Z",
+  "lastUpdated": "2026-12-16T07:30:16.363Z",
   "latestDate": "2026-12-16",
   "lastWideRead": "2026-12-14T21:42:09.268Z",
   "rangeStart": "2025-12-16",
@@ -7,8 +7,8 @@
   "source": "https://www.tefas.gov.tr",
   "counts": {
     "funds": 2019,
-    "priced": 1967,
-    "lagging": 52,
+    "priced": 1996,
+    "lagging": 23,
     "implausible": 4,
     "carried": 75,
     "byKind": {
@@ -1550,11 +1550,11 @@
         0.1046
       ],
       [
-        "DMLKT",
+        "EKGYO",
         0.0742
       ],
       [
-        "EKGYO",
+        "DMLKT",
         0.0742
       ],
       [
@@ -2190,11 +2190,11 @@
         0.0402
       ],
       [
-        "KRDMA",
+        "KRDMB",
         0.0402
       ],
       [
-        "KRDMB",
+        "KRDMA",
         0.0402
       ],
       [
@@ -3837,98 +3837,98 @@
     "over": "w1",
     "sectors": [
       {
-        "id": "health",
-        "move": 7.96,
-        "of": 16
-      },
-      {
         "id": "transport",
-        "move": 6.96,
+        "move": 7.85,
         "of": 13
       },
       {
-        "id": "retail",
-        "move": 5.61,
-        "of": 27
-      },
-      {
-        "id": "finance",
-        "move": 5.16,
-        "of": 59
+        "id": "health",
+        "move": 6.87,
+        "of": 16
       },
       {
         "id": "defence",
-        "move": 4.23,
+        "move": 6.41,
         "of": 5
       },
       {
-        "id": "tech",
-        "move": 2.16,
-        "of": 28
-      },
-      {
-        "id": "industrial",
-        "move": 1.65,
-        "of": 105
-      },
-      {
-        "id": "food",
-        "move": 1.57,
-        "of": 67
-      },
-      {
-        "id": "metals",
-        "move": 1.3,
-        "of": 37
+        "id": "retail",
+        "move": 4.4,
+        "of": 27
       },
       {
         "id": "telecom",
-        "move": 0.9,
+        "move": 4.09,
         "of": 9
       },
       {
+        "id": "finance",
+        "move": 3.89,
+        "of": 59
+      },
+      {
+        "id": "metals",
+        "move": 3.66,
+        "of": 37
+      },
+      {
+        "id": "food",
+        "move": 3.15,
+        "of": 67
+      },
+      {
+        "id": "industrial",
+        "move": 2.45,
+        "of": 105
+      },
+      {
         "id": "autos",
-        "move": 0.85,
+        "move": 2.37,
         "of": 14
       },
       {
-        "id": "tourism",
-        "move": 0.37,
-        "of": 28
-      },
-      {
         "id": "realEstate",
-        "move": 0.27,
+        "move": 1.13,
         "of": 63
       },
       {
-        "id": "construction",
-        "move": -0.05,
-        "of": 35
-      },
-      {
         "id": "energy",
-        "move": -0.93,
+        "move": 0.36,
         "of": 44
       },
       {
+        "id": "construction",
+        "move": 0.18,
+        "of": 35
+      },
+      {
+        "id": "tech",
+        "move": 0.09,
+        "of": 28
+      },
+      {
         "id": "banks",
-        "move": -1.54,
+        "move": -0.64,
         "of": 12
       },
       {
         "id": "textile",
-        "move": -2.01,
+        "move": -1.07,
         "of": 33
       },
       {
+        "id": "tourism",
+        "move": -1.21,
+        "of": 28
+      },
+      {
         "id": "chemicals",
-        "move": -2.52,
+        "move": -1.23,
         "of": 12
       },
       {
         "id": "semis",
-        "move": -3.05,
+        "move": -3.25,
         "of": 4
       }
     ],
@@ -3936,54 +3936,53 @@
       {
         "c": "TEHOL",
         "n": "Tera Yatirim Teknoloji Holding A.S.",
-        "move": 66.5,
+        "move": 76.1,
         "th": "realEstate"
-      },
-      {
-        "c": "NETGL",
-        "n": "Net Global Endustriyel Yatirimlar A.S.",
-        "move": 59,
-        "th": "industrial"
       },
       {
         "c": "MANAS",
         "n": "Manas Enerji Yonetimi Sanayi ve Ticaret A.S.",
-        "move": 57.3,
+        "move": 52.9,
+        "th": "industrial"
+      },
+      {
+        "c": "BANVT",
+        "n": "Banvit Bandirma Vitaminli Yem Sanayii A.S.",
+        "move": 49.5,
+        "th": "food"
+      },
+      {
+        "c": "NETGL",
+        "n": "Net Global Endustriyel Yatirimlar A.S.",
+        "move": 41.9,
         "th": "industrial"
       },
       {
         "c": "DSTKF",
         "n": "Destek Finans Faktoring A.S.",
-        "move": 48.6,
+        "move": 39.8,
         "th": "finance"
       },
       {
-        "c": "BANVT",
-        "n": "Banvit Bandirma Vitaminli Yem Sanayii A.S.",
-        "move": 44,
-        "th": "food"
+        "c": "PEKGY",
+        "n": "Peker Gayrimenkul Yatirim Ortakligi AS",
+        "move": 37.5,
+        "th": "realEstate"
       },
       {
-        "c": "HEDEF",
-        "n": "Hedef Holding AS",
-        "move": 42.1,
-        "th": "finance",
-        "spec": 1
+        "c": "RTALB",
+        "n": "RTA Laboratuvarlari Biyolojik Urunler Ilac ve Makina Sanayi Ticaret A.S.",
+        "move": 27.2,
+        "th": "health"
       },
       {
-        "c": "RUZYE",
-        "n": "Ruzy Madencilik Ve Enerji Yatirimlari Sanayi Ve Ticaret A.S.",
-        "move": 37.3,
-        "th": "food"
-      },
-      {
-        "c": "EFOR",
-        "n": "Efor Yatirim Sanayi Ticaret A.S.",
-        "move": 33.4,
-        "th": "food"
+        "c": "BUCIM",
+        "n": "Bursa Cimento Fabrikasi A.S.",
+        "move": 26.6,
+        "th": "metals"
       }
     ],
-    "floor": 20859033,
+    "floor": 18577415,
     "of": 309
   },
   "peerGroups": [
@@ -4031,17 +4030,17 @@
   "peerStats": {
     "equity": {
       "count": 593,
-      "medianY1": 3.49765,
-      "medianVol": 23.81
+      "medianY1": 3.5738,
+      "medianVol": 23.805
     },
     "metals": {
-      "count": 55,
-      "medianY1": 1.07,
-      "medianVol": 24.77
+      "count": 56,
+      "medianY1": 0.7966,
+      "medianVol": 24.814999999999998
     },
     "foreign": {
       "count": 37,
-      "medianY1": 17.104,
+      "medianY1": 17.066,
       "medianVol": 18.97
     },
     "bonds": {
@@ -4050,24 +4049,24 @@
       "medianVol": 3.09
     },
     "cash": {
-      "count": 349,
-      "medianY1": 29.2942,
-      "medianVol": 2.49
+      "count": 350,
+      "medianY1": 29.078699999999998,
+      "medianVol": 2.58
     },
     "fundOfFunds": {
-      "count": 137,
+      "count": 135,
       "medianY1": 20.276,
       "medianVol": 10.51
     },
     "balanced": {
-      "count": 115,
-      "medianY1": 18.2043,
-      "medianVol": 14.9
+      "count": 114,
+      "medianY1": 18.246299999999998,
+      "medianVol": 14.965
     },
     "conservative": {
-      "count": 195,
-      "medianY1": 33.6167,
-      "medianVol": 3.89
+      "count": 196,
+      "medianY1": 33.5352,
+      "medianVol": 3.9000000000000004
     }
   },
   "cashReturn": 43.42,
@@ -4077,7 +4076,7 @@
     "m6": 18.66,
     "ytd": 41.24,
     "y1": 43.42,
-    "y3": 252.58,
+    "y3": 252.66,
     "y5": 453.07
   },
   "cashBasis": {
@@ -4098,7 +4097,7 @@
     },
     "y3": {
       "from": "published",
-      "funds": 45
+      "funds": 46
     },
     "y5": {
       "from": "published",
@@ -4115,5 +4114,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-16T06:38:32.508Z"
+  "analyticsBuiltAt": "2026-12-16T07:31:22.633Z"
 }
