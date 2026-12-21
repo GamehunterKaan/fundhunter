@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-21T07:49:42.030Z",
+  "lastUpdated": "2026-12-21T15:57:19.148Z",
   "latestDate": "2026-12-21",
   "lastWideRead": "2026-12-14T21:42:09.268Z",
   "rangeStart": "2025-12-21",
@@ -7,8 +7,8 @@
   "source": "https://www.tefas.gov.tr",
   "counts": {
     "funds": 2017,
-    "priced": 1999,
-    "lagging": 18,
+    "priced": 2015,
+    "lagging": 2,
     "implausible": 5,
     "carried": 73,
     "byKind": {
@@ -1550,11 +1550,11 @@
         0.1003
       ],
       [
-        "DMLKT",
+        "EKGYO",
         0.0751
       ],
       [
-        "EKGYO",
+        "DMLKT",
         0.0751
       ],
       [
@@ -2190,11 +2190,11 @@
         0.0394
       ],
       [
-        "KRDMA",
+        "KRDMD",
         0.0394
       ],
       [
-        "KRDMD",
+        "KRDMA",
         0.0394
       ],
       [
@@ -3838,129 +3838,124 @@
     "sectors": [
       {
         "id": "health",
-        "move": 6.27,
+        "move": 6.8,
         "of": 16
       },
       {
         "id": "retail",
-        "move": 4,
+        "move": 4.28,
         "of": 27
       },
       {
         "id": "energy",
-        "move": 3.94,
+        "move": 4.25,
         "of": 44
       },
       {
         "id": "telecom",
-        "move": 3.33,
+        "move": 3.56,
         "of": 9
       },
       {
         "id": "autos",
-        "move": 2.89,
+        "move": 3.26,
         "of": 14
       },
       {
         "id": "construction",
-        "move": 2.69,
+        "move": 2.54,
         "of": 35
       },
       {
         "id": "transport",
-        "move": 2.13,
+        "move": 2.14,
         "of": 13
       },
       {
         "id": "defence",
-        "move": 0.88,
+        "move": 1.14,
         "of": 5
       },
       {
-        "id": "food",
-        "move": 0.47,
-        "of": 67
-      },
-      {
         "id": "realEstate",
-        "move": 0.46,
+        "move": 0.34,
         "of": 63
       },
       {
         "id": "tourism",
-        "move": -0.35,
+        "move": 0.07,
         "of": 28
       },
       {
+        "id": "food",
+        "move": -0.64,
+        "of": 67
+      },
+      {
         "id": "textile",
-        "move": -0.68,
+        "move": -1.08,
         "of": 33
       },
       {
-        "id": "chemicals",
-        "move": -0.9,
-        "of": 12
-      },
-      {
         "id": "industrial",
-        "move": -1.3,
+        "move": -1.45,
         "of": 105
       },
       {
-        "id": "banks",
-        "move": -1.42,
+        "id": "chemicals",
+        "move": -1.52,
         "of": 12
       },
       {
         "id": "tech",
-        "move": -1.89,
+        "move": -1.67,
         "of": 28
       },
       {
+        "id": "banks",
+        "move": -1.87,
+        "of": 12
+      },
+      {
         "id": "metals",
-        "move": -2.61,
+        "move": -2.99,
         "of": 37
       },
       {
         "id": "finance",
-        "move": -5.25,
+        "move": -6.07,
         "of": 59
       },
       {
         "id": "semis",
-        "move": -7.81,
+        "move": -6.1,
         "of": 4
       }
     ],
     "shares": [
       {
-        "c": "AKSUE",
-        "n": "Aksu Enerji ve Ticaret A.S.",
-        "move": 39.4,
-        "th": "energy"
+        "c": "BIGEN",
+        "n": "Birlesim Grup Enerji Yatirimlari AS",
+        "move": 42,
+        "th": "energy",
+        "spec": 1
       },
       {
         "c": "NETGL",
         "n": "Net Global Endustriyel Yatirimlar A.S.",
-        "move": 38,
+        "move": 30.9,
         "th": "industrial"
       },
       {
         "c": "BALSU",
         "n": "Balsu Gida Sanayi ve Ticaret Anonim Sirketi",
-        "move": 30.5,
+        "move": 29.8,
         "th": "food"
-      },
-      {
-        "c": "DGNMO",
-        "n": "Doganlar Mobilya Grubu Imalat Sanayi ve Ticaret A.S.",
-        "move": 29.6,
-        "th": "retail"
       },
       {
         "c": "MERKO",
         "n": "Merko Gida Sanayi ve Ticaret A.S. Class A",
-        "move": 28.4,
+        "move": 29.6,
         "th": "food"
       },
       {
@@ -3972,17 +3967,23 @@
       {
         "c": "SELEC",
         "n": "Selcuk Ecza Deposu Ticaret ve Sanayi A.S.",
-        "move": 24.9,
+        "move": 26,
         "th": "health"
       },
       {
         "c": "SANFM",
         "n": "SANIFOAM ENDUSTRI VE TUKETIM URUNLERI SANAYI TICARET A.S.",
-        "move": 23,
+        "move": 25.5,
         "th": "industrial"
+      },
+      {
+        "c": "DOHOL",
+        "n": "Dogan Sirketler Grubu Holding A.S.",
+        "move": 22.1,
+        "th": "retail"
       }
     ],
-    "floor": 19104000,
+    "floor": 20659629,
     "of": 309
   },
   "peerGroups": [
@@ -4055,8 +4056,8 @@
     },
     "fundOfFunds": {
       "count": 136,
-      "medianY1": 20.597250000000003,
-      "medianVol": 9.850000000000001
+      "medianY1": 20.7971,
+      "medianVol": 9.855
     },
     "balanced": {
       "count": 113,
@@ -4114,5 +4115,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-21T07:50:49.183Z"
+  "analyticsBuiltAt": "2026-12-21T15:58:32.584Z"
 }
