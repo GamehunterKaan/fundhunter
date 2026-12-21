@@ -1,15 +1,15 @@
 {
-  "lastUpdated": "2026-12-21T01:27:57.850Z",
-  "latestDate": "2026-12-18",
+  "lastUpdated": "2026-12-21T07:49:42.030Z",
+  "latestDate": "2026-12-21",
   "lastWideRead": "2026-12-14T21:42:09.268Z",
-  "rangeStart": "2025-12-18",
+  "rangeStart": "2025-12-21",
   "months": 12,
   "source": "https://www.tefas.gov.tr",
   "counts": {
     "funds": 2017,
-    "priced": 2014,
-    "lagging": 3,
-    "implausible": 2,
+    "priced": 1999,
+    "lagging": 18,
+    "implausible": 5,
     "carried": 73,
     "byKind": {
       "YAT": 1980,
@@ -3485,19 +3485,19 @@
     "tourism": [
       [
         "DOCO",
-        0.4703
+        0.4693
       ],
       [
         "TABGD",
-        0.1361
+        0.1363
       ],
       [
         "GRSEL",
-        0.0689
+        0.069
       ],
       [
         "NTHOL",
-        0.0425
+        0.0426
       ],
       [
         "SSAAT",
@@ -3505,15 +3505,15 @@
       ],
       [
         "FENER",
-        0.0339
+        0.034
       ],
       [
         "GSRAY",
-        0.0279
+        0.028
       ],
       [
         "AYCES",
-        0.022
+        0.0221
       ],
       [
         "MAALT",
@@ -3525,7 +3525,7 @@
       ],
       [
         "BLUME",
-        0.0166
+        0.0167
       ],
       [
         "TSPOR",
@@ -3545,7 +3545,7 @@
       ],
       [
         "KERVN",
-        0.0095
+        0.0096
       ],
       [
         "PKENT",
@@ -3569,7 +3569,7 @@
       ],
       [
         "BYDNR",
-        0.0034
+        0.0035
       ],
       [
         "FLAP",
@@ -3593,7 +3593,7 @@
       ],
       [
         "ULAS",
-        0.0007
+        0.0008
       ]
     ],
     "textile": [
@@ -3837,152 +3837,152 @@
     "over": "w1",
     "sectors": [
       {
-        "id": "transport",
-        "move": 6.36,
-        "of": 13
-      },
-      {
-        "id": "retail",
-        "move": 4.59,
-        "of": 27
-      },
-      {
-        "id": "telecom",
-        "move": 3.78,
-        "of": 9
-      },
-      {
         "id": "health",
-        "move": 3.33,
+        "move": 6.27,
         "of": 16
       },
       {
-        "id": "defence",
-        "move": 2.73,
-        "of": 5
-      },
-      {
-        "id": "autos",
-        "move": 2.73,
-        "of": 14
+        "id": "retail",
+        "move": 4,
+        "of": 27
       },
       {
         "id": "energy",
-        "move": 2.37,
+        "move": 3.94,
         "of": 44
       },
       {
-        "id": "industrial",
-        "move": 2.34,
-        "of": 105
+        "id": "telecom",
+        "move": 3.33,
+        "of": 9
+      },
+      {
+        "id": "autos",
+        "move": 2.89,
+        "of": 14
+      },
+      {
+        "id": "construction",
+        "move": 2.69,
+        "of": 35
+      },
+      {
+        "id": "transport",
+        "move": 2.13,
+        "of": 13
+      },
+      {
+        "id": "defence",
+        "move": 0.88,
+        "of": 5
       },
       {
         "id": "food",
-        "move": 1.63,
+        "move": 0.47,
         "of": 67
       },
       {
         "id": "realEstate",
-        "move": 0.89,
+        "move": 0.46,
         "of": 63
       },
       {
-        "id": "construction",
-        "move": 0.67,
-        "of": 35
-      },
-      {
-        "id": "banks",
-        "move": 0.32,
-        "of": 12
-      },
-      {
-        "id": "chemicals",
-        "move": -0.55,
-        "of": 12
-      },
-      {
-        "id": "tech",
-        "move": -0.78,
-        "of": 28
-      },
-      {
         "id": "tourism",
-        "move": -0.94,
+        "move": -0.35,
         "of": 28
       },
       {
         "id": "textile",
-        "move": -1.19,
+        "move": -0.68,
         "of": 33
       },
       {
-        "id": "finance",
-        "move": -1.47,
-        "of": 59
+        "id": "chemicals",
+        "move": -0.9,
+        "of": 12
+      },
+      {
+        "id": "industrial",
+        "move": -1.3,
+        "of": 105
+      },
+      {
+        "id": "banks",
+        "move": -1.42,
+        "of": 12
+      },
+      {
+        "id": "tech",
+        "move": -1.89,
+        "of": 28
       },
       {
         "id": "metals",
-        "move": -2.01,
+        "move": -2.61,
         "of": 37
       },
       {
+        "id": "finance",
+        "move": -5.25,
+        "of": 59
+      },
+      {
         "id": "semis",
-        "move": -8.13,
+        "move": -7.81,
         "of": 4
       }
     ],
     "shares": [
       {
+        "c": "AKSUE",
+        "n": "Aksu Enerji ve Ticaret A.S.",
+        "move": 39.4,
+        "th": "energy"
+      },
+      {
         "c": "NETGL",
         "n": "Net Global Endustriyel Yatirimlar A.S.",
-        "move": 41.4,
+        "move": 38,
         "th": "industrial"
       },
       {
-        "c": "MERKO",
-        "n": "Merko Gida Sanayi ve Ticaret A.S. Class A",
-        "move": 41.2,
+        "c": "BALSU",
+        "n": "Balsu Gida Sanayi ve Ticaret Anonim Sirketi",
+        "move": 30.5,
         "th": "food"
       },
       {
         "c": "DGNMO",
         "n": "Doganlar Mobilya Grubu Imalat Sanayi ve Ticaret A.S.",
-        "move": 28.2,
+        "move": 29.6,
         "th": "retail"
       },
       {
-        "c": "BALSU",
-        "n": "Balsu Gida Sanayi ve Ticaret Anonim Sirketi",
-        "move": 27.4,
+        "c": "MERKO",
+        "n": "Merko Gida Sanayi ve Ticaret A.S. Class A",
+        "move": 28.4,
         "th": "food"
-      },
-      {
-        "c": "DOHOL",
-        "n": "Dogan Sirketler Grubu Holding A.S.",
-        "move": 23.8,
-        "th": "retail"
       },
       {
         "c": "RTALB",
         "n": "RTA Laboratuvarlari Biyolojik Urunler Ilac ve Makina Sanayi Ticaret A.S.",
-        "move": 21.4,
+        "move": 26.1,
         "th": "health"
       },
       {
-        "c": "BANVT",
-        "n": "Banvit Bandirma Vitaminli Yem Sanayii A.S.",
-        "move": 19.5,
-        "th": "food"
+        "c": "SELEC",
+        "n": "Selcuk Ecza Deposu Ticaret ve Sanayi A.S.",
+        "move": 24.9,
+        "th": "health"
       },
       {
-        "c": "HATSN",
-        "n": "Hat-San Gemi Insaa Bakim Onarim Deniz Nakliyat Sanayi ve Ticaret A.S.",
-        "move": 19.2,
+        "c": "SANFM",
+        "n": "SANIFOAM ENDUSTRI VE TUKETIM URUNLERI SANAYI TICARET A.S.",
+        "move": 23,
         "th": "industrial"
       }
     ],
-    "floor": 20604209,
+    "floor": 19104000,
     "of": 309
   },
   "peerGroups": [
@@ -4029,55 +4029,55 @@
   ],
   "peerStats": {
     "equity": {
-      "count": 597,
-      "medianY1": 4.2942,
-      "medianVol": 23.79
+      "count": 598,
+      "medianY1": 4.629,
+      "medianVol": 23.81
     },
     "metals": {
       "count": 56,
-      "medianY1": 0.4574,
+      "medianY1": -0.27785,
       "medianVol": 24.8
     },
     "foreign": {
-      "count": 36,
-      "medianY1": 18.15475,
-      "medianVol": 19.259999999999998
+      "count": 35,
+      "medianY1": 17.949,
+      "medianVol": 19.63
     },
     "bonds": {
-      "count": 534,
-      "medianY1": 20.89315,
-      "medianVol": 3.0949999999999998
+      "count": 529,
+      "medianY1": 20.9239,
+      "medianVol": 3.1
     },
     "cash": {
-      "count": 353,
-      "medianY1": 29.3434,
-      "medianVol": 2.67
+      "count": 352,
+      "medianY1": 30.352,
+      "medianVol": 2.585
     },
     "fundOfFunds": {
-      "count": 137,
-      "medianY1": 20.3996,
-      "medianVol": 10.01
+      "count": 136,
+      "medianY1": 20.597250000000003,
+      "medianVol": 9.850000000000001
     },
     "balanced": {
-      "count": 111,
-      "medianY1": 19.1393,
-      "medianVol": 15.280000000000001
+      "count": 113,
+      "medianY1": 18.4247,
+      "medianVol": 15.435
     },
     "conservative": {
-      "count": 193,
-      "medianY1": 33.3352,
-      "medianVol": 3.9
+      "count": 198,
+      "medianY1": 31.8579,
+      "medianVol": 3.6950000000000003
     }
   },
-  "cashReturn": 43.39,
+  "cashReturn": 43.22,
   "cashReturns": {
-    "m1": 2.51,
+    "m1": 2.63,
     "m3": 7.73,
-    "m6": 18.64,
-    "ytd": 41.49,
-    "y1": 43.39,
-    "y3": 253.35,
-    "y5": 453.3
+    "m6": 18.62,
+    "ytd": 41.91,
+    "y1": 43.22,
+    "y3": 253.31,
+    "y5": 454.78
   },
   "cashBasis": {
     "m1": {
@@ -4114,5 +4114,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-21T01:28:04.579Z"
+  "analyticsBuiltAt": "2026-12-21T07:50:49.183Z"
 }
