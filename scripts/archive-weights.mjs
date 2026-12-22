@@ -3,7 +3,14 @@
 // Keeps one compact copy of every filing period, so the next one has something
 // honest to be compared against.
 //
-//   node scripts/archive-weights.mjs [--month 2026-07] [--force]
+//   node scripts/archive-weights.mjs [--month 2026-07]
+//
+// data/holdings holds each fund's LATEST filing, and at any moment those cover
+// several months: the new month arrives over a fortnight and a fund that stopped
+// filing keeps its last report for good. So every filing goes into its own
+// period's file, on top of the funds already there. Writing them all under the
+// month most of them agreed on is how four months of this archive came to lose
+// up to half their funds: each new filing replaced the row of the month before.
 //
 // Everything about "what changed since last month" currently rests on the
 // `prevWeight` column the filer chooses to fill in, and that column is not
@@ -17,9 +24,11 @@
 // and a share count in both is a purchase measured rather than inferred.
 //
 // What is kept, per position: the code, the ISIN, the share count, the lira, the
-// weight and which asset group it sits in. What is dropped: the issuer name, the
-// reference column, the currency and the parser's warnings — all of them either
-// re-derivable or already held elsewhere, and together most of the bytes.
+// weight and which asset group and subgroup it sits in — the subgroup because it
+// is all that marks an exchange-traded fund filed under "DİĞER" as listed. What
+// is dropped: the issuer name, the reference column, the currency and the
+// parser's warnings — all of them either re-derivable or already held elsewhere,
+// and together most of the bytes.
 //
 // Must run AFTER fetch-holdings.mjs.
 
@@ -51,9 +60,78 @@ const arg = (name, fallback = null) => {
  */
 const num = (v, places) => (Number.isFinite(v) ? Number(v.toFixed(places)) : null);
 
+/** One filing as the archive keeps it, with its group still spelled out. */
+export function compactFiling(filing) {
+  return {
+    p: periodMonth(filing.period),
+    pv: num(filing.portfolioValue, 2),
+    nav: num(filing.netAssetValue, 2),
+    h: (filing.holdings ?? []).map((position) => [
+      String(position.code ?? '').trim(),
+      String(position.isin ?? '').trim(),
+      num(position.nominal, 4),
+      num(position.value, 2),
+      num(position.weight, 4),
+      [position.group, position.subgroup].filter(Boolean).join(' / '),
+    ]),
+  };
+}
+
+/**
+ * Every fund in the period it filed for: what the archive holds, then the
+ * filings on disk over the top.
+ *
+ * Archives are read oldest first, so a fund that an earlier version of this
+ * script wrote into a later month's file is moved home rather than lost, and the
+ * more recent reading of it wins.
+ *
+ * @param {{groups: string[], funds: object}[]} archives ascending by period
+ * @param {[string, object][]} filings fund code -> compactFiling()
+ * @returns {Map<string, Record<string, object>>} month -> fund code -> filing
+ */
+export function mergeArchives(archives, filings) {
+  const months = new Map();
+  const put = (code, fund) => {
+    if (!months.has(fund.p)) months.set(fund.p, {});
+    months.get(fund.p)[code] = fund;
+  };
+  for (const { groups, funds } of archives) {
+    for (const [code, fund] of Object.entries(funds)) {
+      put(code, { ...fund, h: fund.h.map((r) => [...r.slice(0, 5), groups[r[5]] ?? '']) });
+    }
+  }
+  for (const [code, fund] of filings) put(code, fund);
+  return months;
+}
+
+/**
+ * The file for one month.
+ *
+ * The groups are a few dozen strings repeated across 36,000 rows, so they are
+ * interned and the rows carry an index. It is the single biggest saving in the
+ * file and costs one array lookup to undo.
+ */
+export function packMonth(period, byFund) {
+  const groups = [];
+  const groupIndex = new Map();
+  const idOf = (name) => {
+    if (!name) return -1;
+    if (!groupIndex.has(name)) {
+      groupIndex.set(name, groups.length);
+      groups.push(name);
+    }
+    return groupIndex.get(name);
+  };
+  const funds = {};
+  for (const code of Object.keys(byFund).sort()) {
+    const fund = byFund[code];
+    funds[code] = { ...fund, h: fund.h.map((r) => [...r.slice(0, 5), idOf(r[5])]) };
+  }
+  return { period, groups, funds };
+}
+
 async function main() {
   const monthArg = arg('month');
-  const force = arg('force') === true;
 
   let files;
   try {
@@ -64,26 +142,8 @@ async function main() {
     return;
   }
 
-  // The groups are a couple of dozen strings repeated across 36,000 rows, so
-  // they are interned and the rows carry an index. It is the single biggest
-  // saving in the file and costs one array lookup to undo.
-  const groups = [];
-  const groupIndex = new Map();
-  const idOf = (name) => {
-    const key = String(name ?? '');
-    if (!key) return -1;
-    if (!groupIndex.has(key)) {
-      groupIndex.set(key, groups.length);
-      groups.push(key);
-    }
-    return groupIndex.get(key);
-  };
-
-  const periods = new Map();
-  const funds = {};
-  let rows = 0;
+  const filings = [];
   let skipped = 0;
-
   for (const file of files.sort()) {
     let filing;
     try {
@@ -92,79 +152,47 @@ async function main() {
       skipped++;
       continue;
     }
-    const code = filing.code ?? path.basename(file, '.json');
-    const month = periodMonth(filing.period);
-    if (!month) { skipped++; continue; }
-    periods.set(month, (periods.get(month) ?? 0) + 1);
-
-    funds[code] = {
-      p: month,
-      pv: num(filing.portfolioValue, 2),
-      nav: num(filing.netAssetValue, 2),
-      h: (filing.holdings ?? []).map((position) => {
-        rows++;
-        return [
-          String(position.code ?? '').trim(),
-          String(position.isin ?? '').trim(),
-          num(position.nominal, 4),
-          num(position.value, 2),
-          num(position.weight, 4),
-          idOf(position.group),
-        ];
-      }),
-    };
+    const fund = compactFiling(filing);
+    if (!fund.p) { skipped++; continue; }
+    if (typeof monthArg === 'string' && fund.p !== monthArg) continue;
+    filings.push([filing.code ?? path.basename(file, '.json'), fund]);
   }
-
-  // The period every file agrees on, unless told otherwise. A fetch that half
-  // finished leaves two months on disk, and writing that under either name would
-  // put a month's worth of positions in the wrong snapshot.
-  const ranked = [...periods].sort((a, b) => b[1] - a[1]);
-  const period = typeof monthArg === 'string' ? monthArg : ranked[0]?.[0];
-  if (!period) {
+  if (!filings.length) {
     console.error('No filing period could be read from data/holdings.');
     process.exitCode = 1;
     return;
   }
-  if (ranked.length > 1) {
-    log(`  WARN data/holdings holds more than one period: ` +
-      ranked.map(([m, n]) => `${m} (${n})`).join(', '));
-  }
 
-  const target = path.join(OUT, `${period}.json`);
-  let existing = null;
-  try {
-    existing = JSON.parse(await fs.readFile(target, 'utf8'));
-  } catch { /* first run for this month */ }
-
-  // A snapshot is the record of what a month looked like. Overwriting it with a
-  // smaller one is how a half-finished fetch quietly rewrites history, and the
-  // whole point of the file is that it cannot be re-derived later.
-  if (existing && !force) {
-    const before = Object.keys(existing.funds ?? {}).length;
-    const now = Object.keys(funds).length;
-    if (now < before) {
-      console.error(`Refusing to shrink ${period}: ${now} funds where the file has ` +
-        `${before}. Re-run the fetch, or pass --force if the drop is real.`);
-      process.exitCode = 1;
-      return;
-    }
-  }
-
+  // An archive that is there and cannot be read stops the run. Treating it as a
+  // month not yet started would replace it with whatever is on disk today, and
+  // the whole point of the file is that it cannot be re-derived later.
   await fs.mkdir(OUT, { recursive: true });
-  await fs.writeFile(target, `${JSON.stringify({
-    period,
-    builtAt: new Date().toISOString(),
-    groups,
-    funds,
-  })}\n`);
+  const names = (await fs.readdir(OUT)).filter((f) => f.endsWith('.json')).sort();
+  const existing = new Map();
+  for (const name of names) {
+    existing.set(name.replace('.json', ''),
+      JSON.parse(await fs.readFile(path.join(OUT, name), 'utf8')));
+  }
 
-  const bytes = (await fs.stat(target)).size;
-  log(`archived ${period}: ${Object.keys(funds).length} funds, ${rows} positions, ` +
-    `${groups.length} asset groups, ${(bytes / 1048576).toFixed(1)}MB` +
-    (skipped ? ` (${skipped} filings unreadable)` : ''));
-
-  const kept = (await fs.readdir(OUT)).filter((f) => f.endsWith('.json')).sort();
-  log(`  periods on disk: ${kept.map((f) => f.replace('.json', '')).join(', ')}`);
+  const months = mergeArchives([...existing.values()], filings);
+  for (const period of [...months.keys()].sort()) {
+    const next = packMonth(period, months.get(period));
+    const { builtAt, ...before } = existing.get(period) ?? {};
+    const count = Object.keys(next.funds).length;
+    // A month nothing was filed for keeps its file, timestamp and all.
+    if (JSON.stringify(before) === JSON.stringify(next)) {
+      log(`  ${period}: ${count} funds, unchanged`);
+      continue;
+    }
+    const { groups, funds } = next;
+    const text = `${JSON.stringify({ period, builtAt: new Date().toISOString(), groups, funds })}\n`;
+    await fs.writeFile(path.join(OUT, `${period}.json`), text);
+    log(`archived ${period}: ${count} funds, ${groups.length} asset groups, ` +
+      `${(Buffer.byteLength(text) / 1048576).toFixed(1)}MB`);
+  }
+  if (skipped) log(`  ${skipped} filings unreadable`);
 }
 
-await main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await main();
+}
