@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 
 import {
   parseReport, check, numberStyle, parseNumber, joinWrapped, columnGuide,
   pctColumnAt, readPeriod, periodName,
 } from '../scripts/lib/portfolio.mjs';
 import {
-  parseAttachments, publishDay, unwrap, PORTFOLIO_SUBJECT, dueFor, KapClient,
+  parseAttachments, publishDay, unwrap, PORTFOLIO_SUBJECT, dueFor, KapClient, istanbulDay, reportPeriod,
 } from '../scripts/lib/kap.mjs';
 import { extractRows } from '../scripts/lib/pdf.mjs';
 
@@ -386,7 +388,7 @@ test('repo rows set left of the headings are read by order', () => {
 });
 
 test('a figure is never taken for the issuer beside it', () => {
-  // YTY and 34 more: with an ISIN and a maturity column in the way the issuer
+  // YTY, YLB and 30 more: with an ISIN and a maturity column in the way the issuer
   // heading is 42 from the nominal's, and a wide nominal starts close enough to
   // both to have been read as the position's name.
   const row = (nominal, x, value, pct, issuer) => [
@@ -444,4 +446,94 @@ test('fraction weights are recognised in a fund that does not sum to 100', () =>
     [[65, 'TOPLAM:'], [370, '18.000.000,14'], [427, '18.000.000,14']],
   ], '100.000.000,00'));
   assert.equal(report.holdings[1].weight, 18);
+});
+
+test('a listing says which month or week a report covers', () => {
+  assert.equal(reportPeriod({ year: 2026, period: 8, ruleType: '8. Ay' }), '2026-08');
+  // January filings are on December, and KAP dates them to December's year.
+  assert.equal(reportPeriod({ year: 2025, period: 12, ruleType: '12. Ay' }), '2025-12');
+  // `period` is the bare number for weeks too: week 1 must never read as January.
+  assert.equal(reportPeriod({ year: 2027, period: 1, ruleType: '1. Hafta' }), '2027-W01');
+  assert.equal(reportPeriod({ year: 2026, period: 0, ruleType: '0. Ay' }), null);
+  assert.equal(reportPeriod({}), null);
+});
+
+/** A client whose network is `answer(body)`, returning the rows for a query. */
+async function withKap(answer, run, opts = {}) {
+  const realFetch = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(init.body);
+    asked.push(body);
+    return new Response(JSON.stringify(answer(body)));
+  };
+  try {
+    return await run(new KapClient({ minIntervalMs: 0, maxRetry: 1, ...opts }), asked);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+const listed = (fundCode, publishDate, ruleType, disclosureIndex, attachmentCount = 1) => ({
+  subject: PORTFOLIO_SUBJECT, fundCode, publishDate, ruleType, year: 2026,
+  period: Number.parseInt(ruleType, 10), disclosureIndex, attachmentCount,
+});
+
+test('the month-end report wins, and a weekly one stands in where there is none', async () => {
+  const rows = [
+    // Newer weekly and wrong-month filings do not displace the month's own.
+    listed('KHJ', '16.09.2026 18:00:00', '36. Hafta', 3),
+    listed('KHJ', '08.09.2026 18:00:00', '8. Ay', 2),
+    listed('KHJ', '09.09.2026 18:00:00', '7. Ay', 1),
+    listed('RPD', '07.09.2026 18:00:00', '0. Ay', 5),
+    listed('RPD', '04.09.2026 18:00:00', '8. Ay', 4),
+    // Some 400 funds file weekly instead of monthly: the newest of those.
+    listed('YTY', '09.09.2026 18:00:00', '35. Hafta', 6),
+    listed('YTY', '16.09.2026 18:00:00', '36. Hafta', 7),
+    // Week 8 is not August.
+    listed('WKO', '16.09.2026 18:00:00', '36. Hafta', 9),
+    listed('WKO', '09.09.2026 18:00:00', '8. Hafta', 8),
+    // A late July report is not August's, even with nothing else to go on.
+    listed('GJH', '09.09.2026 18:00:00', '7. Ay', 10),
+  ];
+  const best = await withKap(() => rows, (kap) => kap.latestReports(['2026-09-16'], '2026-08'));
+  const got = Object.fromEntries([...best].map(([code, r]) => [code, r.disclosureIndex]));
+  assert.deepEqual(got, { KHJ: 2, RPD: 4, YTY: 7, WKO: 9 });
+});
+
+test('a list KAP cut short is refused, not taken for the whole day', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kap-'));
+  try {
+    const full = Array.from({ length: 2000 }, (_, i) => listed(`F${i}`, '08.07.2026 13:49:47', '6. Ay', i));
+    await withKap(() => full, async (kap, asked) => {
+      await assert.rejects(kap.portfolioReports('2026-07-08'), /short at 2000 rows/);
+      // One subject only, which is what keeps a real day well under the cap.
+      assert.equal(asked[0].subjectList.length, 1);
+    }, { cacheDir: dir });
+    // Nor is it cached, to be believed on the next run.
+    await withKap(() => full.slice(1), async (kap) => {
+      assert.equal((await kap.portfolioReports('2026-07-08')).length, 1999);
+    }, { cacheDir: dir });
+  } finally {
+    await fs.rm(dir, { recursive: true });
+  }
+});
+
+test('a day still in progress is asked about again', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kap-'));
+  try {
+    const today = istanbulDay();
+    await withKap(() => [], async (kap, asked) => {
+      await kap.portfolioReports(today);
+      await kap.portfolioReports(today);
+      assert.equal(asked.length, 2, 'an unfinished day was cached');
+      await kap.portfolioReports('2026-07-05');
+      await kap.portfolioReports('2026-07-05');
+      assert.equal(asked.length, 3, 'a finished day was asked for twice');
+    }, { cacheDir: dir });
+  } finally {
+    await fs.rm(dir, { recursive: true });
+  }
+  // Half past ten at night UTC is already tomorrow in Istanbul.
+  assert.equal(istanbulDay(new Date('2026-12-31T22:30:00Z')), '2027-01-01');
 });

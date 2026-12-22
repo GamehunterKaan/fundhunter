@@ -18,6 +18,15 @@ const KAP = 'https://www.kap.org.tr';
 /** The disclosure subject we want. Filed monthly, for the prior month. */
 export const PORTFOLIO_SUBJECT = 'Portföy Dağılım Raporu';
 
+/**
+ * KAP's own id for that subject, which is what its `subjectList` filter takes.
+ * Listed, for every fund subject, at `/tr/api/disclosure/subjects/ALL/N`.
+ */
+const PORTFOLIO_SUBJECT_ID = '8aca490d502e34b801502e380044002b';
+
+/** The most rows KAP returns for one query, however many there are. */
+const ROW_CAP = 2000;
+
 const HEADERS = {
   Accept: 'application/json, text/plain, */*',
   'Accept-Language': 'tr-TR,tr;q=0.9,en;q=0.8',
@@ -74,10 +83,32 @@ export function dueFor(held, row, now) {
     : null;
 }
 
+/** Today's date where KAP is, `yyyy-MM-dd`. Turkey keeps UTC+3 all year. */
+export function istanbulDay(now = new Date()) {
+  return new Date(now.getTime() + 3 * 3600000).toISOString().slice(0, 10);
+}
+
 /** KAP's day-first timestamp reordered so plain string comparison sorts it. */
 function sortableDate(publishDate) {
   const m = /^(\d{2})\.(\d{2})\.(\d{4})(.*)$/.exec(String(publishDate ?? ''));
   return m ? `${m[3]}-${m[2]}-${m[1]}${m[4]}` : String(publishDate ?? '');
+}
+
+/**
+ * What a listed report covers: `2026-08` for a month, `2026-W36` for a week, or
+ * null when KAP does not say.
+ *
+ * Read from `ruleType` ("8. Ay", "36. Hafta") because `period` is the bare
+ * number either way. Since August 2026 some 400 funds have filed weekly instead
+ * of monthly, and in the first months of a year the two cannot be told apart by
+ * it: week 1 and January are both 1. A few filings are listed as "0. Ay".
+ */
+export function reportPeriod(row) {
+  const m = /^(\d{1,2})\.\s*(Ay|Hafta)\b/.exec(row?.ruleType ?? '');
+  if (!m || !row.year) return null;
+  const n = m[1].padStart(2, '0');
+  if (m[2] === 'Hafta') return `${row.year}-W${n}`;
+  return n >= '01' && n <= '12' ? `${row.year}-${n}` : null;
 }
 
 /**
@@ -248,58 +279,79 @@ export class KapClient {
   }
 
   /**
-   * Every fund disclosure published in a date range (inclusive, `yyyy-MM-dd`).
+   * Every portfolio report published in a date range (inclusive, `yyyy-MM-dd`),
+   * newest first.
    *
    * Two traps here, both found the hard way:
    *
-   * - The response is **capped at 2000 rows** and the `page` field does nothing —
-   *   asking for page 2 returns the identical set. The only way to see past the
-   *   cap is to narrow the date range, so callers must walk day by day.
-   * - Sending the filter fields the site's own UI sends (`disclosureClass`,
-   *   `subjectList`, …) makes the endpoint answer **HTTP 500**. It wants either
-   *   a bare date range or a fully-populated body; the bare range is the one
-   *   that works, so subject filtering happens client-side.
+   * - The response is **capped at 2000 rows**, newest first, and the `page` field
+   *   does nothing — asking for page 2 returns the identical set. Asked for every
+   *   fund disclosure, 2026-07-08 answered with exactly 2000 and began at 13:49:
+   *   92 reports filed that morning were missing and nothing said so. Asking for
+   *   the one subject brings the busiest day seen down to 405. An answer that
+   *   reaches the cap is still refused, because it cannot be told from one that
+   *   was cut short.
+   * - `subjectList` takes KAP's ids. A subject's name matches nothing, quietly.
+   *
+   * A day is cached only once it is over. Before that the answer is merely what
+   * has been filed so far, and keeping it would hide everything filed later.
    */
-  async disclosures(fromDate, toDate = fromDate) {
-    const buf = await this._cached(`query/${fromDate}_${toDate}.json`, () =>
-      this._fetch(`${KAP}/tr/api/disclosure/funds/byCriteria`, {
+  async portfolioReports(fromDate, toDate = fromDate) {
+    const ask = async () => {
+      const buf = await this._fetch(`${KAP}/tr/api/disclosure/funds/byCriteria`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fromDate, toDate }),
-      }));
+        body: JSON.stringify({ fromDate, toDate, subjectList: [PORTFOLIO_SUBJECT_ID] }),
+      });
+      if (JSON.parse(buf.toString('utf8')).length >= ROW_CAP) {
+        throw new Error(`KAP cut its list for ${fromDate}..${toDate} short at ${ROW_CAP} rows`);
+      }
+      return buf;
+    };
+    const buf = toDate < istanbulDay()
+      ? await this._cached(`query/portfolio_${fromDate}_${toDate}.json`, ask)
+      : await ask();
     const rows = JSON.parse(buf.toString('utf8'));
-    return Array.isArray(rows) ? rows : [];
-  }
-
-  /** The portfolio reports among a day's disclosures, newest first. */
-  async portfolioReports(fromDate, toDate = fromDate) {
-    const rows = await this.disclosures(fromDate, toDate);
-    return rows
+    return (Array.isArray(rows) ? rows : [])
       .filter((r) => r?.subject === PORTFOLIO_SUBJECT && r.fundCode)
-      .sort((a, b) => String(b.publishDate).localeCompare(String(a.publishDate)));
+      .sort((a, b) => sortableDate(b.publishDate).localeCompare(sortableDate(a.publishDate)));
   }
 
   /**
-   * The most recent portfolio report for each fund across a set of days.
+   * The report to read for each fund's `month`, across a set of days.
    *
    * Filing is spread over the week or so before the deadline, so finding a
    * month's reports means walking several days and keeping the newest per fund.
+   * Newest is not enough by itself, because KAP lists three kinds together:
+   *
+   * - a report on `month` is what is wanted, and wins over anything newer;
+   * - a report on any other month is late or early, and is passed over;
+   * - a weekly report stands in for a fund that files no monthly one. Hardly any
+   *   fund files both, so leaving these out would freeze a third of the market.
+   *   The newest is taken. So is a filing listed under no period, whose own text
+   *   then has to say what it covers.
+   *
    * A disclosure with `attachmentCount: 0` carries no PDF at all — a handful are
    * filed that way — so an older filing that does have one is preferred over a
    * newer one that does not, and the listing says which is which without costing
    * a request.
    *
    * @param {string[]} days `yyyy-MM-dd`, any order
+   * @param {string} month the month the reports cover, `yyyy-MM`
    */
-  async latestReports(days) {
+  async latestReports(days, month) {
     const best = new Map();
     for (const day of days) {
       for (const r of await this.portfolioReports(day)) {
+        const covers = reportPeriod(r);
+        if (/^\d{4}-\d{2}$/.test(covers ?? '') && covers !== month) continue;
         const held = best.get(r.fundCode);
         if (!held) { best.set(r.fundCode, r); continue; }
         const better = (r.attachmentCount > 0) !== (held.attachmentCount > 0)
           ? r.attachmentCount > 0
-          : sortableDate(r.publishDate) > sortableDate(held.publishDate);
+          : (covers === month) !== (reportPeriod(held) === month)
+            ? covers === month
+            : sortableDate(r.publishDate) > sortableDate(held.publishDate);
         if (better) best.set(r.fundCode, r);
       }
     }
