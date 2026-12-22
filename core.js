@@ -58,7 +58,7 @@ export const STRINGS = {
     tabRisk: 'Risk',
     tabHoldings: 'Portföy',
     tabsLabel: 'Fon sayfası bölümleri',
-    portfolio: 'Portföy dağılımı',
+    portfolioBreakdown: 'Portföy dağılımı',
     mixRing: 'Varlık dağılımı',
     portfolioOverTime: 'Dağılımın zaman içindeki değişimi',
     assetClass: 'Varlık sınıfı',
@@ -350,7 +350,7 @@ export const STRINGS = {
     shareCrowdAtLeast: '%{n} ve üzeri',
     shareCrowdHint:
       'Fonların elindeki pay adedinin şirketin toplam pay adedine oranı. ' +
-      'Pay adedi okunamayan 12 şirket bu filtrenin dışında kalır.',
+      'Pay adedi okunamayan şirketler bu filtrenin dışında kalır.',
     shareFilterFlow: 'Fonlar ne yapıyor',
     shareFlowBuying: 'Alıyorlar',
     shareFlowTrimming: 'Azaltıyorlar',
@@ -368,7 +368,7 @@ export const STRINGS = {
     shareGoodAtLeast: '{n}+ fon',
     shareGoodHint:
       'Son bir yılda para piyasası fonlarının medyanını geçen fonlardan kaçı ' +
-      'bu hisseyi tutuyor. 2.068 fonun 375’i bu eşiği geçiyor. Stopaj öncesi.',
+      'bu hisseyi tutuyor. Stopaj öncesi.',
     shareFilterFresh: 'Yeni giren / çıkan',
     shareFreshOpened: 'Yeni girenler var',
     shareFreshLeft: 'Çıkanlar var',
@@ -1051,7 +1051,7 @@ export const STRINGS = {
     tabRisk: 'Risk',
     tabHoldings: 'Holdings',
     tabsLabel: 'Fund page sections',
-    portfolio: 'Portfolio breakdown',
+    portfolioBreakdown: 'Portfolio breakdown',
     mixRing: 'Asset mix',
     portfolioOverTime: 'How the breakdown changed',
     assetClass: 'Asset class',
@@ -1345,7 +1345,7 @@ export const STRINGS = {
     shareCrowdAtLeast: '{n}% or more',
     shareCrowdHint:
       'Shares held by funds against the company’s total shares outstanding. ' +
-      'The 12 companies whose share count could not be read are left out.',
+      'Companies whose share count could not be read are left out.',
     shareFilterFlow: 'What the funds are doing',
     shareFlowBuying: 'Buying',
     shareFlowTrimming: 'Trimming',
@@ -1363,7 +1363,7 @@ export const STRINGS = {
     shareGoodAtLeast: '{n}+ funds',
     shareGoodHint:
       'How many of its holders beat the median money-market fund over the past ' +
-      'year. 375 of 2,068 funds clear that bar. Before withholding.',
+      'year. Before withholding.',
     shareFilterFresh: 'Opened and closed',
     shareFreshOpened: 'Someone opened it',
     shareFreshLeft: 'Someone sold out',
@@ -2057,7 +2057,8 @@ export const horizonOf = (key) =>
 
 const TR_FOLD = {
   ı: 'i', İ: 'i', ş: 's', Ş: 's', ğ: 'g', Ğ: 'g',
-  ü: 'u', Ü: 'u', ö: 'o', Ö: 'o', ç: 'c', Ç: 'c', â: 'a', î: 'i', û: 'u',
+  ü: 'u', Ü: 'u', ö: 'o', Ö: 'o', ç: 'c', Ç: 'c',
+  â: 'a', Â: 'a', î: 'i', Î: 'i', û: 'u', Û: 'u',
 };
 
 /**
@@ -2067,7 +2068,7 @@ const TR_FOLD = {
  */
 export function fold(s) {
   return String(s ?? '')
-    .replace(/[ıİşŞğĞüÜöÖçÇâîû]/g, (c) => TR_FOLD[c])
+    .replace(/[ıİşŞğĞüÜöÖçÇâÂîÎûÛ]/g, (c) => TR_FOLD[c])
     .toLowerCase()
     .trim();
 }
@@ -2534,6 +2535,9 @@ export function marketClosureBound(rows, key = 'bist100') {
   return Math.min(CLOSURE_MAX_DAYS, Math.max(CLOSURE_MIN_DAYS, widest));
 }
 
+/** Turkey has kept UTC+3 all year since 2016, so no zone table is needed. */
+const ISTANBUL_OFFSET_MS = 3 * 3600000;
+
 /**
  * @param {object} o
  * @param {object|null} o.meta      `data/meta.json` as loaded
@@ -2559,10 +2563,11 @@ export function dataFreshness({ meta, now, closureDays = CLOSURE_MIN_DAYS }) {
   const stamped = Date.parse(`${latestDate}T00:00:00Z`);
   if (!Number.isFinite(stamped)) return unreadable;
 
-  // Floored, and never negative: `latestDate` is an Istanbul trading date while
-  // `now` is whatever clock the reader's device keeps, so a reader west of UTC
-  // is legitimately looking at a date their own calendar has not reached yet.
-  const ageDays = Math.max(0, Math.floor((now.getTime() - stamped) / 86400000));
+  // Counted in Istanbul's days, because `latestDate` is an Istanbul trading date:
+  // between midnight and 03:00 there, UTC is still on the day before and called
+  // yesterday's prices today's. Never negative, for a device whose clock is slow.
+  const ageDays = Math.max(
+    0, Math.floor((now.getTime() + ISTANBUL_OFFSET_MS - stamped) / 86400000));
 
   const updated = meta.lastUpdated ? Date.parse(meta.lastUpdated) : NaN;
   const hoursSinceUpdate = Number.isFinite(updated)
@@ -2818,6 +2823,28 @@ export const SORTS = {
 };
 
 /**
+ * A number typed on either kind of keyboard, or null when it is not a positive one.
+ *
+ * A comma is a decimal: Turkish keyboards produce one, and it is what the fields
+ * are filled with. With both separators present the last is the decimal, so
+ * "1.234,5" and "1,234.5" are the same number. A dot alone is a decimal too —
+ * "12.5" was once saved as 125 — unless the text is written exactly as Turkish
+ * groups thousands: "1.234" and "1.234.567" are 1234 and 1234567, while "0.125"
+ * and "1.2345" are not grouped and stay decimals.
+ */
+export function decimal(raw) {
+  let text = String(raw ?? '').trim();
+  const dot = text.lastIndexOf('.');
+  const comma = text.lastIndexOf(',');
+  if (dot >= 0 && comma >= 0) text = text.replaceAll(dot > comma ? ',' : '.', '');
+  else if (/^[1-9]\d{0,2}(\.\d{3})+$/.test(text)) text = text.replaceAll('.', '');
+  text = text.replace(',', '.');
+  if (!/^(\d+\.?\d*|\.\d+)$/.test(text)) return null;
+  const n = Number(text);
+  return n > 0 ? n : null;
+}
+
+/**
  * Which of a row of values wins, when funds are put side by side.
  *
  * Returned as a set of indexes rather than one, because a tie is a real answer:
@@ -2857,7 +2884,13 @@ export function bestIndexes(values, dir = null) {
   return new Set(winners.map(([i]) => i));
 }
 
-/** Sort a fund list. `dir` is 'asc' | 'desc'. Pure; returns a new array. */
+/**
+ * Sort a fund list. `dir` is 'asc' | 'desc'. Pure; returns a new array.
+ *
+ * A missing figure reads as ±Infinity in SORTS and goes last whichever way the
+ * list runs: turning "highest return" around asks for the lowest return, not for
+ * the funds that have none.
+ */
 export function sortFunds(funds, key = 'size', dir = 'desc') {
   const get = SORTS[key] ?? SORTS.size;
   const sign = dir === 'asc' ? 1 : -1;
@@ -2868,6 +2901,7 @@ export function sortFunds(funds, key = 'size', dir = 'desc') {
       return String(x).localeCompare(String(y), 'tr') * sign;
     }
     if (x === y) return String(a.c).localeCompare(String(b.c), 'tr');
+    if (Number.isFinite(x) !== Number.isFinite(y)) return Number.isFinite(x) ? -1 : 1;
     return (x < y ? -1 : 1) * sign;
   });
 }
@@ -2975,6 +3009,19 @@ export const SCREEN_FLAGS = {
   crash: 'crashProof',
 };
 
+/**
+ * The values the numeric controls offer. Here rather than in the panel so a
+ * hand-edited link can be held to them.
+ */
+export const RISK_STEPS = [2, 3, 4, 5, 6, 7];
+export const FEE_STEPS = [0.5, 1, 1.5, 2, 3];
+export const THEME_STEPS = [5, 10, 25, 50];
+
+/** The asset groups the "mostly in" control offers; the ids meta.json carries. */
+export const EXPOSURE_IDS = [
+  'equity', 'govDebt', 'corpDebt', 'lease', 'cash', 'metals', 'foreign', 'other',
+];
+
 /** The three stances a fund can be filtered to. */
 export const STANCES = ['aggressive', 'balanced', 'defensive'];
 
@@ -3035,12 +3082,8 @@ export function encodeScreen(screen) {
   // "X, Y & Co" today; the encoding should not be what stops one from being.
   for (const cat of f.categories ?? []) q.append('cat', cat);
   for (const mgr of f.founders ?? []) q.append('mgr', mgr);
-  if (f.exposure) {
-    q.set('holds', f.exposure);
-    // The threshold rides with the filter it belongs to, and only when it is not
-    // the default — "in equities" at 50% is the filter, not a choice.
-    if (f.minExposure != null && f.minExposure !== 50) q.set('holdsmin', String(f.minExposure));
-  }
+  // No threshold with it: "mostly in equities" at 50% is the filter, not a choice.
+  if (f.exposure) q.set('holds', f.exposure);
   if (f.theme) {
     q.set('theme', f.theme);
     if (f.minTheme != null && f.minTheme !== MIN_THEME) q.set('thememin', String(f.minTheme));
@@ -3093,13 +3136,8 @@ export function decodeScreen(query) {
   const { filters: f, prefs: p, sort } = out;
 
   const list = (key) => (q.get(key) ?? '').split(',').map((s) => s.trim()).filter(Boolean);
-  /** A number inside its own range, or null. Anything else is not a control value. */
-  const num = (key, lo, hi) => {
-    const raw = q.get(key);
-    if (raw == null || raw === '') return null;
-    const n = Number(raw);
-    return Number.isFinite(n) && n >= lo && n <= hi ? n : null;
-  };
+  /** One of the control's own steps, or null. Written plainly: Number(' ') is 0. */
+  const step = (key, steps) => steps.find((n) => String(n) === q.get(key)) ?? null;
 
   f.search = q.get('q') ?? '';
   f.kinds = list('kind').filter((k) => k === 'YAT' || k === 'BYF');
@@ -3107,19 +3145,19 @@ export function decodeScreen(query) {
   f.founders = q.getAll('mgr').filter(Boolean);
 
   const holds = q.get('holds');
-  if (holds) {
-    f.exposure = holds;
-    f.minExposure = num('holdsmin', 0, 100) ?? undefined;
-  }
+  if (EXPOSURE_IDS.includes(holds)) f.exposure = holds;
   const theme = q.get('theme');
   if (theme && THEME_IDS.includes(theme)) {
     f.theme = theme;
-    f.minTheme = num('thememin', 0, 100) ?? MIN_THEME;
+    f.minTheme = step('thememin', THEME_STEPS) ?? MIN_THEME;
   }
 
-  p.maxRisk = num('risk', 1, 7);
-  p.maxFee = num('fee', 0, 100);
-  p.minDividend = num('div', 0, 100);
+  p.maxRisk = step('risk', RISK_STEPS);
+  p.maxFee = step('fee', FEE_STEPS);
+  // Not a closed list: one of its steps is the market's own yield, which moves
+  // every day, so an older link carries a figure today's control does not offer.
+  const div = q.get('div') ?? '';
+  if (/^\d+(\.\d+)?$/.test(div) && Number(div) > 0 && Number(div) <= 100) p.minDividend = Number(div);
   const stance = q.get('stance');
   if (STANCES.includes(stance)) p.stance = stance;
 
@@ -3401,9 +3439,16 @@ export const HOLDING_GROUPS = [
  * read as fact.
  */
 export function holdingGroupOf(holding) {
-  const group = String(holding?.group ?? '').toUpperCase();
-  const subgroup = String(holding?.subgroup ?? '').toUpperCase();
+  const group = String(holding?.group ?? '').trim().toUpperCase();
+  const subgroup = String(holding?.subgroup ?? '').trim().toUpperCase();
   const both = `${group} ${subgroup}`;
+  // Some filers leave the group column blank and put its label in the subgroup.
+  const lead = group || subgroup;
+
+  // Money lent or borrowed overnight, whatever paper secures it: a "Taahhüt
+  // Sözleşmesi" is a repo commitment and carries the bond's own ISIN. TEFAS
+  // counts both as cash.
+  if (/^(TAAHH[ÜU]T|TPP)/.test(lead)) return 'cash';
 
   // Foreign shares first: they are also "HİSSE", so the general rule would
   // swallow them.
@@ -3413,27 +3458,38 @@ export function holdingGroupOf(holding) {
   // against the portfolio's value rather than the contract's size.
   // "VADELİ" is deliberately absent: it reads as "forward" but every row filed
   // under it is a time deposit ("Vadeli Mevduat YP gün 3"), so it belongs in cash.
-  if (/^(KISA|UZUN|T[ÜU]REV|V[İI]OP)/.test(group)
+  if (/^(KISA|UZUN|T[ÜU]REV|V[İI]OP)/.test(lead)
     || /FORWARD|SWAP|OPS[İI]YON|\bCALL\b|\bPUT\b/.test(both)) {
     return 'derivatives';
   }
-  if (/H[İI]SSE/.test(both) || /^(ÖD[ÜU]N[ÇC] ALMA|A[ÇC]I[ĞG]A SATI[ŞS])/.test(group)) return 'equityTr';
+  if (/H[İI]SSE/.test(both) || /^(ÖD[ÜU]N[ÇC] ALMA|A[ÇC]I[ĞG]A SATI[ŞS])/.test(lead)) return 'equityTr';
   // Fund units, Turkish or foreign, listed or not.
   if (/Y\.?\s*FONU|YATIRIM FONU|KATILMA BELGE|FON SEPET/.test(both)) return 'funds';
   if (/K[İI]RA SERT[İI]F[İI]KA/.test(both)) return 'lease';
   if (/D\.\s*MADEN|KIYMETL[İI] MADEN/.test(both)) return 'metals';
-  // Debt before cash, because "DÖVİZE ENDEKSLİ TAHVİLLER" is an FX-indexed BOND
-  // and the cash rule's "Döviz" would otherwise claim it. The reverse mistake is
-  // not possible: no cash label carries a debt word.
-  if (/BOR[ÇC]LANMA|TAHV[İI]L|BONO|EUROBOND|VARLI[ĞG]A DAYALI|HAZ[İI]NE|TAAHH[ÜU]T|YAPILANDIRILMI[ŞS]/.test(both)) {
+  // Debt before cash, because "DÖVİZE ENDEKSLİ" is an FX-indexed BOND, with or
+  // without the word, and the cash rule's "Döviz" would otherwise claim it. A bare
+  // "ÖZEL SEKTÖR" is a corporate bond too: the lease rule has already taken the
+  // private-sector sukuk.
+  if (/BOR[ÇC]LANMA|TAHV[İI]L|BONO|EUROBOND|VARLI[ĞG]A DAYALI|^VDMK|HAZ[İI]NE|YAPILANDIRILMI[ŞS]|D[ÖO]V[İI]ZE ENDEKSL[İI]|SAB[İI]T GET[İI]R[İI]L[İI]|^ÖZEL SEKTÖR$/
+    .test(both.trim())) {
     return 'debt';
   }
-  if (/MEVDUAT|VADEL[İI]|KATIL(IM|MA)\s*HESA|REPO|PARA P[İI]YASASI|^TPP|TAKASBANK|D[ÖO]V[İI]Z|NAK[İI]T/
+  if (/MEVDUAT|VADEL[İI]|KATIL(IM|MA)\s*HESA|REPO|PARA P[İI]YASASI|TAKASBANK|D[ÖO]V[İI]Z|NAK[İI]T/
     .test(both)) {
     return 'cash';
   }
   return 'other';
 }
+
+/**
+ * The counterparty on a deposit or repo line, for telling two banks apart.
+ *
+ * Filers print the amount against the name ("Yapı ve Kredi Bankası804,908,138.25")
+ * and leave the column's own heading in it, so both are taken off first.
+ */
+const counterparty = (name) =>
+  fold(String(name ?? '').replace(/\bKURUM\b|[\d.,]+/g, ' ')).replace(/\s+/g, ' ');
 
 /**
  * One row per position, because a filing is not one row per position.
@@ -3443,27 +3499,39 @@ export function holdingGroupOf(holding) {
  * ASELS five times is answering a bookkeeping question rather than "what does
  * this fund own". The weights are summed, which is the fund's actual exposure.
  *
- * `prevWeight` is already the position's total in the data file, so it is taken
- * rather than summed: adding it up per row would multiply it by the split.
+ * The identifier alone is not a position. A bond held outright and the same bond
+ * standing behind a repo are debt and cash, so rows only fold inside one bucket;
+ * and deposits are filed under a generic code ("Vadeli Mevduat TL -") whatever
+ * the bank, so cash rows without an ISIN fold per counterparty.
+ *
+ * `prevWeight` is already the total for its identifier in the data file, so it is
+ * taken rather than summed: adding it up per row would multiply it by the split.
+ * Where one identifier ends up as several rows that total belongs to none of
+ * them, so they carry `prevUnknown` instead of a change that did not happen.
  *
  * @param {object[]} holdings rows from data/holdings/<CODE>.json
  * @returns {object[]} one row per position, weight-descending
  */
 export function aggregateHoldings(holdings) {
   const byPosition = new Map();
+  const byIdentity = new Map();
 
   for (const holding of holdings ?? []) {
-    const key = String(holding.isin || holding.code || '').trim().toUpperCase()
-      || `#${byPosition.size}`;
+    const group = holdingGroupOf(holding);
+    const identity = String(holding.isin || holding.code || '').trim().toUpperCase();
+    const bank = group === 'cash' && !holding.isin ? counterparty(holding.name) : '';
+    const key = identity ? `${group}|${identity}|${bank}` : `#${byPosition.size}`;
     const held = byPosition.get(key);
     if (!held) {
-      byPosition.set(key, {
+      const row = {
         ...holding,
         weight: holding.weight ?? null,
         rows: 1,
-        group: holdingGroupOf(holding),
+        group,
         filedGroup: holding.group,
-      });
+      };
+      byPosition.set(key, row);
+      if (identity) byIdentity.set(identity, [...(byIdentity.get(identity) ?? []), row]);
       continue;
     }
     if (holding.weight != null) held.weight = (held.weight ?? 0) + holding.weight;
@@ -3472,6 +3540,15 @@ export function aggregateHoldings(holdings) {
     if ((holding.name?.length ?? 0) > (held.name?.length ?? 0)) held.name = holding.name;
     held.isin ??= holding.isin;
     held.rows++;
+  }
+
+  for (const rows of byIdentity.values()) {
+    if (rows.length < 2) continue;
+    for (const row of rows) {
+      if (row.prevWeight == null) continue;
+      row.prevWeight = null;
+      row.prevUnknown = true;
+    }
   }
 
   return [...byPosition.values()].sort((a, b) => (b.weight ?? 0) - (a.weight ?? 0));
@@ -3616,11 +3693,15 @@ export function returnOver(series, days) {
   }
   if (!pick) return null;
 
-  // Still refuse when the history genuinely does not cover the horizon. The base
+  // Refuse when the prints straddle the horizon too widely: across a four-month
+  // hole the closest one can be 137 days back, and its return is not a 3-month
+  // one. A closure's worth is allowed on this side too.
+  // And refuse when the history genuinely does not cover the horizon. The base
   // may fall short of the target by one market closure, no more: a launch price
   // 183 days back is a since-launch return, not a 1-year one. Half the horizon
   // stays as the floor for short windows, where days - CLOSURE_MAX_DAYS is <= 0.
   const span = (lastTs - Date.parse(pick[0])) / 86400000;
+  if (span > days + CLOSURE_MAX_DAYS) return null;
   if (span < Math.max(days * 0.5, days - CLOSURE_MAX_DAYS)) return null;
   return round2((lastValue / pick[1] - 1) * 100);
 }

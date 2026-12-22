@@ -75,7 +75,9 @@ const FIELDS = {
   goldgram: 'GRA',
 };
 
+/** Number(null) and Number('') are 0, and an absent change is not "unchanged". */
 const num = (v) => {
+  if (v == null || v === '') return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 };
