@@ -472,6 +472,8 @@ export const STRINGS = {
     posSell: 'Satış',
     posAdd: 'Ekle',
     posSellAll: 'tamamını sat',
+    posSellEarly: '{date} tarihinde satılabilecek pay: {n}',
+    posSoldEarly: 'Bir satışın tarihi alımından önce.',
     posHeld: '{n} adet',
     posUnitPrice: 'Birim fiyat',
     posUnitPriceHint: 'Bir adedi kaça aldığınız. Toplam tutar değil.',
@@ -1469,6 +1471,8 @@ export const STRINGS = {
     posSell: 'Sell',
     posAdd: 'Add',
     posSellAll: 'sell all',
+    posSellEarly: 'Units you could sell on {date}: {n}',
+    posSoldEarly: 'A sale is dated before its purchase.',
     posHeld: '{n} units',
     posUnitPrice: 'Unit price',
     posUnitPriceHint: 'What one unit cost you. Not the total.',
@@ -2844,6 +2848,35 @@ export function decimal(raw) {
   if (!/^(\d+\.?\d*|\.\d+)$/.test(text)) return null;
   const n = Number(text);
   return n > 0 ? n : null;
+}
+
+/** Lots in the order they happened. A day has no time of day, so buys go first. */
+const lotOrder = (a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')) || b.units - a.units;
+
+/** Units survive to six figures; anything below that is floating-point residue. */
+const wholeUnits = (n) => Math.round(n * 1e6) / 1e6;
+
+/**
+ * How many units could have been sold on a day, going by the lots on file.
+ *
+ * Not what was held that day: units sold later came out of the same holding, so
+ * it is the least that was ever left from then on.
+ */
+export function sellableOn(lots, at) {
+  let held = 0;
+  let free = null;
+  for (const lot of [...(lots ?? [])].sort(lotOrder)) {
+    if (free == null && String(lot.at ?? '') > at) free = held;
+    held += lot.units;
+    if (free != null) free = Math.min(free, held);
+  }
+  return Math.max(0, wholeUnits(free ?? held));
+}
+
+/** Whether some sale is dated before the units it sold were bought. */
+export function soldTooEarly(lots) {
+  let held = 0;
+  return [...(lots ?? [])].sort(lotOrder).some((lot) => wholeUnits(held += lot.units) < 0);
 }
 
 /**

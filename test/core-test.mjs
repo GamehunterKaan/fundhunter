@@ -17,7 +17,7 @@ import {
   aggregateHoldings, groupHoldings, holdingGroupOf, HOLDING_GROUPS,
   queryMatcher, MATCH,
   squarify,
-  EXPOSURE_IDS, decimal,
+  EXPOSURE_IDS, decimal, sellableOn, soldTooEarly,
   dataFreshness, marketClosureBound, fundLags, LAGGING_SHARE,
   HEARTBEAT_HOURS, CLOSURE_MIN_DAYS, CLOSURE_MAX_DAYS,
 } from '../core.js';
@@ -1048,6 +1048,29 @@ test('a typed number keeps its decimals on either keyboard', () => {
     ['', null], ['0', null], ['-3', null], ['abc', null], ['1e5', null], ['1.2.3', null], [null, null],
   ];
   for (const [text, want] of cases) assert.equal(decimal(text), want, JSON.stringify(text));
+});
+
+test('a sale can only come out of what had been bought by then', () => {
+  const lots = [
+    { at: '2026-09-01', units: 10 },
+    { at: '2026-11-01', units: 20 },
+    { at: '2026-12-01', units: -25 },
+  ];
+  assert.equal(sellableOn(lots, '2026-08-31'), 0);
+  // Ten were held in October, but the December sale already took five of them.
+  assert.equal(sellableOn(lots, '2026-10-01'), 5);
+  assert.equal(sellableOn(lots, '2026-12-20'), 5);
+  assert.equal(sellableOn([], '2026-12-20'), 0);
+  // Bought and sold on one day: a day has no time of day, so the buy is first.
+  assert.equal(sellableOn([{ at: '2026-09-01', units: 0.3 }], '2026-09-01'), 0.3);
+
+  assert.equal(soldTooEarly(lots), false);
+  assert.equal(soldTooEarly([{ at: '2026-09-02', units: 10 }, { at: '2026-09-01', units: -5 }]), true);
+  assert.equal(soldTooEarly([{ at: '2026-09-01', units: -5 }, { at: '2026-09-01', units: 5 }]), false);
+  // 0.1 + 0.2 - 0.3 is not a short position.
+  assert.equal(soldTooEarly([
+    { at: '2026-09-01', units: 0.1 }, { at: '2026-09-02', units: 0.2 }, { at: '2026-09-03', units: -0.3 },
+  ]), false);
 });
 
 test('a typed query is folded, never upper-cased', () => {

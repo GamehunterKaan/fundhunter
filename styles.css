@@ -897,6 +897,13 @@ ul.comp-legend {
 .lot-form .lot-go {
   grid-row: 1;
 }
+.lot-form .port-add-error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.lot-warn {
+  color: var(--down);
+}
 
 /* Too narrow for five columns, so the entry becomes two lines: what and when
  * on the first, how much and for how much on the second. Every part is placed

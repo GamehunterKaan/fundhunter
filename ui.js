@@ -9,6 +9,7 @@ import {
   aggregateHoldings, groupHoldings, HOLDING_GROUPS, queryMatcher, squarify,
   ringGeometry, ringPoint, ringPath, spreadLabels, svgN, TURN,
   SPEC_NONE, SPEC_STEPS, SPEC_MIN_EQUITY, bestIndexes, deflateSeries,
+  decimal, sellableOn, soldTooEarly,
   defaultScreen, encodeScreen, decodeScreen, SCREEN_FILTER_PREFS,
   encodeShareView, decodeShareView, filterShares,
   OWNER_NONE, OWNER_STEPS, CROWD_THIN, CROWD_STEPS, FLOW_WAYS,
@@ -217,6 +218,7 @@ async function boot() {
   route();
   renderTape();
   renderColophon();
+  watchOtherTabs();
   startLive();
   startQuotes();
   measureChrome();
@@ -231,17 +233,14 @@ const okJson = (r) => {
 // ---------------------------------------------------------------- preferences
 
 function restorePreferences() {
-  const lang = localStorage.getItem('fh-lang');
+  const lang = readText('fh-lang');
   if (lang === 'tr' || lang === 'en') state.lang = lang;
-  const theme = localStorage.getItem('fh-theme') ?? 'auto';
+  const theme = readText('fh-theme') ?? 'auto';
   document.documentElement.dataset.theme = theme;
-  try {
-    const stored = JSON.parse(localStorage.getItem('fh-watch') ?? '{}');
-    if (stored && typeof stored === 'object' && !Array.isArray(stored)) watchRanges = stored;
-  } catch {
-    // A single range key was stored here before every tile had its own; it is
-    // not worth migrating one preference.
-  }
+  // A single range key was stored here before every tile had its own; it is not
+  // worth migrating one preference.
+  const stored = readStored('fh-watch');
+  if (stored && typeof stored === 'object' && !Array.isArray(stored)) watchRanges = stored;
   syncLangButtons();
 }
 
@@ -259,13 +258,9 @@ function restorePreferences() {
 const SEEN_KEY = 'fh-seen';
 
 function restoreLastVisit() {
-  const seen = localStorage.getItem(SEEN_KEY);
+  const seen = readText(SEEN_KEY);
   state.lastSeen = /^\d{4}-\d{2}-\d{2}$/.test(seen ?? '') ? seen : null;
-  try {
-    localStorage.setItem(SEEN_KEY, todayIso());
-  } catch {
-    // Blocked storage costs the panel, not the page.
-  }
+  writeText(SEEN_KEY, todayIso());
 }
 
 /**
@@ -439,22 +434,63 @@ function restoreSaved() {
   if (old) savePositions();
 }
 
-/** Whatever is under a key, or null — a corrupt value must not break the boot. */
-function readStored(key) {
+/** Keys whose latest value is only in memory, because storage refused it. */
+const unsaved = new Set();
+
+/**
+ * The one pair that touches localStorage. Merely reading the property throws
+ * where storage is blocked, and writing throws where it is full; neither may
+ * cost more than the change not surviving a reload.
+ */
+function readText(key) {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null');
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function writeStored(key, value) {
+function writeText(key, value) {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(key, value);
+    unsaved.delete(key);
   } catch {
-    // A full or blocked storage quota must not break the page; the change simply
-    // does not survive a reload.
+    unsaved.add(key);
   }
+}
+
+/** Whatever is under a key, or null — a corrupt value must not break the boot. */
+function readStored(key) {
+  try {
+    return JSON.parse(readText(key) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+const writeStored = (key, value) => writeText(key, JSON.stringify(value));
+
+/**
+ * What another tab may have written since, read before every change here.
+ *
+ * Each save writes a whole list, so a tab that had been open since morning put
+ * back the morning's list over everything done elsewhere. Skipped while storage
+ * is refusing writes: memory is then the only copy there is.
+ */
+function rereadSaved() {
+  if (!unsaved.has(FAVS_KEY) && !unsaved.has(POSITIONS_KEY)) restoreSaved();
+}
+
+/** Another tab changed a list: take it, and redraw the pages made of it. */
+function watchOtherTabs() {
+  window.addEventListener('storage', (e) => {
+    // A null key is the whole store being cleared.
+    if (e.key == null || e.key === FAVS_KEY || e.key === POSITIONS_KEY) {
+      rereadSaved();
+      if (['dash', 'favs', 'portfolio'].includes(state.page)) route();
+    }
+    if (e.key == null || e.key === SCREENS_KEY) syncSavedScreens();
+  });
 }
 
 const readLot = (l) => {
@@ -488,9 +524,10 @@ function savePositions() {
 }
 
 /** Star on, star off. It no longer touches what you hold — that is its own list. */
-function toggleFavorite(code) {
-  if (state.favs.has(code)) state.favs.delete(code);
-  else state.favs.add(code);
+function setFavorite(code, on) {
+  rereadSaved();
+  if (on) state.favs.add(code);
+  else state.favs.delete(code);
   saveFavorites();
 }
 
@@ -502,6 +539,7 @@ function toggleFavorite(code) {
  * and twenty at ₺90, because that is what makes the average an average.
  */
 function addLot(code, lot) {
+  rereadSaved();
   (state.positions[code] ??= []).push({
     at: lot.at || todayIso(),
     units: lot.units,
@@ -510,11 +548,12 @@ function addLot(code, lot) {
   savePositions();
 }
 
-/** Edit one field of one lot. A cleared field is an unknown, not a zero. */
+/** Edit one field of one lot. A cleared price is an unknown, not a zero. */
 function setLot(code, index, field, value) {
+  rereadSaved();
   const lot = state.positions[code]?.[index];
   if (!lot) return;
-  if (field === 'at') lot.at = value || todayIso();
+  if (field === 'at') lot.at = value;
   else if (value == null || !Number.isFinite(value)) delete lot[field];
   else lot[field] = value;
   savePositions();
@@ -522,15 +561,11 @@ function setLot(code, index, field, value) {
 
 /** Drop one lot, and the position with it when it was the last one. */
 function removeLot(code, index) {
+  rereadSaved();
   const lots = state.positions[code];
   if (!lots?.[index]) return;
   lots.splice(index, 1);
   if (!lots.length) delete state.positions[code];
-  savePositions();
-}
-
-function removePosition(code) {
-  delete state.positions[code];
   savePositions();
 }
 
@@ -549,7 +584,7 @@ function favButton(code, onDone) {
     onClick: (e) => {
       e.preventDefault();
       e.stopPropagation();
-      toggleFavorite(code);
+      setFavorite(code, !on);
       if (onDone) onDone();
       else btn.replaceWith(favButton(code, onDone));
     },
@@ -562,7 +597,7 @@ function wireChrome() {
     const btn = e.target.closest('button[data-lang]');
     if (!btn) return;
     state.lang = btn.dataset.lang;
-    localStorage.setItem('fh-lang', state.lang);
+    writeText('fh-lang', state.lang);
     syncLangButtons();
     route();
     renderTape();
@@ -574,7 +609,7 @@ function wireChrome() {
     const cur = document.documentElement.dataset.theme ?? 'auto';
     const next = order[(order.indexOf(cur) + 1) % order.length];
     document.documentElement.dataset.theme = next;
-    localStorage.setItem('fh-theme', next);
+    writeText('fh-theme', next);
   });
 
   // The masthead search covers the whole site: 2,063 funds and 623 shares, in
@@ -1216,7 +1251,28 @@ function renderColophon() {
 
 // ---------------------------------------------------------------- routing
 
+/** Counts the pages drawn, so an answer that arrives late can tell. */
+let pageSeq = 0;
+
+/** A check for "is the page that was on screen just now still there?" */
+const samePage = () => {
+  const mine = pageSeq;
+  return () => mine === pageSeq;
+};
+
+/**
+ * Start a page, which ends every one before it. Called by the router and by each
+ * page that waits for something, and the check it hands back is made after every
+ * wait. Asking which KIND of page is open was not enough: two comparisons are the
+ * same kind, and the slower of them drew over the newer.
+ */
+const newPage = () => {
+  pageSeq++;
+  return samePage();
+};
+
 function route() {
+  newPage();
   const hash = hashPath();
   const fund = hash.match(/^\/fon\/([A-Za-z0-9]+)$/);
   const share = hash.match(/^\/hisse\/([A-Za-z0-9]+)$/);
@@ -1462,6 +1518,7 @@ const favouriteShares = () =>
   shares ? shares.list.filter((s) => state.favs.has(s.c)).slice(0, DASH_ROWS) : [];
 
 function renderDashboard() {
+  const here = newPage();
   state.page = 'dash';
   const flows = renderFlows();
   const popular = flowPool(false);
@@ -1477,7 +1534,7 @@ function renderDashboard() {
   if (starredShares && !shares) {
     // Only a load that succeeded redraws: a failed one leaves `shares` null, and
     // redrawing would ask again and loop forever.
-    loadShares().then((loaded) => { if (loaded && state.page === 'dash') renderDashboard(); });
+    loadShares().then((loaded) => { if (loaded && here()) renderDashboard(); });
   }
   const watched = [...favourites, ...favouriteShares()];
   const fromFavourites = watched.length > 0;
@@ -1485,7 +1542,7 @@ function renderDashboard() {
   if (!fromFavourites) watched.push(...popular);
 
   const draw = () => {
-    if (state.page !== 'dash') return;
+    if (!here()) return;
     flows.draw();
     const el = document.getElementById('dash-favs');
     if (el) el.replaceChildren(dashHead(), ...favourites.map((f) => dashRow(f, f.f)));
@@ -1688,10 +1745,10 @@ function renderOverlap(codes) {
     body
   );
 
-  const page = state.page;
+  const here = samePage();
   Promise.all(codes.map(loadHoldings)).then((filings) => {
     // Whichever page asked for it must still be the page on screen.
-    if (state.page !== page) return;
+    if (!here()) return;
     const weights = {};
     codes.forEach((code, i) => {
       const rows = filings[i]?.holdings;
@@ -1779,8 +1836,9 @@ function renderMarketPanels() {
     h('p', { class: 'panel-note' }, T('moversNote')),
     moversBody);
 
+  const here = samePage();
   const draw = () => {
-    if (state.page !== 'dash') return;
+    if (!here()) return;
     const quotes = state.quotes?.bist?.quotes ?? null;
     if (!quotes) return;
 
@@ -1938,8 +1996,9 @@ function renderWatchlist(items, fromFavourites) {
     grid
   );
   if (items.length) {
+    const here = samePage();
     Promise.all(items.map((f) => loadHistory(f.c))).then((loaded) => {
-      if (state.page !== 'dash') return;
+      if (!here()) return;
       histories = loaded;
       draw();
     }).catch(() => {});
@@ -2033,7 +2092,7 @@ function tileFor(item, series, range, share, quote, redraw, fellBack) {
     class: 'watch-range', 'aria-label': T('rangeLabel'),
     onChange: (e) => {
       watchRanges[item.c] = e.target.value;
-      localStorage.setItem('fh-watch', JSON.stringify(watchRanges));
+      writeStored('fh-watch', watchRanges);
       redraw();
     },
   }, rangesFor(share).map((r) =>
@@ -2104,6 +2163,7 @@ function miniChart(points) {
  * table all apply unchanged; a separate implementation would only drift.
  */
 function renderList(page = state.page) {
+  newPage();
   state.page = page;
   applyFilters();
 
@@ -2412,8 +2472,9 @@ function renderFavShares(codes) {
               h('th', { class: 'col-figure num-cell' }, T(col.labelKey))))),
         body)));
 
+  const here = samePage();
   const draw = () => {
-    if (state.page !== 'favs') return;
+    if (!here()) return;
     const rows = (shares?.list ?? []).filter((s) => state.favs.has(s.c));
     // Unstarring the last one leaves the page rather than an empty table with a
     // heading over it.
@@ -2422,7 +2483,7 @@ function renderFavShares(codes) {
   };
 
   loadShares().then((loaded) => {
-    if (state.page !== 'favs') return;
+    if (!here()) return;
     // A failed load says so in place: drawing would find no rows and re-render
     // the page, which would load, fail and draw again.
     if (!loaded) {
@@ -3570,6 +3631,7 @@ function renderCrashEpisodes(episodes) {
 // ---------------------------------------------------------------- detail view
 
 async function renderDetail(code) {
+  const here = newPage();
   // Set even for a code that does not resolve: every async callback still in
   // flight from the previous page checks this before drawing over the view.
   state.page = 'detail';
@@ -3595,9 +3657,7 @@ async function renderDetail(code) {
       .catch(() => null),
   ]);
   // A late-arriving fetch must not overwrite a page the user already left.
-  // Against the route, not the whole hash: the section sits on the hash as a
-  // query and `#/fon/AFA?b=risk` is still the page this fetch was started for.
-  if (hashPath() !== `/fon/${code}`) return;
+  if (!here()) return;
 
   const prices = history.filter((r) => r.p != null).map((r) => [r.d, r.p]);
   const allocRows = history.filter((r) => r.a).map((r) => [r.d, r.a]);
@@ -4707,12 +4767,13 @@ const MAP_LABEL_W = 46;
 const MAP_LABEL_H = 26;
 
 async function renderMarket() {
+  const here = newPage();
   state.page = 'market';
   view.replaceChildren(h('p', { class: 'state-msg' }, T('loading')));
   // The map needs the share index; the chart needs only what is already loaded,
   // so it is drawn first and the map fills in underneath it.
   const loaded = await loadShares();
-  if (state.page !== 'market') return;
+  if (!here()) return;
 
   const raw = {};
   for (const s of MARKET_SERIES) {
@@ -4748,7 +4809,7 @@ async function renderMarket() {
 
   if (loaded) {
     drawMap();
-    ensureQuotes(null).then(() => { if (state.page === 'market') drawMap(); });
+    ensureQuotes(null).then(() => { if (here()) drawMap(); });
     // The layout is in real pixels, so a resize has to redo it. Cheap — a
     // hundred rectangles over nineteen groups — and the listener drops itself
     // the moment the box it was drawing into leaves the page.
@@ -4954,6 +5015,7 @@ const COMPARE_FACTS = [
  * bookmarked and sent — which is most of what anybody wants to do with one.
  */
 async function renderCompare(codes) {
+  const here = newPage();
   state.page = 'compare';
   const picked = codes
     .map((c) => state.funds.find((f) => f.c === c))
@@ -4975,7 +5037,7 @@ async function renderCompare(codes) {
     h('p', { class: 'state-msg' }, T('loading')));
 
   const histories = await Promise.all(picked.map((f) => loadHistory(f.c)));
-  if (state.page !== 'compare') return;
+  if (!here()) return;
 
   // Scores depend on the tax and horizon preferences, exactly as on the list.
   const ctx = scoringContext();
@@ -5010,7 +5072,7 @@ async function renderCompare(codes) {
   // them and gains a panel when they land — the same bargain the look-through
   // makes on the portfolio page.
   const filings = await loadPortfolioFilings(picked.map((f) => f.c));
-  if (state.page !== 'compare') return;
+  if (!here()) return;
   holdings.replaceChildren(...[compareHoldings(picked, filings)].filter(Boolean));
 }
 
@@ -5218,9 +5280,10 @@ function compareButton(code, onDone) {
 async function renderSinceVisit(favourites, slot) {
   const from = state.lastSeen;
   if (!from || !favourites.length) return;
+  const here = samePage();
   const codes = favourites.map((f) => f.c);
   const histories = await Promise.all(codes.map(loadHistory));
-  if (state.page !== 'dash') return;
+  if (!here()) return;
 
   // Today, explicitly: the gap the heading names is calendar days between two
   // dates, and the prices are read at the last print on or before each end.
@@ -5475,7 +5538,9 @@ async function loadMyShares() {
   if (myShares && mySharesKey === key) return myShares;
 
   const codes = Object.keys(state.positions);
-  const filings = await loadPortfolioFilings(codes);
+  // The index first: every code below is checked against it, and on a reload it
+  // had not arrived, so the answer was an empty set — and was then kept.
+  const [filings] = await Promise.all([loadPortfolioFilings(codes), loadShares()]);
   const set = new Set();
 
   // A share bought directly is already the thing every fund is being reduced
@@ -5493,7 +5558,10 @@ async function loadMyShares() {
     }
   }
 
-  mySharesKey = key;
+  // Kept only when everything it was built from was read; a request that failed
+  // is asked again on the next visit.
+  const complete = shares && codes.every((c) => isShareCode(c) || holdingsCache.has(c));
+  mySharesKey = complete ? key : null;
   myShares = set;
   return set;
 }
@@ -5561,6 +5629,7 @@ function shareResults() {
 }
 
 async function renderShareList() {
+  const here = newPage();
   state.page = 'shares';
   // Whatever the hash asks for wins on arrival, exactly as the fund list does,
   // which is what makes a theme link mean the same thing to whoever opens it.
@@ -5569,6 +5638,7 @@ async function renderShareList() {
   // badge alone would leave the reader looking at a short table wondering what
   // happened to the rest of the exchange.
   if (activeShareFilters()) shareView.open = true;
+  view.replaceChildren(h('p', { class: 'state-msg' }, T('loading')));
   // A link can arrive asking for this, and it needs the filings before it can
   // mean anything. An empty portfolio simply drops it — somebody else's link
   // cannot tell this reader what they own.
@@ -5576,9 +5646,8 @@ async function renderShareList() {
     if (Object.keys(state.positions).length) await loadMyShares();
     else shareView.mine = false;
   }
-  view.replaceChildren(h('p', { class: 'state-msg' }, T('loading')));
   const loaded = await loadShares();
-  if (state.page !== 'shares') return;
+  if (!here()) return;
   if (!loaded) {
     view.replaceChildren(h('div', { class: 'state-msg' }, h('p', {}, T('sharesUnavailable'))));
     return;
@@ -5599,7 +5668,7 @@ async function renderShareList() {
   refreshShares();
   // The whole exchange comes back in one request, so every row on the page is
   // priced by a single call.
-  ensureQuotes(null).then(() => { if (state.page === 'shares') drawShares(); });
+  ensureQuotes(null).then(() => { if (here()) drawShares(); });
 }
 
 /**
@@ -5786,12 +5855,14 @@ function shareFilters() {
         type: 'checkbox', checked: shareView.mine,
         disabled: !Object.keys(state.positions).length,
         onChange: async (e) => {
-          const on = e.target.checked;
+          const here = samePage();
           // Loaded BEFORE the filter turns on, so the table never draws itself
           // against a list that has not arrived. Six funds is six requests and
           // they are cached, so this is usually instant and always brief.
-          if (on) await loadMyShares();
-          shareView.mine = on;
+          if (e.target.checked) await loadMyShares();
+          if (!here()) return;
+          // Read after the wait: it may have been unticked meanwhile.
+          shareView.mine = e.target.checked;
           refreshShares();
         },
       }),
@@ -5906,10 +5977,11 @@ function shareRow(stock, onFav = () => drawShares()) {
 // ---------------------------------------------------------------- one share
 
 async function renderShare(code) {
+  const here = newPage();
   state.page = 'share';
   view.replaceChildren(h('p', { class: 'state-msg' }, T('loading')));
   const loaded = await loadShares();
-  if (!location.hash.endsWith(`/${code}`)) return;
+  if (!here()) return;
 
   const stock = loaded?.byCode.get(code);
   if (!stock) {
@@ -5924,10 +5996,10 @@ async function renderShare(code) {
   // Both in flight at once: the statements are a separate file and waiting for
   // one after the other would put the page a round trip further away.
   const [history, fin] = await Promise.all([loadHistory(code), loadFundamentals(stock)]);
-  if (!location.hash.endsWith(`/${code}`)) return;
+  if (!here()) return;
 
   const draw = () => {
-    if (state.page !== 'share') return;
+    if (!here()) return;
     const el = document.getElementById('share-figures');
     if (el) el.replaceWith(shareFigures(stock));
   };
@@ -6228,6 +6300,7 @@ function renderShareChart(stock, history) {
  * worth opening before anybody has typed a number into it.
  */
 async function renderPortfolio() {
+  const here = newPage();
   state.page = 'portfolio';
   const codes = Object.keys(state.positions);
   if (!codes.length) {
@@ -6248,17 +6321,19 @@ async function renderPortfolio() {
     needsShares ? loadShares() : Promise.resolve(null),
     Promise.all(codes.map(loadHistory)),
   ]);
-  if (state.page !== 'portfolio') return;
+  if (!here()) return;
   const history = new Map(codes.map((c, i) => [c, histories[i]]));
 
   const table = h('div', { class: 'table-wrap' });
   const summary = h('div', { id: 'port-summary' });
   const panels = h('div', { id: 'port-panels' });
   // Correlation needs the price histories, which this page has already loaded
-  // for the rows. Computed once here rather than on every quote refresh: it is
-  // the one figure on the page that a live price cannot change.
-  const together = correlationMatrix(
-    codes.filter((c) => !isShareCode(c)).map((c) => ({ code: c, series: history.get(c) })));
+  // for the rows. Computed here and when a position goes, rather than on every
+  // quote refresh: it is the one figure on the page that a live price cannot
+  // change.
+  const correlate = (held) => correlationMatrix(
+    held.filter((c) => !isShareCode(c)).map((c) => ({ code: c, series: history.get(c) })));
+  let together = correlate(codes);
   // The add control is built once and sits outside everything redraw() replaces,
   // for the same reason the rows do: a live quote arriving must not take the
   // caret out of a field somebody is typing a code into.
@@ -6267,7 +6342,7 @@ async function renderPortfolio() {
   // Built once. The rows carry text inputs, and rebuilding the table on every
   // keystroke would take the caret out of the field being typed into — the same
   // trap the chart pickers and the search boxes each had to be written around.
-  const rows = codes.map((code) => portfolioRow(code, history.get(code), redraw));
+  let rows = codes.map((code) => portfolioRow(code, history.get(code), redraw));
   table.replaceChildren(h('table', { class: 'funds port-table' },
     h('thead', {}, h('tr', {},
       h('th', { class: 'col-fav', 'aria-label': T('posLots') }, ''),
@@ -6290,7 +6365,15 @@ async function renderPortfolio() {
   let filings = {};
 
   function redraw() {
-    if (state.page !== 'portfolio') return;
+    if (!here()) return;
+    const held = rows.filter((r) => state.positions[r.code]?.length);
+    if (held.length < rows.length) {
+      // The last lot of something was deleted, and its row goes with it.
+      if (!held.length) return renderPortfolio();
+      for (const r of rows) if (!held.includes(r)) { r.tr.remove(); r.drawerRow.remove(); }
+      rows = held;
+      together = correlate(rows.map((r) => r.code));
+    }
     const valued = rows.map((r) => r.refresh()).filter(Boolean);
     summary.replaceChildren(
       ...[portfolioDonut(valued), portfolioSummary(valued, history)].filter(Boolean));
@@ -6302,7 +6385,7 @@ async function renderPortfolio() {
   portfolioView = redraw;
   ensureQuotes(null).then(redraw);
   loadPortfolioFilings(codes).then((loaded) => {
-    if (state.page !== 'portfolio') return;
+    if (!here()) return;
     filings = loaded;
     redraw();
   });
@@ -6429,13 +6512,13 @@ function portfolioRow(code, series, onChange) {
     if (drawer && !drawerRow.hidden) drawer.refresh();
 
     return {
-      code, share, ...pos, from: from?.[0] ?? null,
+      code, share, ...pos, lots, from: from?.[0] ?? null,
       change: dayChangeOf(code, share, meta),
       groups: share ? null : meta?.g, spec: share ? null : meta?.spec,
     };
   }
 
-  return { tr, drawerRow, refresh };
+  return { code, tr, drawerRow, refresh };
 }
 
 /**
@@ -6483,14 +6566,21 @@ function lotEditor(code, meta, series, onChange) {
           pos.realised == null || pos.realised === 0 ? null : h('span',
             { class: `delta ${signOf(pos.realised)}` },
             T('posRealised', { v: fmtMoney(pos.realised, state.lang) })),
+          soldTooEarly(lots) ? h('span', { class: 'lot-warn' }, T('posSoldEarly')) : null,
         ].filter(Boolean)
       : []));
 
     // Newest first, which is the order somebody looking for the one they just
     // typed expects. The index into the stored list travels with the row, so
     // the display order cannot edit the wrong lot.
+    //
+    // A date is typed a digit at a time and moves its lot while the caret is
+    // still in it, so a list with the focus in it keeps its order until the focus
+    // leaves. A lot added or deleted is drawn at once.
     const signature = `${lots.length}|${lots.map((l) => l.at).join(',')}`;
-    if (signature !== listing) {
+    const editing = lotList.children.length === lots.length
+      && lotList.contains(document.activeElement);
+    if (signature !== listing && !editing) {
       listing = signature;
       const ordered = lots
         .map((lot, index) => ({ lot, index }))
@@ -6501,8 +6591,15 @@ function lotEditor(code, meta, series, onChange) {
     sell.setMax(pos?.units ?? 0);
   }
 
+  lotList.addEventListener('focusout', (e) => {
+    if (!lotList.contains(e.relatedTarget)) setTimeout(refresh);
+  });
+
   return { el, refresh };
 }
+
+/** Older than anything here could have been bought: a year still being typed. */
+const LOT_DATE_MIN = '1986-01-01';
 
 /** One lot, editable: the day, the size, and what changed hands. */
 function lotRow(code, lot, index, onChange) {
@@ -6510,22 +6607,36 @@ function lotRow(code, lot, index, onChange) {
   const field = (props) => h('input', {
     type: 'text', inputmode: 'decimal', class: 'port-input', ...props,
   });
+  // What is on file now. A field left on something that is no size or no day at
+  // all goes back to it; deleting a lot is what the × is for.
+  const stored = () => state.positions[code]?.[index];
 
   return h('div', { class: `lot-row ${sale ? 'is-sale' : ''}` },
     h('span', { class: 'lot-kind' }, T(sale ? 'posSell' : 'posBuy')),
     h('input', {
-      type: 'date', class: 'port-date lot-date', value: lot.at ?? '', max: todayIso(),
+      type: 'date', class: 'port-date lot-date', value: lot.at ?? '',
+      min: LOT_DATE_MIN, max: todayIso(),
       'aria-label': `${T('posAdded')} — ${code}`,
-      onChange: (e) => { setLot(code, index, 'at', e.target.value); onChange(); },
+      onChange: (e) => {
+        if (!e.target.value || !e.target.validity.valid) return;
+        setLot(code, index, 'at', e.target.value);
+        onChange();
+      },
+      onBlur: (e) => { e.target.value = stored()?.at ?? ''; },
     }),
     field({
       class: 'port-input lot-units',
       value: toField(Math.abs(lot.units), 4), 'aria-label': T('posUnits'), title: T('posUnitsHint'),
       onInput: (e) => {
         const n = decimal(e.target.value);
+        // Empty is halfway through retyping it, not a lot of nothing.
+        if (n == null) return;
         // The sign is the lot's kind and is not something a text box may flip.
-        setLot(code, index, 'units', n == null ? null : (sale ? -n : n));
+        setLot(code, index, 'units', sale ? -n : n);
         onChange();
+      },
+      onChange: (e) => {
+        if (decimal(e.target.value) == null) e.target.value = toField(Math.abs(stored()?.units), 4);
       },
     }),
     field({
@@ -6591,10 +6702,12 @@ function lotForm(code, meta, series, kind, onChange) {
     onInput: (e) => { touched = e.target.value.trim() !== ''; },
   });
   const dateInput = h('input', {
-    type: 'date', class: 'port-date lot-date', value: todayIso(), max: todayIso(),
+    type: 'date', class: 'port-date lot-date', value: todayIso(),
+    min: LOT_DATE_MIN, max: todayIso(),
     'aria-label': T('posAdded'),
-    onChange: () => { if (!touched) fillMoney(); },
+    onChange: () => { error.textContent = ''; if (!touched) fillMoney(); },
   });
+  const error = h('p', { class: 'port-add-error', role: 'alert' });
 
   const fillMoney = () => {
     const at = dateInput.value;
@@ -6622,10 +6735,19 @@ function lotForm(code, meta, series, kind, onChange) {
       // position here, it is a typo.
       const size = sale ? -Math.min(units, held) : units;
       if (!size) return;
-      addLot(code, { at: dateInput.value, units: size, price: decimal(moneyInput.value) });
+      const at = dateInput.value || todayIso();
+      const free = sale ? sellableOn(state.positions[code], at) : Infinity;
+      if (-size > free) {
+        error.textContent = T('posSellEarly', {
+          date: fmtDate(at, state.lang), n: fmtNum(free, state.lang, free % 1 ? 2 : 0),
+        });
+        return;
+      }
+      error.textContent = '';
+      addLot(code, { at, units: size, price: decimal(moneyInput.value) });
       unitsInput.value = '';
-      moneyInput.value = '';
       touched = false;
+      fillMoney();
       onChange();
     },
   },
@@ -6634,7 +6756,8 @@ function lotForm(code, meta, series, kind, onChange) {
     unitsInput,
     moneyInput,
     h('button', { type: 'submit', class: 'control lot-go' }, T(sale ? 'posSell' : 'posAdd')),
-    sale ? all : null
+    sale ? all : null,
+    error
   );
 
   fillMoney();
@@ -6653,21 +6776,6 @@ function lotForm(code, meta, series, kind, onChange) {
 const toField = (n, dp = 2) => (n == null || !Number.isFinite(n)
   ? ''
   : String(Math.round(n * 10 ** dp) / 10 ** dp).replace('.', ','));
-
-/**
- * A number typed on either kind of keyboard.
- *
- * Turkish keyboards produce a comma, and `Number('12,5')` is `NaN` — which would
- * silently clear the field as you typed. The dot is the thousands separator in
- * the same convention, so it goes. Null means "nothing usable here", which is
- * how both callers clear a value.
- */
-function decimal(raw) {
-  const clean = String(raw ?? '').trim().replace(/\./g, '').replace(',', '.');
-  if (!clean) return null;
-  const n = Number(clean);
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
 
 /** Is this a code the site actually has a page for? */
 async function resolvesToPage(code) {
@@ -6718,6 +6826,7 @@ function currentPriceOf(code) {
  */
 function portfolioAdd() {
   let touched = false;
+  let busy = false;
 
   const field = (extra, labelKey, hintKey) => h('input', {
     type: 'text', class: 'port-input', autocomplete: 'off',
@@ -6749,28 +6858,31 @@ function portfolioAdd() {
     onSubmit: async (e) => {
       e.preventDefault();
       const code = codeInput.value.trim().toUpperCase();
-      if (!code) return;
-      if (!(await resolvesToPage(code))) {
+      // Checking a share can wait on the index, and a second Enter in the
+      // meantime is impatience rather than a second purchase.
+      if (!code || busy) return;
+      const here = samePage();
+      const units = decimal(unitsInput.value);
+      busy = true;
+      const known = await resolvesToPage(code);
+      busy = false;
+      if (!known) {
         error.textContent = T('portAddUnknown');
         return;
       }
-      error.textContent = '';
-      const units = decimal(unitsInput.value);
+      // Nothing to add without a size: the code alone is a favourite, and there
+      // is a star for that.
+      error.textContent = units ? '' : T('portAddNoUnits');
+      if (!units) return;
       // A share's price may only have arrived with the index the check above
       // just fetched, so the guess is made again here rather than left empty
       // because it could not be made while the code was being typed.
       if (!touched && !costInput.value.trim()) fillCost();
-      addLot(code, { at: todayIso(), units: units ?? 0, price: decimal(costInput.value) });
-      // Nothing to add without a size: the code alone is a favourite, and there
-      // is a star for that.
-      if (!(units > 0)) {
-        removeLot(code, (state.positions[code]?.length ?? 1) - 1);
-        error.textContent = T('portAddNoUnits');
-        return;
-      }
+      addLot(code, { at: todayIso(), units, price: decimal(costInput.value) });
       // The new row needs its own price history, so the page is rebuilt rather
-      // than the row spliced in against data that has not been fetched.
-      renderPortfolio();
+      // than the row spliced in against data that has not been fetched — unless
+      // the reader has moved on to another page while the code was checked.
+      if (here()) renderPortfolio();
     },
   },
     h('div', { class: 'port-add-fields' },
@@ -6822,10 +6934,9 @@ function portfolioSummary(valued, history) {
   const totals = portfolioTotals(valued);
   if (!totals) return null;
 
-  // The lots live in state rather than on the valued row, which only carries
-  // what a row prints. A rate needs every purchase and every sale.
+  // A rate needs every purchase and every sale, not what the row prints.
   const rate = portfolioXirr(
-    valued.map((p) => ({ code: p.code, lots: state.positions[p.code], value: p.value })),
+    valued.map((p) => ({ code: p.code, lots: p.lots, value: p.value })),
     todayIso());
 
   const mmf = state.benchmarks.filter((r) => r.mmf != null).map((r) => [r.d, r.mmf]);
@@ -7164,7 +7275,7 @@ function portfolioFeePanel(valued) {
   const drag = feeDrag(valued.map((p) => {
     const fund = p.share ? null : state.funds.find((f) => f.c === p.code);
     return {
-      code: p.code, basis: p.basis, value: p.value, from: p.at,
+      code: p.code, basis: p.basis, value: p.value, from: p.at, lots: p.lots,
       // A share carries no expense ratio, which is not the same as carrying zero.
       rate: fund?.expenseRatio ?? null,
     };
