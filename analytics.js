@@ -7,6 +7,7 @@
 // because those change whenever the user moves a control.
 
 import { WEIGHT_BAND } from './quotes.js';
+import { counterparty, holdingGroupOf } from './core.js';
 
 // ---------------------------------------------------------------- tax
 //
@@ -1443,6 +1444,16 @@ const isMarginCollateral = (holding) =>
   /NAK[İI]T\s*TEM[İI]NAT/
     .test(String(holding?.filedGroup ?? holding?.group ?? '').toUpperCase());
 
+/**
+ * Paper standing behind a repo: cash lent overnight, filed under the bond's own
+ * ISIN. Two funds handed the same bond as security do not both own it.
+ *
+ * Rows reach this in the same two shapes as above, so an aggregated row's bucket
+ * is read off it and a published one's is worked out.
+ */
+const isRepoCollateral = (holding, key) => ISIN.test(key)
+  && ('filedGroup' in holding ? holding.group : holdingGroupOf(holding)) === 'cash';
+
 /** Where weightsOf() keeps the code each key was filed under. */
 const FILED_AS = Symbol('filedAs');
 
@@ -1493,7 +1504,7 @@ function filedCode(key, weightings) {
  * floor rather than an estimate.
  *
  * This feeds the overlap panel and the comparison page and nothing else, which
- * is why it is the right place to drop margin collateral: the composition bar
+ * is why it is the right place to drop margin and repo collateral: the composition bar
  * reads the filing itself and still shows the fund's collateral, because the
  * fund's money really is there.
  */
@@ -1505,7 +1516,7 @@ export function weightsOf(holdings) {
     const key = String(h?.isin ?? '').trim().toUpperCase() || ISIN.exec(filed)?.[0] || filed;
     const weight = h?.weight;
     if (!key || weight == null || !Number.isFinite(weight) || weight <= 0) continue;
-    if (isMarginCollateral(h)) continue;
+    if (isMarginCollateral(h) || isRepoCollateral(h, key)) continue;
     out[key] = (out[key] ?? 0) + weight;
     const code = filed.replace(ISIN, '').trim() || key;
     if (!filedAs[key] || code.length < filedAs[key].length) filedAs[key] = code;
@@ -3221,8 +3232,13 @@ export function lookThrough(positions, filings, { depth = LOOK_THROUGH_DEPTH } =
         continue;
       }
 
-      const key = keyOf(position.code, position.isin);
+      let key = keyOf(position.code, position.isin);
       if (!key) { unidentified += own; continue; }
+      // The rule aggregateHoldings folds by: a bond behind a repo is not the bond
+      // held outright, and a deposit's generic code says nothing about the bank.
+      if (position.group === 'cash') {
+        key = `cash|${key}|${position.isin ? '' : counterparty(position.name)}`;
+      }
       credit(key, position, own, holder);
     }
     return true;

@@ -3471,7 +3471,7 @@ export function holdingGroupOf(holding) {
  * Filers print the amount against the name ("Yapı ve Kredi Bankası804,908,138.25")
  * and leave the column's own heading in it, so both are taken off first.
  */
-const counterparty = (name) =>
+export const counterparty = (name) =>
   fold(String(name ?? '').replace(/\bKURUM\b|[\d.,]+/g, ' ')).replace(/\s+/g, ' ');
 
 /**

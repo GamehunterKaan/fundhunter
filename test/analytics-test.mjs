@@ -1232,6 +1232,20 @@ test('margin collateral is not a position two funds can share', () => {
   assert.deepEqual(weightsOf(aggregated), { F_XAUTRYM0826: 10.39 });
 });
 
+test('a bond behind a repo is not a position two funds can share', () => {
+  const isin = 'TRT131027T10';
+  const repo = [
+    { code: isin, isin, weight: 40, group: 'TAAHHÜTLÜ İŞLEMLER' },
+    { code: `TERS REPO - ${isin}`, isin: null, weight: 10, group: 'TERS REPO' },
+  ];
+  const outright = [{ code: isin, isin, weight: 30, group: 'DEVLET TAHVİLİ' }];
+  // Both shapes: as published, and as the comparison page aggregates it.
+  for (const shape of [(rows) => rows, aggregateHoldings]) {
+    assert.deepEqual(weightsOf(shape(repo)), {});
+    assert.equal(overlapOf(weightsOf(shape(outright)), weightsOf(shape(outright))), 30);
+  }
+});
+
 test('only pairs that share more than the floor are worth warning about', () => {
   const filings = {
     PHE: { A: 50, B: 30, C: 20 },
@@ -2004,6 +2018,20 @@ test('two funds holding the same company report it once, added up', () => {
   // Heaviest first, and nothing is double-counted.
   assert.deepEqual(out.rows.map((r) => r.code), ['MGROS', 'ASELS', 'THYAO']);
   assert.equal(out.rows.reduce((a, r) => a + r.value, 0), 2000);
+});
+
+test('repo collateral and other banks\' deposits stay rows of their own', () => {
+  const isin = 'TRT131027T10';
+  const deposit = (name) => held('Vadeli Mevduat TL', 25, { name, group: 'cash' });
+  const out = lookThrough(
+    [{ code: 'AAA', value: 1000 }, { code: 'BBB', value: 1000 }],
+    {
+      AAA: [held(isin, 75, { isin, group: 'debt' }), deposit('Akbank')],
+      BBB: [held(isin, 50, { isin, group: 'cash' }), deposit('Akbank 1.500,00'), deposit('ING Bank')],
+    }
+  );
+  assert.deepEqual(out.rows.map((r) => [r.group, r.value]),
+    [['debt', 750], ['cash', 500], ['cash', 500], ['cash', 250]]);
 });
 
 test('a fund with no filing is counted but not looked into', () => {
