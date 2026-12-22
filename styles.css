@@ -2825,6 +2825,18 @@ a.dash-row:hover {
   padding: 0.25rem 0.55rem;
   font-size: 0.74rem;
 }
+/* Seven of them in one row, and in English they are words: at the desktop's
+ * padding the last one ran off the edge of a phone. */
+@media (max-width: 620px) {
+  .seg-range {
+    width: 100%;
+  }
+  .seg-range button {
+    flex: 1 1 auto;
+    padding-inline: 0.15rem;
+    letter-spacing: 0;
+  }
+}
 
 /* The chart and its readout share a positioning context; the frame is focusable
  * so the crosshair can be driven from the keyboard. */
