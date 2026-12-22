@@ -9,7 +9,7 @@ import {
   aggregateHoldings, groupHoldings, HOLDING_GROUPS, queryMatcher, squarify,
   ringGeometry, ringPoint, ringPath, spreadLabels, svgN, TURN,
   SPEC_NONE, SPEC_STEPS, SPEC_MIN_EQUITY, bestIndexes, deflateSeries,
-  decimal, sellableOn, soldTooEarly,
+  decimal, sellableOn, soldTooEarly, RISK_STEPS, FEE_STEPS, THEME_STEPS,
   defaultScreen, encodeScreen, decodeScreen, SCREEN_FILTER_PREFS,
   encodeShareView, decodeShareView, filterShares,
   OWNER_NONE, OWNER_STEPS, CROWD_THIN, CROWD_STEPS, FLOW_WAYS,
@@ -282,6 +282,11 @@ function registerWorker() {
 
 function syncLangButtons() {
   document.documentElement.lang = state.lang;
+  // The words index.html carries for the moment before this runs.
+  document.querySelector('.skip-link').textContent = T('skipToContent');
+  document.getElementById('main-nav').setAttribute('aria-label', T('navSections'));
+  document.querySelector('label[for="nav-search-input"]').textContent = T('searchShort');
+  document.getElementById('theme-toggle').setAttribute('aria-label', T('themeToggle'));
   for (const b of document.querySelectorAll('#lang-toggle button')) {
     b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang));
   }
@@ -336,6 +341,7 @@ function subNav(current) {
   return h('nav', { class: 'sub-nav', 'aria-label': T(parentRoute(current) === '/fonlar' ? 'navFunds' : 'navShares') },
     items.map((s) => h('a', {
       class: `sub-nav-link${s.route === current ? ' is-on' : ''}`,
+      dataset: { route: s.route },
       // The screen travels with the link, so moving between the fund list and
       // its siblings does not silently drop a filter set.
       href: listHref(s.route),
@@ -352,13 +358,20 @@ function syncNav() {
     // Into the span, not the link: the link also holds the icon the bottom tab
     // bar draws, and `textContent =` would delete it.
     if (item) a.querySelector('.nav-label').textContent = T(item.key);
-    // The two pages with a filter bar link to themselves carrying the screen, so
-    // stepping out to a fund and back through the nav keeps it.
-    if (a.dataset.route === '/fonlar' || a.dataset.route === '/favoriler') {
-      a.setAttribute('href', listHref(a.dataset.route));
-    }
     if (a.dataset.route === current) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
+  }
+  syncListLinks();
+}
+
+/**
+ * The pages with a filter bar link to themselves carrying the screen, so stepping
+ * out to a fund and back through the nav keeps it. Rewritten whenever the screen
+ * is, or the links would go on carrying the one the page was opened with.
+ */
+function syncListLinks() {
+  for (const a of document.querySelectorAll('#main-nav a[data-route], .sub-nav a[data-route]')) {
+    a.setAttribute('href', listHref(a.dataset.route));
   }
 }
 
@@ -578,6 +591,7 @@ function favButton(code, onDone) {
   const btn = h('button', {
     type: 'button',
     class: `fav-btn${on ? ' is-on' : ''}`,
+    dataset: { key: `fav-${code}` },
     'aria-pressed': String(on),
     title: T(on ? 'favoriteRemove' : 'favoriteAdd'),
     'aria-label': `${T(on ? 'favoriteRemove' : 'favoriteAdd')} — ${code}`,
@@ -592,7 +606,59 @@ function favButton(code, onDone) {
   return btn;
 }
 
+/**
+ * Where the keyboard is, in terms that survive a redraw: a key given to the
+ * control, or its id, its link or its words, and which of the ones sharing that.
+ */
+const CONTROLS = 'a[href], button, input, select, [tabindex="0"]';
+const controlKey = (el) => el.dataset.key || el.id || el.getAttribute('href')
+  || `${el.classList[0]} ${el.textContent.trim()}`;
+
+function markFocus(el) {
+  const all = () => [...document.body.querySelectorAll(CONTROLS)];
+  const key = controlKey(el);
+  const twins = () => all().filter((x) => controlKey(x) === key);
+  const kin = () => all().filter((x) => x.classList[0] === el.classList[0]);
+  const nth = twins().indexOf(el);
+  const place = kin().indexOf(el);
+  return () => {
+    if (el.isConnected) return;
+    // The same control if it was redrawn, its neighbour if it is gone.
+    (twins()[nth] ?? kin()[place] ?? kin().at(-1) ?? view).focus({ preventScroll: true });
+  };
+}
+
+/** Redraw something without taking the keyboard away from whatever is in it. */
+function keepFocus(redraw) {
+  const el = document.activeElement;
+  const restore = el && el !== document.body && el !== view ? markFocus(el) : null;
+  redraw();
+  restore?.();
+}
+
+/**
+ * Stars, chips, sort headers and filter rails replace themselves when pressed,
+ * which dropped the keyboard back to the top of the page. One listener hands it
+ * to whatever took the pressed control's place.
+ */
+function keepFocusOnPress() {
+  view.addEventListener('click', (e) => {
+    const el = e.target.closest('button');
+    if (!el) return;
+    const restore = markFocus(el);
+    // After the control's own handler. Nothing to do where that moved the focus.
+    setTimeout(() => { if (document.activeElement === document.body) restore(); });
+  }, true);
+}
+
 function wireChrome() {
+  keepFocusOnPress();
+  // A plain `#view` would be read by the router as a route it does not know.
+  document.querySelector('.skip-link').addEventListener('click', (e) => {
+    e.preventDefault();
+    view.focus();
+  });
+
   document.getElementById('lang-toggle').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-lang]');
     if (!btn) return;
@@ -620,6 +686,7 @@ function wireChrome() {
   const input = document.getElementById('nav-search-input');
   const results = document.getElementById('nav-results');
   let hits = [];
+  let drawn = '';
   let cursor = -1;
 
   const close = () => {
@@ -648,6 +715,7 @@ function wireChrome() {
 
   const draw = () => {
     hits = searchEverything(input.value);
+    drawn = input.value;
     cursor = -1;
     if (!input.value.trim()) return close();
 
@@ -679,6 +747,9 @@ function wireChrome() {
     // which depends on the browser's own rules about what counts as a submitting
     // field. This is the same key doing the same thing on every page.
     if (e.key === 'Enter') {
+      // Typing is debounced, so a quick Enter arrives while the list is still
+      // the previous word's.
+      if (input.value !== drawn) draw();
       if (!hits.length) return;
       e.preventDefault();
       return go(hits[cursor >= 0 ? cursor : 0]);
@@ -906,6 +977,9 @@ let sharePage = null;
 /** Redraw for the portfolio page, so live share prices reach its totals. */
 let portfolioView = null;
 
+/** The same for the pages that only need the exchange: share lists and the map. */
+let sharesView = null;
+
 /** Below this width the ring drops its outside labels and uses a legend. */
 const RING_TIGHT = '(max-width: 620px)';
 
@@ -925,6 +999,9 @@ const QUOTE_TICK_SLACK_MS = 1_000;
 
 /** Whether a scan has ever come back, so the first paint says nothing yet. */
 let quotesTried = false;
+
+/** What each market was last asked for, so a slow answer to an older question is dropped. */
+const quotesWanted = {};
 
 async function loadMarket(market, tickers) {
   try {
@@ -951,6 +1028,7 @@ async function loadMarket(market, tickers) {
  */
 function fetchMarket(market, tickers) {
   const key = `${market}|${tickers ? tickers.join(',') : '*'}`;
+  quotesWanted[market] = key;
   const held = state.quotes?.[market];
   if (held?.key === key && Date.now() - held.fetchedAt < QUOTE_REFRESH_MS - QUOTE_TICK_SLACK_MS) {
     return Promise.resolve();
@@ -963,7 +1041,7 @@ function fetchMarket(market, tickers) {
     // younger than the interval then, so every other tick would be skipped.
     const fetchedAt = Date.now();
     job = loadMarket(market, tickers).then((parsed) => {
-      if (parsed) {
+      if (parsed && quotesWanted[market] === key) {
         state.quotes = { ...state.quotes, [market]: { ...parsed, key, fetchedAt } };
       }
       quotesTried = true;
@@ -992,20 +1070,19 @@ function startQuotes() {
     if (document.hidden) return;
     if (holdingsView) {
       await ensureQuotes(holdingsView.holdings);
-      holdingsView?.draw();
+      keepFocus(() => holdingsView?.draw());
       return;
     }
-    if (sharePage) {
+    // Asked again after the wait: the page may have been left meanwhile.
+    if (sharePage || portfolioView || sharesView) {
       await ensureQuotes(null);
-      sharePage();
+      keepFocus(() => { sharePage?.(); portfolioView?.(); sharesView?.(); });
       return;
     }
-    if (portfolioView) {
-      await ensureQuotes(null);
-      portfolioView();
-      return;
+    if (dashView) {
+      const { codes, draw } = dashView;
+      await loadEstimates(codes, () => keepFocus(draw));
     }
-    if (dashView) await loadEstimates(dashView.codes, dashView.draw);
   };
   setInterval(tick, QUOTE_REFRESH_MS);
   document.addEventListener('visibilitychange', () => {
@@ -1184,7 +1261,9 @@ function renderTape() {
     );
   }
 
-  rail.replaceChildren(
+  // Redrawn every minute, under somebody who may have swiped along it.
+  const along = rail.querySelector('.tape-scroll')?.scrollLeft ?? 0;
+  keepFocus(() => rail.replaceChildren(
     h('div', { class: 'tape-inner' },
       // The funds' date first: it is the subject of every page here, and the
       // market's own stamp stays next to the tiles it labels.
@@ -1201,7 +1280,8 @@ function renderTape() {
             h('span', {}, T('tapeDayChange'))]),
       h('div', { class: 'tape-scroll', role: 'list', 'aria-label': T('marketTape') }, tiles)
     )
-  );
+  ));
+  rail.querySelector('.tape-scroll').scrollLeft = along;
 }
 
 /**
@@ -1276,12 +1356,10 @@ function route() {
   const hash = hashPath();
   const fund = hash.match(/^\/fon\/([A-Za-z0-9]+)$/);
   const share = hash.match(/^\/hisse\/([A-Za-z0-9]+)$/);
-  const versus = hash.match(/^\/karsilastir\/([A-Za-z0-9,]+)$/);
-  // Codes are typed by hand, so `#/fon/tly` has to work — but the pages check
-  // the hash again after every await to drop a stale response, against the
-  // upper-cased code. Rewriting the address to its canonical form here keeps
-  // those checks true. `replaceState` fires no `hashchange`, so this is no
-  // second pass through `route()`.
+  const versus = hash.match(/^\/karsilastir\/?([A-Za-z0-9,]*)$/);
+  // Codes are typed by hand, so `#/fon/tly` has to work, and the address is
+  // rewritten to its canonical form here. `replaceState` fires no
+  // `hashchange`, so this is no second pass through `route()`.
   const coded = fund ?? share ?? versus;
   if (coded && coded[1] !== coded[1].toUpperCase()) {
     const q = hashQuery();
@@ -1290,12 +1368,18 @@ function route() {
   }
   syncNav();
   syncSearchInput();
+  const code = (fund ?? share)?.[1].toUpperCase();
+  const named = [...NAV, ...Object.values(SUB_NAV).flat()].find((s) => s.route === hash);
+  setTitle(code
+    ? [code, state.funds.find((f) => f.c === code)?.n].filter(Boolean).join(' — ')
+    : T(versus ? 'compare' : named?.key ?? 'navDash'));
   // Leaving the dashboard has to drop its refresh loop, or the timer keeps
   // redrawing a page that is no longer there.
   if (hash !== '/') dashView = null;
   if (!share) sharePage = null;
   if (hash !== '/portfoy') portfolioView = null;
   if (!fund) holdingsView = null;
+  sharesView = null;
   if (versus) renderCompare(versus[1].toUpperCase().split(',').filter(Boolean));
   else if (fund) renderDetail(fund[1].toUpperCase());
   else if (share) renderShare(share[1].toUpperCase());
@@ -1309,6 +1393,12 @@ function route() {
   else renderDashboard();
   view.focus({ preventScroll: true });
 }
+
+const setTitle = (name) => { document.title = `${name} · FundHunter`; };
+
+/** In place of figures whose file could not be fetched, which is not "there are none". */
+const loadFailed = () => h('p', { class: 'panel-note' }, `${T('loadError')} `,
+  h('button', { type: 'button', class: 'link-btn', onClick: () => route() }, T('retry')));
 
 /**
  * The windows a chart can be read over. Declared here because both the fund
@@ -1555,7 +1645,8 @@ function renderDashboard() {
   // membership map in meta.json and no request of their own.
   const market = renderMarketPanels();
 
-  const favouritesPane = h('section', { class: 'panel dash-pane' },
+  // Only shares starred: they are on the watchlist, and this pane is about funds.
+  const favouritesPane = !favourites.length && state.favs.size ? null : h('section', { class: 'panel dash-pane' },
     h('div', { class: 'dash-pane-head' },
       h('h2', {}, T('dashFavourites')),
       favourites.length
@@ -1981,9 +2072,24 @@ function renderWatchlist(items, fromFavourites) {
   const draw = () => {
     if (!histories) return;
     const tiles = items.map((item, i) => watchTile(item, histories[i], draw)).filter(Boolean);
+    const old = [...grid.children];
+    if (tiles.length && tiles.length === old.length
+      && tiles.every((t, i) => t.dataset.code === old[i].dataset.code)) {
+      // The same tiles with newer figures: everything but the picker is swapped,
+      // because replacing a picker shuts it under the hand that opened it.
+      return keepFocus(() => tiles.forEach((tile, i) => {
+        const [head, dates] = tile.children;
+        const [from, , to] = dates.children;
+        old[i].className = tile.className;
+        old[i].firstChild.replaceWith(head);
+        old[i].lastChild.firstChild.replaceWith(from);
+        old[i].lastChild.lastChild.replaceWith(to);
+      }));
+    }
     grid.replaceChildren(...(tiles.length
       ? tiles
-      : [h('p', { class: 'panel-note' }, T('noHistory'))]));
+      : [items.every((f) => historyCache.has(f.c))
+        ? h('p', { class: 'panel-note' }, T('noHistory')) : loadFailed()]));
   };
 
   const panel = h('section', { class: 'panel dash-chart' },
@@ -2098,7 +2204,7 @@ function tileFor(item, series, range, share, quote, redraw, fellBack) {
   }, rangesFor(share).map((r) =>
     h('option', { value: r.key, selected: r.key === range }, T(r.labelKey))));
 
-  return h('div', { class: `watch-tile ${signOf(change, shown === 'd1' ? 2 : 1)}` },
+  return h('div', { class: `watch-tile ${signOf(change, shown === 'd1' ? 2 : 1)}`, dataset: { code: item.c } },
     h('a', { class: 'watch-head', href: `#/${share ? 'hisse' : 'fon'}/${item.c}`, title: item.n },
       h('span', { class: 'watch-top' },
         // A watchlist mixes the two: a share wears its own company's mark, a
@@ -2176,7 +2282,9 @@ function renderList(page = state.page) {
     // send the page straight back here.
     const shareCodes = [...state.favs]
       .filter((c) => isShareCode(c) && (!shares || shares.byCode.has(c)));
-    const hasFunds = state.results.length > 0;
+    // Of the starred funds, not of what the filters leave of them: those are on
+    // the page to be cleared, and "you have none" is not what they mean.
+    const hasFunds = state.funds.some((f) => state.favs.has(f.c));
     view.replaceChildren(
       renderFavHead(),
       ...(hasFunds ? [renderToolbar(), renderTable()] : []),
@@ -2205,6 +2313,7 @@ function applyAndRefresh() {
   // Every control on the page ends up here, so this is where the screen becomes
   // a link. Written before the chips are redrawn, since both read the same state.
   syncScreenUrl();
+  document.getElementById('prefs-notes')?.replaceWith(prefsNotes());
   const chips = document.getElementById('active-chips');
   if (chips) chips.replaceWith(renderActiveChips());
   // Chips wrapping onto a second line changes the toolbar's height, and the
@@ -2245,7 +2354,9 @@ const hashQuery = () => {
 };
 
 /**
- * A link to one of the list pages carrying the screen currently in force.
+ * A link to one of the list pages carrying the screen currently in force: the
+ * funds' for the two fund lists, the shares' own for theirs, none for a page
+ * that has no filters.
  *
  * The nav, the sub-nav and every back link use it, so moving between the fund
  * list, the favourites and a fund page does not silently drop a filter set —
@@ -2253,7 +2364,9 @@ const hashQuery = () => {
  * links to itself with.
  */
 function listHref(route) {
-  const q = encodeScreen(state);
+  const q = route === '/hisseler' ? encodeShareView(shareView)
+    : route === '/fonlar' || route === '/favoriler' ? encodeScreen(state)
+      : '';
   return `#${route}${q ? `?${q}` : ''}`;
 }
 
@@ -2303,6 +2416,7 @@ function syncScreenUrl() {
   if (state.page !== 'list' && state.page !== 'favs') return;
   const q = encodeScreen(state);
   const next = `#${state.page === 'favs' ? '/favoriler' : '/fonlar'}${q ? `?${q}` : ''}`;
+  syncListLinks();
   if (next === location.hash) return;
   history.replaceState(null, '', next);
   syncSavedScreens();
@@ -2496,6 +2610,7 @@ function renderFavShares(codes) {
     // Same single scan as everywhere else, so the prices here and on the share
     // list are the same prices.
     ensureQuotes(null).then(draw);
+    sharesView = draw;
   });
 
   // A code saved before a listing was delisted still counts here, and the table
@@ -2656,7 +2771,7 @@ function renderActiveChips() {
         h('button', {
           type: 'button', class: 'active-chip',
           'aria-label': `${T('reset')}: ${a.label}`,
-          onClick: () => { a.clear(); applyAndRefresh(); },
+          onClick: () => { a.clear(); applyAndRefresh(); redrawFilterPanel(); },
         }, a.label, h('span', { class: 'chip-x', 'aria-hidden': 'true' }, '×'))
       )
     ),
@@ -2666,6 +2781,12 @@ function renderActiveChips() {
             T('clearAll')))
       : null
   );
+}
+
+/** The controls again, after something other than a control changed the screen. */
+function redrawFilterPanel() {
+  document.getElementById('filter-panel')
+    ?.replaceChildren(renderScreens(), renderFilters(), renderPrefs());
 }
 
 function resetFilters() {
@@ -2706,14 +2827,14 @@ function renderToolbar() {
   // table you are already looking at. Built once with the toolbar — a redraw on
   // every keystroke would take the caret out of it — so `applyAndRefresh`, which
   // deliberately leaves the toolbar alone, is what typing calls.
-  const page = state.page;
+  const here = samePage();
   const search = h('input', {
     type: 'search', class: 'list-search', id: 'list-search', value: state.filters.search,
     placeholder: T('searchFunds'), 'aria-label': T('searchFunds'),
     onInput: debounce((e) => {
       // The debounce can outlive the list: navigating away inside the window
       // would otherwise apply the filter and rewrite the URL to `#/fonlar`.
-      if (state.page !== page) return;
+      if (!here()) return;
       state.filters.search = e.target.value;
       syncSearchInput();
       applyAndRefresh();
@@ -2855,7 +2976,7 @@ function renderFilters() {
           applyAndRefresh();
         },
       },
-        [5, 10, 25, 50].map((n) =>
+        THEME_STEPS.map((n) =>
           h('option', { value: n, selected: (f.minTheme ?? MIN_THEME) === n },
             T('themeShareOf', { n: fmtNum(n, state.lang, 0) })))
       )
@@ -2871,13 +2992,6 @@ function renderFilters() {
  */
 function renderPrefs() {
   const p = state.prefs;
-  // The hurdle quoted must be the one actually used, over the chosen window.
-  const hz = horizonOf(p.horizon);
-  const cash = cashReturnFor(scoringContext(), hz.key);
-  const basis = state.meta?.cashBasis?.[hz.key];
-  // Counted off the universe rather than the filtered list: this is a fact about
-  // the window, not about whatever else is switched on.
-  const covered = state.funds.reduce((n, f) => n + (f.r?.[hz.key] != null ? 1 : 0), 0);
 
   const pick = (id, labelText, options, current, onPick, note = null) =>
     h('div', { class: 'field' },
@@ -2898,7 +3012,7 @@ function renderPrefs() {
     h('p', { class: 'eyebrow prefs-title' }, T('prefs')),
     h('div', { class: 'prefs-row' },
       pick('risk', T('riskTolerance'),
-        [['', T('all')], ...[2, 3, 4, 5, 6, 7].map((n) => [n, T('riskUpTo', { n })])],
+        [['', T('all')], ...RISK_STEPS.map((n) => [n, T('riskUpTo', { n })])],
         p.maxRisk ?? '', (v) => { p.maxRisk = v ? Number(v) : null; }),
 
       // The horizon drives the return column, the money-market hurdle and the
@@ -2910,7 +3024,7 @@ function renderPrefs() {
       // Two rates exist and nothing in between, so the override offers those and
       // not a made-up ladder of percentages.
       pick('tax', T('taxPref'),
-        [['default', T('taxDefault')], ['0', T('taxNone')], ['0.175', '%17,5']],
+        [['default', T('taxDefault')], ['0', T('taxNone')], ['0.175', fmtPct(17.5, state.lang, { digits: 1 })]],
         p.tax, (v) => { p.tax = v; }, T('taxPrefNote')),
 
       pick('stance', T('stanceLabel'),
@@ -2919,7 +3033,7 @@ function renderPrefs() {
         p.stance, (v) => { p.stance = v; }),
 
       pick('fee', T('maxFeeLabel'),
-        [['', T('all')], ...[0.5, 1, 1.5, 2, 3].map((n) =>
+        [['', T('all')], ...FEE_STEPS.map((n) =>
           [n, T('feeUpTo', { n: fmtNum(n, state.lang, n % 1 ? 1 : 0) })])],
         p.maxFee ?? '', (v) => { p.maxFee = v ? Number(v) : null; }),
 
@@ -2981,6 +3095,21 @@ function renderPrefs() {
         h('span', {}, T('tradeableOnly'))
       )
     ),
+    prefsNotes()
+  );
+}
+
+/** The hurdle the ranking is using, on the horizon chosen above it. */
+function prefsNotes() {
+  // The hurdle quoted must be the one actually used, over the chosen window.
+  const hz = horizonOf(state.prefs.horizon);
+  const cash = cashReturnFor(scoringContext(), hz.key);
+  const basis = state.meta?.cashBasis?.[hz.key];
+  // Counted off the universe rather than the filtered list: this is a fact about
+  // the window, not about whatever else is switched on.
+  const covered = state.funds.reduce((n, f) => n + (f.r?.[hz.key] != null ? 1 : 0), 0);
+
+  return h('div', { id: 'prefs-notes' },
     h('p', { class: 'prefs-note' },
       cash != null
         ? T('cashHurdle', { period: T(hz.labelKey), n: fmtNum(cash, state.lang, 1) })
@@ -3099,7 +3228,9 @@ function appendRows(body) {
   const rows = state.results.slice(body.childElementCount, state.visible);
   // On the favourites page, un-starring must remove the row rather than leave a
   // fund on a list it is no longer on.
-  const onToggle = state.page === 'favs' ? () => renderList() : null;
+  const onToggle = state.page === 'favs'
+    ? () => { const y = window.scrollY; renderList(); window.scrollTo({ top: y }); }
+    : null;
   for (const f of rows) {
     const { segments } = compositionSegments(f.g, groupIds);
     body.append(
@@ -3383,6 +3514,8 @@ function dividendSteps() {
   const market = state.meta?.marketYield;
   const steps = new Set([1, 2, 3, 4]);
   if (Number.isFinite(market) && market > 0) steps.add(market);
+  // A link or a saved screen can carry the yield of the day it was made.
+  if (state.prefs.minDividend != null) steps.add(state.prefs.minDividend);
   return [...steps].sort((a, b) => a - b);
 }
 
@@ -3632,8 +3765,6 @@ function renderCrashEpisodes(episodes) {
 
 async function renderDetail(code) {
   const here = newPage();
-  // Set even for a code that does not resolve: every async callback still in
-  // flight from the previous page checks this before drawing over the view.
   state.page = 'detail';
   const fund = state.funds.find((f) => f.c === code);
   if (!fund) {
@@ -3647,14 +3778,18 @@ async function renderDetail(code) {
 
   // Holdings are a separate file per fund and only exist for funds whose KAP
   // report could be read, so a miss here is ordinary and silent.
+  // A request that failed is a different thing, and is said where it is missed.
+  let unread = false;
   const [history, holdings] = await Promise.all([
     fetch(`${DATA}/history/${code}.jsonl`)
-      .then((r) => (r.ok ? r.text() : ''))
+      .then((r) => {
+        if (r.status === 404) return '';
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.text();
+      })
       .then(parseJsonl)
-      .catch(() => []),
-    fetch(`${DATA}/holdings/${code}.json`)
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null),
+      .catch(() => { unread = true; return []; }),
+    loadHoldings(code),
   ]);
   // A late-arriving fetch must not overwrite a page the user already left.
   if (!here()) return;
@@ -3728,7 +3863,7 @@ async function renderDetail(code) {
           withMixRing(
             prices.length > 5
               ? renderFundChart(fund, prices)
-              : h('p', { class: 'panel-note' }, T('noHistory')),
+              : unread ? loadFailed() : h('p', { class: 'panel-note' }, T('noHistory')),
             renderMixRing(segments)
           ),
           renderVsCash(fund),
@@ -3754,7 +3889,9 @@ async function renderDetail(code) {
         panels: [
           renderComposition(fund, segments, latestAlloc, hasNegative),
           renderThemes(fund),
-          renderHoldings(holdings),
+          holdings || holdingsCache.has(code)
+            ? renderHoldings(holdings)
+            : h('section', { class: 'panel' }, h('h2', {}, T('holdings')), loadFailed()),
           allocRows.length > 2 ? renderAllocHistory(allocRows) : null,
         ],
       },
@@ -4810,17 +4947,7 @@ async function renderMarket() {
   if (loaded) {
     drawMap();
     ensureQuotes(null).then(() => { if (here()) drawMap(); });
-    // The layout is in real pixels, so a resize has to redo it. Cheap — a
-    // hundred rectangles over nineteen groups — and the listener drops itself
-    // the moment the box it was drawing into leaves the page.
-    const onResize = debounce(() => {
-      if (!document.getElementById('market-map')) {
-        window.removeEventListener('resize', onResize);
-        return;
-      }
-      drawMap();
-    }, 200);
-    window.addEventListener('resize', onResize);
+    sharesView = drawMap;
   }
   window.scrollTo({ top: 0 });
 }
@@ -4845,6 +4972,11 @@ function moveColor(change, ceiling = 80) {
  * At 55 both themes clear it, and the colour still runs a full gradient.
  */
 const THEME_TILE_CEILING = 55;
+
+// The layout is in real pixels, so a resize has to redo it. Cheap — a hundred
+// rectangles over nineteen groups — and nothing at all while the map is not on
+// screen, so one listener serves every visit.
+window.addEventListener('resize', debounce(() => drawMap(), 200));
 
 /**
  * Borsa İstanbul as a map: area is what a company is worth, colour is what it
@@ -5017,7 +5149,7 @@ const COMPARE_FACTS = [
 async function renderCompare(codes) {
   const here = newPage();
   state.page = 'compare';
-  const picked = codes
+  const picked = [...new Set(codes)]
     .map((c) => state.funds.find((f) => f.c === c))
     .filter(Boolean)
     .slice(0, COMPARE_MAX);
@@ -5050,8 +5182,8 @@ async function renderCompare(codes) {
     ? renderChart({
         raw,
         titleKey: 'compareChart',
-        series: picked.filter((f) => raw[f.c]).map((f, i) => ({
-          key: f.c, color: compareColor(i), width: 2, prefix: '₺', tipDigits: 4,
+        series: picked.filter((f) => raw[f.c]).map((f) => ({
+          key: f.c, color: compareColor(picked.indexOf(f)), width: 2, prefix: '₺', tipDigits: 4,
           axisDigits: null, name: () => f.c,
         })),
       })
@@ -5112,6 +5244,10 @@ function compareAdd(picked) {
         if (!code) return;
         if (!state.funds.some((f) => f.c === code)) {
           error.textContent = T('compareUnknown');
+          return;
+        }
+        if (picked.some((f) => f.c === code)) {
+          error.textContent = T('compareAlready');
           return;
         }
         if (picked.length >= COMPARE_MAX) {
@@ -5249,6 +5385,7 @@ function compareButton(code, onDone) {
   const btn = h('button', {
     type: 'button',
     class: `cmp-btn${on ? ' is-on' : ''}`,
+    dataset: { key: `cmp-${code}` },
     'aria-pressed': String(on),
     title: T(on ? 'compareRemove' : 'compareAdd'),
     'aria-label': `${T(on ? 'compareRemove' : 'compareAdd')} — ${code}`,
@@ -5430,6 +5567,22 @@ function loadShares() {
 const shareOf = (code) => shares?.byCode.get(code) ?? null;
 
 /**
+ * The fund a holdings row is units of, or null.
+ *
+ * The build's own resolution first. Failing that the first word of the code, but
+ * only on a row filed as a fund and not listed in New York: three letters are a
+ * fund code here and a ticker there, so "IBM US", "IAU" and a bare "GBP" of cash
+ * each have a fund that shares their name.
+ */
+function heldFund(row) {
+  const known = (code) => state.funds.some((f) => f.c === code);
+  if (row.ref && known(row.ref)) return row.ref;
+  if (row.group !== 'funds' || listingOf(row)?.market === 'us') return null;
+  const first = String(row.code ?? '').trim().toUpperCase().split(/[\s/,;.-]+/)[0];
+  return known(first) ? first : null;
+}
+
+/**
  * A holdings row's code as a link to whatever the row actually is.
  *
  * A filing lists three kinds of thing that have a page here, and they need three
@@ -5451,13 +5604,10 @@ const shareOf = (code) => shares?.byCode.get(code) ?? null;
  */
 function holdingLink(position) {
   const text = position.code ?? '—';
-  const first = String(position.code ?? '').trim().toUpperCase().split(/[\s/,;.-]+/)[0];
 
   // A fund's own code beats anything else the row could be: it is exact, and the
   // fund page has more on it than a price ever will.
-  const fundCode = position.ref && state.funds.some((f) => f.c === position.ref)
-    ? position.ref
-    : state.funds.some((f) => f.c === first) ? first : null;
+  const fundCode = heldFund(position);
   if (fundCode) return h('a', { class: 'holding-link', href: `#/fon/${fundCode}` }, text);
 
   const listing = listingOf(position);
@@ -5669,6 +5819,7 @@ async function renderShareList() {
   // The whole exchange comes back in one request, so every row on the page is
   // priced by a single call.
   ensureQuotes(null).then(() => { if (here()) drawShares(); });
+  sharesView = drawShares;
 }
 
 /**
@@ -5682,6 +5833,7 @@ function syncShareUrl() {
   if (state.page !== 'shares') return;
   const q = encodeShareView(shareView);
   const next = `#/hisseler${q ? `?${q}` : ''}`;
+  syncListLinks();
   if (next !== location.hash) history.replaceState(null, '', next);
 }
 
@@ -5903,17 +6055,14 @@ function drawShares(fresh = false) {
       SHARE_COLUMNS.map((col) => {
         const on = shareView.sort.key === col.key;
         return h('th', {
-          class: 'col-figure num-cell sortable',
-          role: 'button',
-          tabindex: '0',
+          class: 'col-figure num-cell',
           'aria-sort': on ? (shareView.sort.dir === 'asc' ? 'ascending' : 'descending') : null,
+        }, h('button', {
+          type: 'button', class: 'sort-btn', dataset: { key: `sort-${col.key}` },
           onClick: () => sortBy(col),
-          onKeydown: (e) => {
-            if (e.key !== 'Enter' && e.key !== ' ') return;
-            e.preventDefault();
-            sortBy(col);
-          },
-        }, T(col.labelKey), on ? h('span', { class: 'sort-arrow' }, shareView.sort.dir === 'asc' ? ' ↑' : ' ↓') : null);
+        }, T(col.labelKey), on
+          ? h('span', { class: 'sort-arrow', 'aria-hidden': 'true' }, shareView.sort.dir === 'asc' ? ' ↑' : ' ↓')
+          : null));
       })
     )
   );
@@ -5925,7 +6074,7 @@ function drawShares(fresh = false) {
     rows.length
       ? h('div', { class: 'table-wrap' },
           h('table', { class: 'funds share-table' }, head,
-            h('tbody', {}, rows.slice(0, shareView.visible).map(shareRow))))
+            h('tbody', {}, rows.slice(0, shareView.visible).map((s) => shareRow(s)))))
       : h('div', { class: 'table-wrap' },
           h('div', { class: 'state-msg' }, h('p', {}, T('noResults')))),
     rows.length > shareView.visible
@@ -5992,6 +6141,7 @@ async function renderShare(code) {
       h('a', { class: 'back-link', href: '#/hisseler' }, `← ${T('navShares')}`)));
     return;
   }
+  setTitle(`${stock.c} — ${stock.n}`);
 
   // Both in flight at once: the statements are a separate file and waiting for
   // one after the other would put the page a round trip further away.
@@ -6010,7 +6160,7 @@ async function renderShare(code) {
   // h() skips nullish children; this is the one place that does not.
   view.replaceChildren(...[
     h('div', { class: 'detail-head' },
-      h('a', { class: 'back-link', href: '#/hisseler' }, `← ${T('navShares')}`),
+      h('a', { class: 'back-link', href: listHref('/hisseler') }, `← ${T('navShares')}`),
       h('div', { class: 'detail-id' },
         mark('stock', stock.c),
         h('div', { class: 'detail-code num' }, stock.c),
@@ -6047,7 +6197,8 @@ async function renderShare(code) {
     shareFigures(stock),
     history.length > 5
       ? renderShareChart(stock, history)
-      : h('section', { class: 'panel' }, h('p', { class: 'panel-note' }, T('noHistory'))),
+      : h('section', { class: 'panel' }, historyCache.has(code)
+        ? h('p', { class: 'panel-note' }, T('noHistory')) : loadFailed()),
     // Before the statements, because it is the reason to read them sceptically.
     shareBoard(stock),
     // What the company earns comes before what the market charges for it: the
@@ -7462,8 +7613,8 @@ function lookLink(row) {
   const text = row.code ?? row.isin ?? '—';
   // A share bought directly is already a company, and needs no resolving.
   if (row.direct) return h('a', { class: 'code-link num', href: `#/hisse/${row.code}` }, text);
-  const target = row.ref ?? row.code;
-  if (target && state.funds.some((f) => f.c === target)) {
+  const target = heldFund(row);
+  if (target) {
     return h('a', { class: 'code-link num', href: `#/fon/${target}` }, text);
   }
   // Same resolution the holdings table links on, and the same refusal to link a
@@ -7487,7 +7638,7 @@ const SPEC_VALUE = {
   runUp: (v) => fmtPct(v, state.lang, { signed: true, digits: 0 }),
   thinFloat: (v) => fmtPct(v, state.lang, { digits: 1 }),
   concentrated: (v) => fmtPct(v, state.lang, { digits: 1 }),
-  noEarnings: (v) => (v == null ? null : `F/K ${fmtNum(v, state.lang, 0)}`),
+  noEarnings: (v) => (v == null ? null : `${T('peRatio')} ${fmtNum(v, state.lang, 0)}`),
   richBook: (v) => `${fmtNum(v, state.lang, 1)}×`,
   violent: (v) => fmtPct(v, state.lang, { digits: 1 }),
 };
@@ -7676,10 +7827,11 @@ function renderFinancials(stock, fin) {
     type: 'button', class: 'fin-real', 'aria-pressed': 'false',
     title: T('realTermsHint'),
     onClick: () => {
-      real = !real;
+      const on = !real;
       // The file is 2KB and only this panel wants it, so it is fetched on the
-      // first press rather than on every share page.
-      loadCpi().then(() => draw());
+      // first press rather than on every share page. Without it nothing changes,
+      // the button included, and the next press asks again.
+      loadCpi().then((data) => { real = on && !!data; draw(); });
     },
   }, T('realTerms'));
 
