@@ -7,12 +7,15 @@
 // static, all of it changes once a night, and a browser that already has
 // yesterday's copy should not be waiting on the network to draw a page.
 //
-// Three rules, and the differences between them are the whole design:
+// Four rules, and the differences between them are the whole design:
 //
 //   the document      network first. A deploy has to be able to reach people.
 //                     The cached copy is the fallback, not the default.
 //   data/             network first, for the same reason and more urgently.
 //                     See below.
+//   the source        from cache immediately, and replaced as ONE set. The
+//                     modules import from each other, so a new ui.js over an old
+//                     core.js is not an old page, it is a blank one.
 //   everything else   stale while revalidate: answer from cache immediately,
 //   same-origin       fetch in the background, keep the new copy for next time.
 //   cross-origin      never touched. The live tape and the quote scan are the
@@ -36,7 +39,10 @@
 
 // Bump to retire every previous cache. There is no build step and no hashed
 // filenames, so this constant is the only thing that can force one.
-const VERSION = 'fh-v3';
+const VERSION = 'fh-v4';
+
+/** Where a newer set of the source waits until the next page load takes it. */
+const PENDING = `${VERSION}-next`;
 
 /** Paths whose freshness is the point, and the one subtree inside them that is not. */
 const DATA = /\/data\//;
@@ -48,30 +54,80 @@ const DATA_TIMEOUT_MS = 3000;
 /**
  * What is worth having before it is asked for.
  *
- * The shell and the two files every single page needs. Deliberately NOT
- * funds.json: it is the biggest thing here, and precaching it would make the
- * first visit slower to serve a second visit that may never come.
+ * The source, and the rest of the shell. Deliberately NOT funds.json: it is the
+ * biggest thing here, and precaching it would make the first visit slower to
+ * serve a second visit that may never come.
  */
-const SHELL = [
-  './',
-  './index.html',
+const CODE = [
   './core.js',
   './ui.js',
   './analytics.js',
   './quotes.js',
   './live.js',
   './styles.css',
+];
+const SHELL = [
+  './',
+  './index.html',
   './icon.svg',
   './site.webmanifest',
 ];
 
+const isCode = (url) => CODE.some((file) => url.pathname === new URL(file, self.location.href).pathname);
+
+/**
+ * The whole source, or an error if any one file of it would not come.
+ *
+ * The cache mode is not decoration: GitHub Pages lets a browser reuse a file for
+ * ten minutes without asking, so a plain fetch straight after a deploy fills a
+ * new cache with the old source.
+ */
+function fetchCode(mode) {
+  return Promise.all(CODE.map(async (file) => {
+    const response = await fetch(new Request(file, { cache: mode }));
+    if (!response.ok) throw new Error(`${file}: HTTP ${response.status}`);
+    return [file, response];
+  }));
+}
+
+const putAll = (cache, files) =>
+  Promise.all(files.map(([file, response]) => cache.put(file, response)));
+
+/** Look for a newer source behind a page load, and set it aside for the next one. */
+async function refreshCode() {
+  try {
+    const files = await fetchCode('no-cache');
+    await putAll(await caches.open(PENDING), files);
+  } catch {
+    // One file short is no set at all; the one in use stays as it is.
+  }
+}
+
+/**
+ * Take the set that was put aside, if all of it is there.
+ *
+ * Done before a document is answered and never in the middle of a page, which is
+ * the only moment when nobody has half of the old one.
+ */
+async function takePending() {
+  const next = await caches.open(PENDING);
+  const files = await Promise.all(CODE.map(async (file) => [file, await next.match(file)]));
+  if (files.some(([, response]) => !response)) return;
+  await putAll(await caches.open(VERSION), files);
+  await caches.delete(PENDING);
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
+    // The source all together: without every file of it there is no version to
+    // install, the previous worker carries on, and the browser tries again.
+    const code = await fetchCode('reload');
     const cache = await caches.open(VERSION);
-    // Individually, and tolerantly: `addAll` rejects the whole install if any
-    // single file 404s, which would leave the worker permanently uninstalled
-    // over one renamed asset.
-    await Promise.all(SHELL.map((url) => cache.add(url).catch(() => {})));
+    await putAll(cache, code);
+    // The rest individually, and tolerantly: a renamed icon must not leave the
+    // worker permanently uninstalled.
+    await Promise.all(SHELL.map((url) =>
+      cache.add(new Request(url, { cache: 'reload' })).catch(() => {})));
     await self.skipWaiting();
   })());
 });
@@ -107,7 +163,11 @@ self.addEventListener('fetch', (event) => {
   // The document: network first, so a deploy is not held back by a cache. The
   // cached copy answers only when the network cannot.
   if (request.mode === 'navigate') {
+    // Never a reason for the page not to open: a full disk leaves the old set.
+    const taken = takePending().catch(() => {});
+    event.waitUntil(taken.then(refreshCode));
     event.respondWith((async () => {
+      await taken;
       try {
         return await keep(request, await fetch(request));
       } catch {
@@ -153,11 +213,20 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Everything else same-origin: the source files, the stylesheet, the logos.
-  // Answer from cache at once and refresh behind it. Being a visit behind is
-  // the right trade here in a way it never was for the data — nothing in this
-  // group is a figure anybody reads, and a deploy still reaches people through
-  // the document rule above and the VERSION bump that goes with it.
+  // The source, from the set in use. A file missing from it is not kept when it
+  // comes: on its own it could be of another version than the rest.
+  if (isCode(url)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(VERSION);
+      return (await cache.match(request)) ?? fetch(request);
+    })());
+    return;
+  }
+
+  // Everything else same-origin: the logos, the icon, the manifest. Answer from
+  // cache at once and refresh behind it. Being a visit behind is the right trade
+  // here in a way it never was for the data — nothing in this group is a figure
+  // anybody reads.
   event.respondWith((async () => {
     const cached = await caches.match(request);
     const network = fetch(request)

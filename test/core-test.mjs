@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
 
 import {
   fold, fmtMoney, fmtPct, fmtPoints, fmtInt, parseJsonl, filterFunds, sortFunds, LEVERED_FROM, CRASH_PROOF_FROM, THEME_IDS, MIN_THEME,
@@ -16,9 +17,11 @@ import {
   aggregateHoldings, groupHoldings, holdingGroupOf, HOLDING_GROUPS,
   queryMatcher, MATCH,
   squarify,
+  EXPOSURE_IDS, decimal, sellableOn, soldTooEarly,
   dataFreshness, marketClosureBound, fundLags, LAGGING_SHARE,
   HEARTBEAT_HOURS, CLOSURE_MIN_DAYS, CLOSURE_MAX_DAYS,
 } from '../core.js';
+import { usableFiling } from '../quotes.js';
 import {
   LIVE_SOURCE, LIVE_REFRESH_MS, LIVE_STALE_MS, liveRequestUrl, parseLiveQuotes, liveClock, freshLive,
 } from '../live.js';
@@ -373,6 +376,19 @@ test('cheapest-first sorting puts unknown fees last, not first', () => {
   );
 });
 
+test('a fund with no figure sorts last in both directions', () => {
+  const funds = [
+    { c: 'NONE', r: {}, expenseRatio: null },
+    { c: 'LOW', r: { y1: -5 }, expenseRatio: 1 },
+    { c: 'HIGH', r: { y1: 40 }, expenseRatio: 3 },
+  ];
+  const order = (key, dir) => sortFunds(funds, key, dir).map((f) => f.c).join();
+  assert.equal(order('ret1y', 'desc'), 'HIGH,LOW,NONE');
+  assert.equal(order('ret1y', 'asc'), 'LOW,HIGH,NONE');
+  assert.equal(order('fee', 'asc'), 'LOW,HIGH,NONE');
+  assert.equal(order('fee', 'desc'), 'HIGH,LOW,NONE');
+});
+
 test('sortFunds orders by the requested key and is stable on ties', () => {
   const funds = [
     fund({ c: 'B', sz: 100, r: { m1: 5 } }),
@@ -465,6 +481,15 @@ test('returnOver needs history that covers the horizon, less one closure', () =>
   // A week's return measured across a 9-day bayram closure still answers.
   const closure = [['2026-03-27', 100], ['2026-04-05', 103]];
   assert.equal(returnOver(closure, 7), 3);
+});
+
+test('returnOver refuses a base far older than the horizon', () => {
+  // FKH printed nothing for four months, and the closest price to 91 days back
+  // was 137 days old: +414% was shown as a 3-month return.
+  const hole = [['2026-08-07', 10], ['2026-12-20', 51], ['2026-12-22', 51.4]];
+  assert.equal(returnOver(hole, 91), null);
+  // A closure's worth over is still the horizon's own return.
+  assert.equal(returnOver([['2026-08-01', 100], ['2026-11-08', 110]], 91), 10);
 });
 
 test('volatility annualises daily moves and needs enough data', () => {
@@ -748,6 +773,10 @@ test('parseLiveQuotes refuses junk rather than publishing it as a price', () => 
   assert.equal(parseLiveQuotes({ USD: { Selling: 0 } }), null);
   assert.equal(parseLiveQuotes({ USD: { Selling: -3 } }), null);
   assert.equal(parseLiveQuotes({ USD: { Selling: 'abc' } }), null);
+  // Number(null) is 0, which made an absent change "0%" and an absent ask a price
+  // of zero that never fell back to the bid.
+  assert.deepEqual(parseLiveQuotes({ USD: { Selling: null, Buying: 47.8, Change: null } }).quotes.usdtry,
+    { price: 47.8, change: null });
 });
 
 test('parseLiveQuotes keeps whatever parses when the feed is partial', () => {
@@ -827,6 +856,30 @@ test('prevWeight is taken once per position, never summed over its split rows', 
   assert.equal(row.prevWeight, 0.53);
 });
 
+test('one identifier in two buckets is two positions', () => {
+  // BON holds TRT061228T16 outright and lends cash against the same bond.
+  // Merged, 65% cash read as debt.
+  const rows = aggregateHoldings([
+    { code: 'TRT061228T16', isin: 'TRT061228T16', weight: 4.67, prevWeight: 5.18, group: 'BORÇLANMA SENETLERİ' },
+    { code: 'TRT061228T16', isin: 'TRT061228T16', weight: 64.95, prevWeight: 5.18, group: 'T.REPO' },
+  ]);
+  assert.deepEqual(rows.map((r) => [r.group, r.weight]), [['cash', 64.95], ['debt', 4.67]]);
+  // Last month's figure is the identifier's total, so it is neither row's.
+  assert.ok(rows.every((r) => r.prevWeight === null && r.prevUnknown));
+});
+
+test('deposits at different banks are different positions', () => {
+  // RS1 files three banks under one generic code, which read as one at 35.99%.
+  const at = (name, weight) =>
+    ({ code: 'Vadeli Mevduat TL -', isin: null, weight, prevWeight: null, group: 'VADELİ MEVDUAT', name });
+  const rows = aggregateHoldings([
+    at('Halkbank', 20), at('Fibabanka', 6), at('İş Bankası', 9), at('Halkbank1,250,000.50', 1),
+  ]);
+  assert.deepEqual(rows.map((r) => [r.name, r.weight]),
+    [['Halkbank1,250,000.50', 21], ['İş Bankası', 9], ['Fibabanka', 6]]);
+  assert.ok(rows.every((r) => !r.prevUnknown), 'nothing was filed last month, so nothing is unknown');
+});
+
 test('the sixty group labels filers use collapse into nine buckets', () => {
   // Every one of these appears in the committed filings. "BORÇLANMA SENETLERİ",
   // "FİNANSMAN BONOLARI", "DEVLET TAHVİLİ VE" and "DÖVİZE ENDEKSLİ TAHVİLLER"
@@ -857,6 +910,19 @@ test('the sixty group labels filers use collapse into nine buckets', () => {
     [{ group: 'VİOP Nakit Teminatı' }, 'derivatives'],
     [{ group: 'TÜREV', subgroup: 'Forward' }, 'derivatives'],
     [{ group: 'Call Alım' }, 'derivatives'],
+    // A repo commitment, not the bond behind it: TEFAS counts RRP as 100% cash.
+    [{ group: 'Taahhüt Sözleşmesi Satış' }, 'cash'],
+    [{ group: 'TPP BORÇLANMA', subgroup: 'TPP BORÇLANMA' }, 'cash'],
+    // The label arrives in the subgroup when the filer leaves the group blank.
+    [{ group: null, subgroup: 'TPP' }, 'cash'],
+    [{ group: null, subgroup: 'Kısa' }, 'derivatives'],
+    [{ group: null, subgroup: 'VIOP Nakit Teminatı' }, 'derivatives'],
+    [{ group: 'ÖZEL SEKTÖR' }, 'debt'],
+    [{ group: null, subgroup: 'Özel Sektör' }, 'debt'],
+    [{ group: null, subgroup: 'Özel Sektör Kira Sertifikaları' }, 'lease'],
+    [{ group: 'DÖVİZE ENDEKSLİ' }, 'debt'],
+    [{ group: 'VDMK' }, 'debt'],
+    [{ group: 'YABANCI SABİT GETİRİLİ MENKUL KIYMETLER' }, 'debt'],
   ];
   for (const [holding, want] of cases) {
     assert.equal(holdingGroupOf(holding), want, JSON.stringify(holding));
@@ -877,6 +943,41 @@ test('the sixty group labels filers use collapse into nine buckets', () => {
   assert.equal(holdingGroupOf({ group: 'BİR ŞEY' }), 'other');
   assert.equal(holdingGroupOf({}), 'other');
   assert.equal(holdingGroupOf(null), 'other');
+});
+
+test('our cash and debt agree with what TEFAS says the fund holds', async () => {
+  // TEFAS publishes its own split daily and a filing is monthly, so a fund that
+  // traded in between may differ. What may not happen again is a whole label
+  // sitting in the wrong bucket: 46 funds read as debt while TEFAS had them in
+  // cash, or the reverse, before "Taahhüt Sözleşmesi" and repo collateral moved.
+  const dir = new URL('../data/', import.meta.url);
+  let funds;
+  try {
+    funds = JSON.parse(await fs.readFile(new URL('funds.json', dir), 'utf8'));
+  } catch {
+    return; // data is built by a script; skip when it has not been.
+  }
+  let compared = 0;
+  const swapped = [];
+  for (const fund of funds) {
+    if (!fund.g) continue;
+    let filing;
+    try {
+      filing = JSON.parse(await fs.readFile(new URL(`holdings/${fund.c}.json`, dir), 'utf8'));
+    } catch {
+      continue;
+    }
+    if (!usableFiling(filing.holdings)) continue;
+    compared++;
+    const ours = Object.fromEntries(
+      groupHoldings(aggregateHoldings(filing.holdings)).map((g) => [g.id, g.weight]));
+    const cash = (ours.cash ?? 0) - (fund.g.cash ?? 0);
+    const debt = (ours.debt ?? 0) - (fund.g.govDebt ?? 0) - (fund.g.corpDebt ?? 0);
+    if (Math.abs(cash) > 20 && Math.abs(debt) > 20 && cash * debt < 0) swapped.push(fund.c);
+  }
+  if (!compared) return;
+  assert.ok(swapped.length / compared < 0.02,
+    `${swapped.length} of ${compared} funds swap cash and debt: ${swapped.slice(0, 20)}`);
 });
 
 test('groups are ordered by weight and every id has a label', () => {
@@ -919,6 +1020,58 @@ test('fmtPoints can drop the unit for a column that states it once', () => {
 });
 
 // ---------------------------------------------------------------- search
+
+test('a circumflexed capital folds like its small letter', () => {
+  assert.equal(fold('KÂR PAYI'), 'kar payi');
+  assert.equal(fold('ÎÛ'), 'iu');
+  assert.equal(queryMatcher('KÂR')('FKH', 'QNB PORTFÖY KAR PAYI ÖDEYEN FON') != null, true);
+});
+
+test('no string is defined twice', async () => {
+  // A second `portfolio` silently replaced the first, and "Portföy dağılımı"
+  // became "Portföy" with nothing to say so: a duplicate key is legal JavaScript.
+  const source = await fs.readFile(new URL('../core.js', import.meta.url), 'utf8');
+  for (const lang of LANGS) {
+    const block = source.split(`\n  ${lang}: {\n`)[1]?.split('\n  },\n')[0];
+    assert.ok(block, `no ${lang} block found`);
+    const keys = [...block.matchAll(/^ {4}(\w+):/gm)].map((m) => m[1]);
+    assert.equal(keys.length >= Object.keys(STRINGS[lang]).length, true, 'the scan missed keys');
+    assert.deepEqual(keys.filter((k, i) => keys.indexOf(k) !== i), [], lang);
+  }
+});
+
+test('a typed number keeps its decimals on either keyboard', () => {
+  const cases = [
+    ['12.5', 12.5], ['12,5', 12.5], ['1.234,5', 1234.5], ['1,234.5', 1234.5],
+    ['1.234', 1234], ['1.234.567', 1234567], ['0.125', 0.125], ['1.2345', 1.2345],
+    ['1234.56', 1234.56], ['1,234', 1.234], ['.5', 0.5], ['12,', 12], [' 7 ', 7],
+    ['', null], ['0', null], ['-3', null], ['abc', null], ['1e5', null], ['1.2.3', null], [null, null],
+  ];
+  for (const [text, want] of cases) assert.equal(decimal(text), want, JSON.stringify(text));
+});
+
+test('a sale can only come out of what had been bought by then', () => {
+  const lots = [
+    { at: '2026-09-01', units: 10 },
+    { at: '2026-11-01', units: 20 },
+    { at: '2026-12-01', units: -25 },
+  ];
+  assert.equal(sellableOn(lots, '2026-08-31'), 0);
+  // Ten were held in October, but the December sale already took five of them.
+  assert.equal(sellableOn(lots, '2026-10-01'), 5);
+  assert.equal(sellableOn(lots, '2026-12-20'), 5);
+  assert.equal(sellableOn([], '2026-12-20'), 0);
+  // Bought and sold on one day: a day has no time of day, so the buy is first.
+  assert.equal(sellableOn([{ at: '2026-09-01', units: 0.3 }], '2026-09-01'), 0.3);
+
+  assert.equal(soldTooEarly(lots), false);
+  assert.equal(soldTooEarly([{ at: '2026-09-02', units: 10 }, { at: '2026-09-01', units: -5 }]), true);
+  assert.equal(soldTooEarly([{ at: '2026-09-01', units: -5 }, { at: '2026-09-01', units: 5 }]), false);
+  // 0.1 + 0.2 - 0.3 is not a short position.
+  assert.equal(soldTooEarly([
+    { at: '2026-09-01', units: 0.1 }, { at: '2026-09-02', units: 0.2 }, { at: '2026-09-03', units: -0.3 },
+  ]), false);
+});
 
 test('a typed query is folded, never upper-cased', () => {
   // The bug this exists to stop: 'ism'.toLocaleUpperCase('tr') is "İSM" — with
@@ -1226,6 +1379,17 @@ test('a hand-edited hash cannot put a value into state that no control makes', (
   assert.equal(out.prefs.speculative, '');
   assert.equal(out.filters.theme, undefined);
   assert.deepEqual(out.filters.kinds, []);
+});
+
+test('a number no control offers is dropped, whatever Number() makes of it', () => {
+  const base = defaultScreen();
+  for (const bad of ['holds=zzz', 'risk=3.5', 'risk=1', 'fee=%20', 'fee=1.7', 'div=%20', 'div=0', 'div=0x2']) {
+    assert.deepEqual(decodeScreen(bad), base, bad);
+  }
+  assert.equal(decodeScreen(`theme=${THEME_IDS[0]}&thememin=37`).filters.minTheme, MIN_THEME);
+  // The market's own yield is one of the dividend steps and moves daily.
+  assert.equal(decodeScreen('div=1.49').prefs.minDividend, 1.49);
+  assert.deepEqual([...EXPOSURE_IDS].sort(), GROUPS.map((g) => g.id).sort());
 });
 
 test('a risk of 7 is a real cap and 0 is not', () => {
@@ -1602,6 +1766,15 @@ test('a complete, current day says so quietly', () => {
   });
   assert.equal(v.level, 'current');
   assert.equal(v.ageDays, 0);
+});
+
+test('the day turns over at midnight in Istanbul, not at midnight UTC', () => {
+  // 01:30 on the 8th in Istanbul is still 22:30 on the 7th in UTC.
+  const at = (iso) => dataFreshness({
+    meta: metaAt('2026-09-07', '2026-09-07T05:47:19.665Z'), now: clock(iso), closureDays: 7,
+  }).ageDays;
+  assert.equal(at('2026-09-07T20:59:00Z'), 0);
+  assert.equal(at('2026-09-07T22:30:00Z'), 1);
 });
 
 test('a weekend is quiet, and so is a bayram', () => {

@@ -456,6 +456,16 @@ export const MIN_COVERAGE = 10;
 export const WEIGHT_BAND = [90, 110];
 
 /**
+ * Whether a filing's weights add up to a portfolio, so that figures built on
+ * them mean something. Some reports parse into weights that sum to millions.
+ */
+export function usableFiling(holdings) {
+  if (!Array.isArray(holdings)) return false;
+  const total = holdings.reduce((sum, holding) => sum + (num(holding?.weight) ?? 0), 0);
+  return total >= WEIGHT_BAND[0] && total <= WEIGHT_BAND[1];
+}
+
+/**
  * What the day's market has done to this fund, from the positions it can price.
  *
  * Each priced position contributes its portfolio weight times its move, so the
@@ -512,13 +522,12 @@ export function estimateMove(holdings, markets, fx = null) {
   }
   if (!count) return null;
 
-  const [lo, hi] = WEIGHT_BAND;
   return {
     move,
     priced,
     count,
     total,
-    reliable: total >= lo && total <= hi,
+    reliable: usableFiling(holdings),
     markets: [...used],
   };
 }

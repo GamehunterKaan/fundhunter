@@ -4,20 +4,21 @@
 import {
   t, label, fold, fmtMoney, fmtNum, fmtInt, fmtPct, fmtPoints, fmtDate, signOf,
   parseJsonl, filterFunds, sortFunds, compositionSegments, industryComposition,
-  assetBreakdown, alignAndIndex, returnOver, HORIZONS, horizonOf, LEVERED_FROM,
+  assetBreakdown, alignAndIndex, HORIZONS, horizonOf, LEVERED_FROM,
   CRASH_PROOF_FROM, THEME_IDS, MIN_THEME,
   aggregateHoldings, groupHoldings, HOLDING_GROUPS, queryMatcher, squarify,
   ringGeometry, ringPoint, ringPath, spreadLabels, svgN, TURN,
   SPEC_NONE, SPEC_STEPS, SPEC_MIN_EQUITY, bestIndexes, deflateSeries,
+  decimal, sellableOn, soldTooEarly, RISK_STEPS, FEE_STEPS, THEME_STEPS,
   defaultScreen, encodeScreen, decodeScreen, SCREEN_FILTER_PREFS,
   encodeShareView, decodeShareView, filterShares,
   OWNER_NONE, OWNER_STEPS, CROWD_THIN, CROWD_STEPS, FLOW_WAYS,
   CONVICTION_STEPS, GOOD_STEPS, FRESH_WAYS, MONEY_WAYS,
-  dataFreshness, marketClosureBound, fundLags, HEARTBEAT_HOURS,
+  dataFreshness, marketClosureBound, fundLags, HEARTBEAT_HOURS, CLOSURE_MAX_DAYS,
 } from './core.js';
 import {
-  taxRatesFor, taxRateFor, scoreFund, qualityFlags, predictReturn,
-  pendingFactorReturns, requiresQualifiedInvestor, riskValue, cashReturnFor, FACTORS,
+  taxRatesFor, scoreFund, qualityFlags, predictReturn,
+  pendingFactorReturns, requiresQualifiedInvestor, riskValue, cashReturnFor,
   crashSpared, rangePosition,
   trailingTwelve, yearOnYear, ratioSeries, netDebtToEbitda, altmanBand, piotroskiBand,
   consensus, shareOfTotal, beatRecord, surpriseOf, peersOf, peerMedians,
@@ -25,7 +26,7 @@ import {
   themeMoves, moversIn, versusCash,
   boardFlags, SPECULATIVE_HEAVY,
   priceOn, priceEntryOn, returnSince, positionOf, portfolioTotals,
-  cashOver, cashAlternative, portfolioMix, portfolioSlices, portfolioDayMove,
+  cashAlternative, portfolioMix, portfolioSlices, portfolioDayMove,
   lookThrough, LOOK_THROUGH_ROWS, portfolioXirr, feeDrag, taxIfSold, lotAges,
   consistency, sinceVisit, newSince, VISIT_MIN_DAYS,
   correlationMatrix, CORRELATION_HIGH,
@@ -37,7 +38,7 @@ import {
 import {
   QUOTE_SOURCE, QUOTE_REFRESH_MS, QUOTE_TIMEOUT_MS, MIN_COVERAGE,
   MARKETS, scanRequest, parseQuotes, quoteFor, estimateMove, sessionOpen, foreignTickers,
-  listingOf, intradaySeries, sessionOpenAt,
+  listingOf, intradaySeries, sessionOpenAt, usableFiling,
 } from './quotes.js';
 
 const DATA = 'data';
@@ -132,7 +133,6 @@ function h(tag, props = {}, ...children) {
   for (const [k, v] of Object.entries(props)) {
     if (v == null || v === false) continue;
     if (k === 'class') el.className = v;
-    else if (k === 'html') el.innerHTML = v;
     else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else el.setAttribute(k, v === true ? '' : String(v));
@@ -217,6 +217,7 @@ async function boot() {
   route();
   renderTape();
   renderColophon();
+  watchOtherTabs();
   startLive();
   startQuotes();
   measureChrome();
@@ -231,17 +232,14 @@ const okJson = (r) => {
 // ---------------------------------------------------------------- preferences
 
 function restorePreferences() {
-  const lang = localStorage.getItem('fh-lang');
+  const lang = readText('fh-lang');
   if (lang === 'tr' || lang === 'en') state.lang = lang;
-  const theme = localStorage.getItem('fh-theme') ?? 'auto';
+  const theme = readText('fh-theme') ?? 'auto';
   document.documentElement.dataset.theme = theme;
-  try {
-    const stored = JSON.parse(localStorage.getItem('fh-watch') ?? '{}');
-    if (stored && typeof stored === 'object' && !Array.isArray(stored)) watchRanges = stored;
-  } catch {
-    // A single range key was stored here before every tile had its own; it is
-    // not worth migrating one preference.
-  }
+  // A single range key was stored here before every tile had its own; it is not
+  // worth migrating one preference.
+  const stored = readStored('fh-watch');
+  if (stored && typeof stored === 'object' && !Array.isArray(stored)) watchRanges = stored;
   syncLangButtons();
 }
 
@@ -259,13 +257,9 @@ function restorePreferences() {
 const SEEN_KEY = 'fh-seen';
 
 function restoreLastVisit() {
-  const seen = localStorage.getItem(SEEN_KEY);
+  const seen = readText(SEEN_KEY);
   state.lastSeen = /^\d{4}-\d{2}-\d{2}$/.test(seen ?? '') ? seen : null;
-  try {
-    localStorage.setItem(SEEN_KEY, todayIso());
-  } catch {
-    // Blocked storage costs the panel, not the page.
-  }
+  writeText(SEEN_KEY, todayIso());
 }
 
 /**
@@ -287,6 +281,11 @@ function registerWorker() {
 
 function syncLangButtons() {
   document.documentElement.lang = state.lang;
+  // The words index.html carries for the moment before this runs.
+  document.querySelector('.skip-link').textContent = T('skipToContent');
+  document.getElementById('main-nav').setAttribute('aria-label', T('navSections'));
+  document.querySelector('label[for="nav-search-input"]').textContent = T('searchShort');
+  document.getElementById('theme-toggle').setAttribute('aria-label', T('themeToggle'));
   for (const b of document.querySelectorAll('#lang-toggle button')) {
     b.setAttribute('aria-pressed', String(b.dataset.lang === state.lang));
   }
@@ -341,6 +340,7 @@ function subNav(current) {
   return h('nav', { class: 'sub-nav', 'aria-label': T(parentRoute(current) === '/fonlar' ? 'navFunds' : 'navShares') },
     items.map((s) => h('a', {
       class: `sub-nav-link${s.route === current ? ' is-on' : ''}`,
+      dataset: { route: s.route },
       // The screen travels with the link, so moving between the fund list and
       // its siblings does not silently drop a filter set.
       href: listHref(s.route),
@@ -357,13 +357,20 @@ function syncNav() {
     // Into the span, not the link: the link also holds the icon the bottom tab
     // bar draws, and `textContent =` would delete it.
     if (item) a.querySelector('.nav-label').textContent = T(item.key);
-    // The two pages with a filter bar link to themselves carrying the screen, so
-    // stepping out to a fund and back through the nav keeps it.
-    if (a.dataset.route === '/fonlar' || a.dataset.route === '/favoriler') {
-      a.setAttribute('href', listHref(a.dataset.route));
-    }
     if (a.dataset.route === current) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
+  }
+  syncListLinks();
+}
+
+/**
+ * The pages with a filter bar link to themselves carrying the screen, so stepping
+ * out to a fund and back through the nav keeps it. Rewritten whenever the screen
+ * is, or the links would go on carrying the one the page was opened with.
+ */
+function syncListLinks() {
+  for (const a of document.querySelectorAll('#main-nav a[data-route], .sub-nav a[data-route]')) {
+    a.setAttribute('href', listHref(a.dataset.route));
   }
 }
 
@@ -439,22 +446,63 @@ function restoreSaved() {
   if (old) savePositions();
 }
 
-/** Whatever is under a key, or null — a corrupt value must not break the boot. */
-function readStored(key) {
+/** Keys whose latest value is only in memory, because storage refused it. */
+const unsaved = new Set();
+
+/**
+ * The one pair that touches localStorage. Merely reading the property throws
+ * where storage is blocked, and writing throws where it is full; neither may
+ * cost more than the change not surviving a reload.
+ */
+function readText(key) {
   try {
-    return JSON.parse(localStorage.getItem(key) ?? 'null');
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function writeStored(key, value) {
+function writeText(key, value) {
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStorage.setItem(key, value);
+    unsaved.delete(key);
   } catch {
-    // A full or blocked storage quota must not break the page; the change simply
-    // does not survive a reload.
+    unsaved.add(key);
   }
+}
+
+/** Whatever is under a key, or null — a corrupt value must not break the boot. */
+function readStored(key) {
+  try {
+    return JSON.parse(readText(key) ?? 'null');
+  } catch {
+    return null;
+  }
+}
+
+const writeStored = (key, value) => writeText(key, JSON.stringify(value));
+
+/**
+ * What another tab may have written since, read before every change here.
+ *
+ * Each save writes a whole list, so a tab that had been open since morning put
+ * back the morning's list over everything done elsewhere. Skipped while storage
+ * is refusing writes: memory is then the only copy there is.
+ */
+function rereadSaved() {
+  if (!unsaved.has(FAVS_KEY) && !unsaved.has(POSITIONS_KEY)) restoreSaved();
+}
+
+/** Another tab changed a list: take it, and redraw the pages made of it. */
+function watchOtherTabs() {
+  window.addEventListener('storage', (e) => {
+    // A null key is the whole store being cleared.
+    if (e.key == null || e.key === FAVS_KEY || e.key === POSITIONS_KEY) {
+      rereadSaved();
+      if (['dash', 'favs', 'portfolio'].includes(state.page)) route();
+    }
+    if (e.key == null || e.key === SCREENS_KEY) syncSavedScreens();
+  });
 }
 
 const readLot = (l) => {
@@ -488,9 +536,10 @@ function savePositions() {
 }
 
 /** Star on, star off. It no longer touches what you hold — that is its own list. */
-function toggleFavorite(code) {
-  if (state.favs.has(code)) state.favs.delete(code);
-  else state.favs.add(code);
+function setFavorite(code, on) {
+  rereadSaved();
+  if (on) state.favs.add(code);
+  else state.favs.delete(code);
   saveFavorites();
 }
 
@@ -502,6 +551,7 @@ function toggleFavorite(code) {
  * and twenty at ₺90, because that is what makes the average an average.
  */
 function addLot(code, lot) {
+  rereadSaved();
   (state.positions[code] ??= []).push({
     at: lot.at || todayIso(),
     units: lot.units,
@@ -510,11 +560,12 @@ function addLot(code, lot) {
   savePositions();
 }
 
-/** Edit one field of one lot. A cleared field is an unknown, not a zero. */
+/** Edit one field of one lot. A cleared price is an unknown, not a zero. */
 function setLot(code, index, field, value) {
+  rereadSaved();
   const lot = state.positions[code]?.[index];
   if (!lot) return;
-  if (field === 'at') lot.at = value || todayIso();
+  if (field === 'at') lot.at = value;
   else if (value == null || !Number.isFinite(value)) delete lot[field];
   else lot[field] = value;
   savePositions();
@@ -522,15 +573,11 @@ function setLot(code, index, field, value) {
 
 /** Drop one lot, and the position with it when it was the last one. */
 function removeLot(code, index) {
+  rereadSaved();
   const lots = state.positions[code];
   if (!lots?.[index]) return;
   lots.splice(index, 1);
   if (!lots.length) delete state.positions[code];
-  savePositions();
-}
-
-function removePosition(code) {
-  delete state.positions[code];
   savePositions();
 }
 
@@ -543,13 +590,14 @@ function favButton(code, onDone) {
   const btn = h('button', {
     type: 'button',
     class: `fav-btn${on ? ' is-on' : ''}`,
+    dataset: { key: `fav-${code}` },
     'aria-pressed': String(on),
     title: T(on ? 'favoriteRemove' : 'favoriteAdd'),
     'aria-label': `${T(on ? 'favoriteRemove' : 'favoriteAdd')} — ${code}`,
     onClick: (e) => {
       e.preventDefault();
       e.stopPropagation();
-      toggleFavorite(code);
+      setFavorite(code, !on);
       if (onDone) onDone();
       else btn.replaceWith(favButton(code, onDone));
     },
@@ -557,12 +605,64 @@ function favButton(code, onDone) {
   return btn;
 }
 
+/**
+ * Where the keyboard is, in terms that survive a redraw: a key given to the
+ * control, or its id, its link or its words, and which of the ones sharing that.
+ */
+const CONTROLS = 'a[href], button, input, select, [tabindex="0"]';
+const controlKey = (el) => el.dataset.key || el.id || el.getAttribute('href')
+  || `${el.classList[0]} ${el.textContent.trim()}`;
+
+function markFocus(el) {
+  const all = () => [...document.body.querySelectorAll(CONTROLS)];
+  const key = controlKey(el);
+  const twins = () => all().filter((x) => controlKey(x) === key);
+  const kin = () => all().filter((x) => x.classList[0] === el.classList[0]);
+  const nth = twins().indexOf(el);
+  const place = kin().indexOf(el);
+  return () => {
+    if (el.isConnected) return;
+    // The same control if it was redrawn, its neighbour if it is gone.
+    (twins()[nth] ?? kin()[place] ?? kin().at(-1) ?? view).focus({ preventScroll: true });
+  };
+}
+
+/** Redraw something without taking the keyboard away from whatever is in it. */
+function keepFocus(redraw) {
+  const el = document.activeElement;
+  const restore = el && el !== document.body && el !== view ? markFocus(el) : null;
+  redraw();
+  restore?.();
+}
+
+/**
+ * Stars, chips, sort headers and filter rails replace themselves when pressed,
+ * which dropped the keyboard back to the top of the page. One listener hands it
+ * to whatever took the pressed control's place.
+ */
+function keepFocusOnPress() {
+  view.addEventListener('click', (e) => {
+    const el = e.target.closest('button');
+    if (!el) return;
+    const restore = markFocus(el);
+    // After the control's own handler. Nothing to do where that moved the focus.
+    setTimeout(() => { if (document.activeElement === document.body) restore(); });
+  }, true);
+}
+
 function wireChrome() {
+  keepFocusOnPress();
+  // A plain `#view` would be read by the router as a route it does not know.
+  document.querySelector('.skip-link').addEventListener('click', (e) => {
+    e.preventDefault();
+    view.focus();
+  });
+
   document.getElementById('lang-toggle').addEventListener('click', (e) => {
     const btn = e.target.closest('button[data-lang]');
     if (!btn) return;
     state.lang = btn.dataset.lang;
-    localStorage.setItem('fh-lang', state.lang);
+    writeText('fh-lang', state.lang);
     syncLangButtons();
     route();
     renderTape();
@@ -574,7 +674,7 @@ function wireChrome() {
     const cur = document.documentElement.dataset.theme ?? 'auto';
     const next = order[(order.indexOf(cur) + 1) % order.length];
     document.documentElement.dataset.theme = next;
-    localStorage.setItem('fh-theme', next);
+    writeText('fh-theme', next);
   });
 
   // The masthead search covers the whole site: 2,063 funds and 623 shares, in
@@ -585,6 +685,7 @@ function wireChrome() {
   const input = document.getElementById('nav-search-input');
   const results = document.getElementById('nav-results');
   let hits = [];
+  let drawn = '';
   let cursor = -1;
 
   const close = () => {
@@ -613,6 +714,7 @@ function wireChrome() {
 
   const draw = () => {
     hits = searchEverything(input.value);
+    drawn = input.value;
     cursor = -1;
     if (!input.value.trim()) return close();
 
@@ -644,6 +746,9 @@ function wireChrome() {
     // which depends on the browser's own rules about what counts as a submitting
     // field. This is the same key doing the same thing on every page.
     if (e.key === 'Enter') {
+      // Typing is debounced, so a quick Enter arrives while the list is still
+      // the previous word's.
+      if (input.value !== drawn) draw();
       if (!hits.length) return;
       e.preventDefault();
       return go(hits[cursor >= 0 ? cursor : 0]);
@@ -871,6 +976,9 @@ let sharePage = null;
 /** Redraw for the portfolio page, so live share prices reach its totals. */
 let portfolioView = null;
 
+/** The same for the pages that only need the exchange: share lists and the map. */
+let sharesView = null;
+
 /** Below this width the ring drops its outside labels and uses a legend. */
 const RING_TIGHT = '(max-width: 620px)';
 
@@ -890,6 +998,9 @@ const QUOTE_TICK_SLACK_MS = 1_000;
 
 /** Whether a scan has ever come back, so the first paint says nothing yet. */
 let quotesTried = false;
+
+/** What each market was last asked for, so a slow answer to an older question is dropped. */
+const quotesWanted = {};
 
 async function loadMarket(market, tickers) {
   try {
@@ -916,6 +1027,7 @@ async function loadMarket(market, tickers) {
  */
 function fetchMarket(market, tickers) {
   const key = `${market}|${tickers ? tickers.join(',') : '*'}`;
+  quotesWanted[market] = key;
   const held = state.quotes?.[market];
   if (held?.key === key && Date.now() - held.fetchedAt < QUOTE_REFRESH_MS - QUOTE_TICK_SLACK_MS) {
     return Promise.resolve();
@@ -928,7 +1040,7 @@ function fetchMarket(market, tickers) {
     // younger than the interval then, so every other tick would be skipped.
     const fetchedAt = Date.now();
     job = loadMarket(market, tickers).then((parsed) => {
-      if (parsed) {
+      if (parsed && quotesWanted[market] === key) {
         state.quotes = { ...state.quotes, [market]: { ...parsed, key, fetchedAt } };
       }
       quotesTried = true;
@@ -957,20 +1069,19 @@ function startQuotes() {
     if (document.hidden) return;
     if (holdingsView) {
       await ensureQuotes(holdingsView.holdings);
-      holdingsView?.draw();
+      keepFocus(() => holdingsView?.draw());
       return;
     }
-    if (sharePage) {
+    // Asked again after the wait: the page may have been left meanwhile.
+    if (sharePage || portfolioView || sharesView) {
       await ensureQuotes(null);
-      sharePage();
+      keepFocus(() => { sharePage?.(); portfolioView?.(); sharesView?.(); });
       return;
     }
-    if (portfolioView) {
-      await ensureQuotes(null);
-      portfolioView();
-      return;
+    if (dashView) {
+      const { codes, draw } = dashView;
+      await loadEstimates(codes, () => keepFocus(draw));
     }
-    if (dashView) await loadEstimates(dashView.codes, dashView.draw);
   };
   setInterval(tick, QUOTE_REFRESH_MS);
   document.addEventListener('visibilitychange', () => {
@@ -1149,7 +1260,9 @@ function renderTape() {
     );
   }
 
-  rail.replaceChildren(
+  // Redrawn every minute, under somebody who may have swiped along it.
+  const along = rail.querySelector('.tape-scroll')?.scrollLeft ?? 0;
+  keepFocus(() => rail.replaceChildren(
     h('div', { class: 'tape-inner' },
       // The funds' date first: it is the subject of every page here, and the
       // market's own stamp stays next to the tiles it labels.
@@ -1166,7 +1279,8 @@ function renderTape() {
             h('span', {}, T('tapeDayChange'))]),
       h('div', { class: 'tape-scroll', role: 'list', 'aria-label': T('marketTape') }, tiles)
     )
-  );
+  ));
+  rail.querySelector('.tape-scroll').scrollLeft = along;
 }
 
 /**
@@ -1216,16 +1330,35 @@ function renderColophon() {
 
 // ---------------------------------------------------------------- routing
 
+/** Counts the pages drawn, so an answer that arrives late can tell. */
+let pageSeq = 0;
+
+/** A check for "is the page that was on screen just now still there?" */
+const samePage = () => {
+  const mine = pageSeq;
+  return () => mine === pageSeq;
+};
+
+/**
+ * Start a page, which ends every one before it. Called by the router and by each
+ * page that waits for something, and the check it hands back is made after every
+ * wait. Asking which KIND of page is open was not enough: two comparisons are the
+ * same kind, and the slower of them drew over the newer.
+ */
+const newPage = () => {
+  pageSeq++;
+  return samePage();
+};
+
 function route() {
+  newPage();
   const hash = hashPath();
   const fund = hash.match(/^\/fon\/([A-Za-z0-9]+)$/);
   const share = hash.match(/^\/hisse\/([A-Za-z0-9]+)$/);
-  const versus = hash.match(/^\/karsilastir\/([A-Za-z0-9,]+)$/);
-  // Codes are typed by hand, so `#/fon/tly` has to work — but the pages check
-  // the hash again after every await to drop a stale response, against the
-  // upper-cased code. Rewriting the address to its canonical form here keeps
-  // those checks true. `replaceState` fires no `hashchange`, so this is no
-  // second pass through `route()`.
+  const versus = hash.match(/^\/karsilastir\/?([A-Za-z0-9,]*)$/);
+  // Codes are typed by hand, so `#/fon/tly` has to work, and the address is
+  // rewritten to its canonical form here. `replaceState` fires no
+  // `hashchange`, so this is no second pass through `route()`.
   const coded = fund ?? share ?? versus;
   if (coded && coded[1] !== coded[1].toUpperCase()) {
     const q = hashQuery();
@@ -1234,12 +1367,18 @@ function route() {
   }
   syncNav();
   syncSearchInput();
+  const code = (fund ?? share)?.[1].toUpperCase();
+  const named = [...NAV, ...Object.values(SUB_NAV).flat()].find((s) => s.route === hash);
+  setTitle(code
+    ? [code, state.funds.find((f) => f.c === code)?.n].filter(Boolean).join(' — ')
+    : T(versus ? 'compare' : named?.key ?? 'navDash'));
   // Leaving the dashboard has to drop its refresh loop, or the timer keeps
   // redrawing a page that is no longer there.
   if (hash !== '/') dashView = null;
   if (!share) sharePage = null;
   if (hash !== '/portfoy') portfolioView = null;
   if (!fund) holdingsView = null;
+  sharesView = null;
   if (versus) renderCompare(versus[1].toUpperCase().split(',').filter(Boolean));
   else if (fund) renderDetail(fund[1].toUpperCase());
   else if (share) renderShare(share[1].toUpperCase());
@@ -1253,6 +1392,12 @@ function route() {
   else renderDashboard();
   view.focus({ preventScroll: true });
 }
+
+const setTitle = (name) => { document.title = `${name} · FundHunter`; };
+
+/** In place of figures whose file could not be fetched, which is not "there are none". */
+const loadFailed = () => h('p', { class: 'panel-note' }, `${T('loadError')} `,
+  h('button', { type: 'button', class: 'link-btn', onClick: () => route() }, T('retry')));
 
 /**
  * The windows a chart can be read over. Declared here because both the fund
@@ -1439,34 +1584,21 @@ const dashHead = () =>
     )
   );
 
-/**
- * A rail: a heading, a link out, and rows.
- *
- * No standing explanation under the heading. A dashboard is read at a glance
- * every day, and a paragraph you have already read is noise the second time —
- * what the columns mean lives in their tooltips instead.
- */
-function dashPane(titleKey, rows, link) {
-  return h('section', { class: 'panel dash-pane' },
-    h('div', { class: 'dash-pane-head' },
-      h('h2', {}, T(titleKey)),
-      link ? h('a', { class: 'dash-more', href: link.href }, link.text) : null),
-    rows
-  );
-}
-
-const favouritePool = () =>
-  state.funds.filter((f) => state.favs.has(f.c)).slice(0, DASH_ROWS);
+const favouritePool = () => state.funds.filter((f) => state.favs.has(f.c));
 
 /** Starred shares, once the index they are named in has been loaded. */
 const favouriteShares = () =>
   shares ? shares.list.filter((s) => state.favs.has(s.c)).slice(0, DASH_ROWS) : [];
 
 function renderDashboard() {
+  const here = newPage();
   state.page = 'dash';
   const flows = renderFlows();
   const popular = flowPool(false);
-  const favourites = favouritePool();
+  // Every starred fund answers the hurdle and the last visit; the first few are
+  // what there is room to list.
+  const allFavourites = favouritePool();
+  const favourites = allFavourites.slice(0, DASH_ROWS);
   // Shares are starred from the same list as funds — a three-letter code is a
   // fund and a four-letter one a share, so they never collide — and they join
   // the funds on the chart. The index they are named in is half a megabyte, so
@@ -1475,7 +1607,7 @@ function renderDashboard() {
   if (starredShares && !shares) {
     // Only a load that succeeded redraws: a failed one leaves `shares` null, and
     // redrawing would ask again and loop forever.
-    loadShares().then((loaded) => { if (loaded && state.page === 'dash') renderDashboard(); });
+    loadShares().then((loaded) => { if (loaded && here()) renderDashboard(); });
   }
   const watched = [...favourites, ...favouriteShares()];
   const fromFavourites = watched.length > 0;
@@ -1483,7 +1615,7 @@ function renderDashboard() {
   if (!fromFavourites) watched.push(...popular);
 
   const draw = () => {
-    if (state.page !== 'dash') return;
+    if (!here()) return;
     flows.draw();
     const el = document.getElementById('dash-favs');
     if (el) el.replaceChildren(dashHead(), ...favourites.map((f) => dashRow(f, f.f)));
@@ -1496,7 +1628,8 @@ function renderDashboard() {
   // membership map in meta.json and no request of their own.
   const market = renderMarketPanels();
 
-  const favouritesPane = h('section', { class: 'panel dash-pane' },
+  // Only shares starred: they are on the watchlist, and this pane is about funds.
+  const favouritesPane = !favourites.length && state.favs.size ? null : h('section', { class: 'panel dash-pane' },
     h('div', { class: 'dash-pane-head' },
       h('h2', {}, T('dashFavourites')),
       favourites.length
@@ -1504,7 +1637,7 @@ function renderDashboard() {
     // The hurdle sits at the top of the funds you actually hold, because
     // that is the one place on the site where "did this beat doing nothing"
     // is a question about your own money rather than about a stranger's.
-    favourites.length ? vsCashStrip(favourites) : null,
+    favourites.length ? vsCashStrip(allFavourites) : null,
     favourites.length
       ? h('div', { class: 'dash-rows', id: 'dash-favs' }, dashHead(),
           ...favourites.map((f) => dashRow(f, f.f)))
@@ -1533,7 +1666,7 @@ function renderDashboard() {
   // What moved while you were away. Its own element, because the histories it
   // needs are a second round of requests and the rest of the page must not wait.
   const away = h('div', {});
-  renderSinceVisit(favourites, away);
+  renderSinceVisit(allFavourites, away);
 
   view.replaceChildren(...[
     h('div', { class: 'dash-grid' },
@@ -1686,26 +1819,28 @@ function renderOverlap(codes) {
     body
   );
 
-  const page = state.page;
+  const here = samePage();
   Promise.all(codes.map(loadHoldings)).then((filings) => {
     // Whichever page asked for it must still be the page on screen.
-    if (state.page !== page) return;
+    if (!here()) return;
     const weights = {};
     codes.forEach((code, i) => {
       const rows = filings[i]?.holdings;
       // A filing whose weights do not reconcile is not published anywhere else
       // on this site and is not quietly used here either.
-      if (rows?.length) weights[code] = weightsOf(rows);
+      if (usableFiling(rows)) weights[code] = weightsOf(rows);
     });
 
+    // "Do not repeat each other" is a finding about filings that were read, so it
+    // needs two of them, and the ones that were not are counted beside it.
+    const read = Object.keys(weights).length;
     const pairs = overlappingPairs(weights);
-    if (!pairs.length) {
-      body.replaceChildren(h('p', { class: 'panel-note' }, T('overlapClean')));
-      return;
-    }
-    body.replaceChildren(...pairs.map((pair) => overlapRow(pair, weights)));
-  }).catch(() => {
-    body.replaceChildren(h('p', { class: 'panel-note' }, T('overlapClean')));
+    body.replaceChildren(...[
+      ...pairs.map((pair) => overlapRow(pair, weights)),
+      !pairs.length && read > 1 ? h('p', { class: 'panel-note' }, T('overlapClean')) : null,
+      read < codes.length
+        ? h('p', { class: 'panel-note' }, T('overlapUnread', { n: codes.length - read })) : null,
+    ].filter(Boolean));
   });
 
   return panel;
@@ -1775,8 +1910,9 @@ function renderMarketPanels() {
     h('p', { class: 'panel-note' }, T('moversNote')),
     moversBody);
 
+  const here = samePage();
   const draw = () => {
-    if (state.page !== 'dash') return;
+    if (!here()) return;
     const quotes = state.quotes?.bist?.quotes ?? null;
     if (!quotes) return;
 
@@ -1919,9 +2055,24 @@ function renderWatchlist(items, fromFavourites) {
   const draw = () => {
     if (!histories) return;
     const tiles = items.map((item, i) => watchTile(item, histories[i], draw)).filter(Boolean);
+    const old = [...grid.children];
+    if (tiles.length && tiles.length === old.length
+      && tiles.every((t, i) => t.dataset.code === old[i].dataset.code)) {
+      // The same tiles with newer figures: everything but the picker is swapped,
+      // because replacing a picker shuts it under the hand that opened it.
+      return keepFocus(() => tiles.forEach((tile, i) => {
+        const [head, dates] = tile.children;
+        const [from, , to] = dates.children;
+        old[i].className = tile.className;
+        old[i].firstChild.replaceWith(head);
+        old[i].lastChild.firstChild.replaceWith(from);
+        old[i].lastChild.lastChild.replaceWith(to);
+      }));
+    }
     grid.replaceChildren(...(tiles.length
       ? tiles
-      : [h('p', { class: 'panel-note' }, T('noHistory'))]));
+      : [items.every((f) => historyCache.has(f.c))
+        ? h('p', { class: 'panel-note' }, T('noHistory')) : loadFailed()]));
   };
 
   const panel = h('section', { class: 'panel dash-chart' },
@@ -1934,8 +2085,9 @@ function renderWatchlist(items, fromFavourites) {
     grid
   );
   if (items.length) {
+    const here = samePage();
     Promise.all(items.map((f) => loadHistory(f.c))).then((loaded) => {
-      if (state.page !== 'dash') return;
+      if (!here()) return;
       histories = loaded;
       draw();
     }).catch(() => {});
@@ -2029,13 +2181,13 @@ function tileFor(item, series, range, share, quote, redraw, fellBack) {
     class: 'watch-range', 'aria-label': T('rangeLabel'),
     onChange: (e) => {
       watchRanges[item.c] = e.target.value;
-      localStorage.setItem('fh-watch', JSON.stringify(watchRanges));
+      writeStored('fh-watch', watchRanges);
       redraw();
     },
   }, rangesFor(share).map((r) =>
     h('option', { value: r.key, selected: r.key === range }, T(r.labelKey))));
 
-  return h('div', { class: `watch-tile ${signOf(change, shown === 'd1' ? 2 : 1)}` },
+  return h('div', { class: `watch-tile ${signOf(change, shown === 'd1' ? 2 : 1)}`, dataset: { code: item.c } },
     h('a', { class: 'watch-head', href: `#/${share ? 'hisse' : 'fon'}/${item.c}`, title: item.n },
       h('span', { class: 'watch-top' },
         // A watchlist mixes the two: a share wears its own company's mark, a
@@ -2100,6 +2252,7 @@ function miniChart(points) {
  * table all apply unchanged; a separate implementation would only drift.
  */
 function renderList(page = state.page) {
+  newPage();
   state.page = page;
   applyFilters();
 
@@ -2112,7 +2265,9 @@ function renderList(page = state.page) {
     // send the page straight back here.
     const shareCodes = [...state.favs]
       .filter((c) => isShareCode(c) && (!shares || shares.byCode.has(c)));
-    const hasFunds = state.results.length > 0;
+    // Of the starred funds, not of what the filters leave of them: those are on
+    // the page to be cleared, and "you have none" is not what they mean.
+    const hasFunds = state.funds.some((f) => state.favs.has(f.c));
     view.replaceChildren(
       renderFavHead(),
       ...(hasFunds ? [renderToolbar(), renderTable()] : []),
@@ -2141,6 +2296,7 @@ function applyAndRefresh() {
   // Every control on the page ends up here, so this is where the screen becomes
   // a link. Written before the chips are redrawn, since both read the same state.
   syncScreenUrl();
+  document.getElementById('prefs-notes')?.replaceWith(prefsNotes());
   const chips = document.getElementById('active-chips');
   if (chips) chips.replaceWith(renderActiveChips());
   // Chips wrapping onto a second line changes the toolbar's height, and the
@@ -2181,7 +2337,9 @@ const hashQuery = () => {
 };
 
 /**
- * A link to one of the list pages carrying the screen currently in force.
+ * A link to one of the list pages carrying the screen currently in force: the
+ * funds' for the two fund lists, the shares' own for theirs, none for a page
+ * that has no filters.
  *
  * The nav, the sub-nav and every back link use it, so moving between the fund
  * list, the favourites and a fund page does not silently drop a filter set —
@@ -2189,7 +2347,9 @@ const hashQuery = () => {
  * links to itself with.
  */
 function listHref(route) {
-  const q = encodeScreen(state);
+  const q = route === '/hisseler' ? encodeShareView(shareView)
+    : route === '/fonlar' || route === '/favoriler' ? encodeScreen(state)
+      : '';
   return `#${route}${q ? `?${q}` : ''}`;
 }
 
@@ -2239,6 +2399,7 @@ function syncScreenUrl() {
   if (state.page !== 'list' && state.page !== 'favs') return;
   const q = encodeScreen(state);
   const next = `#${state.page === 'favs' ? '/favoriler' : '/fonlar'}${q ? `?${q}` : ''}`;
+  syncListLinks();
   if (next === location.hash) return;
   history.replaceState(null, '', next);
   syncSavedScreens();
@@ -2408,8 +2569,9 @@ function renderFavShares(codes) {
               h('th', { class: 'col-figure num-cell' }, T(col.labelKey))))),
         body)));
 
+  const here = samePage();
   const draw = () => {
-    if (state.page !== 'favs') return;
+    if (!here()) return;
     const rows = (shares?.list ?? []).filter((s) => state.favs.has(s.c));
     // Unstarring the last one leaves the page rather than an empty table with a
     // heading over it.
@@ -2418,7 +2580,7 @@ function renderFavShares(codes) {
   };
 
   loadShares().then((loaded) => {
-    if (state.page !== 'favs') return;
+    if (!here()) return;
     // A failed load says so in place: drawing would find no rows and re-render
     // the page, which would load, fail and draw again.
     if (!loaded) {
@@ -2431,6 +2593,7 @@ function renderFavShares(codes) {
     // Same single scan as everywhere else, so the prices here and on the share
     // list are the same prices.
     ensureQuotes(null).then(draw);
+    sharesView = draw;
   });
 
   // A code saved before a listing was delisted still counts here, and the table
@@ -2591,7 +2754,7 @@ function renderActiveChips() {
         h('button', {
           type: 'button', class: 'active-chip',
           'aria-label': `${T('reset')}: ${a.label}`,
-          onClick: () => { a.clear(); applyAndRefresh(); },
+          onClick: () => { a.clear(); applyAndRefresh(); redrawFilterPanel(); },
         }, a.label, h('span', { class: 'chip-x', 'aria-hidden': 'true' }, '×'))
       )
     ),
@@ -2601,6 +2764,12 @@ function renderActiveChips() {
             T('clearAll')))
       : null
   );
+}
+
+/** The controls again, after something other than a control changed the screen. */
+function redrawFilterPanel() {
+  document.getElementById('filter-panel')
+    ?.replaceChildren(renderScreens(), renderFilters(), renderPrefs());
 }
 
 function resetFilters() {
@@ -2641,14 +2810,14 @@ function renderToolbar() {
   // table you are already looking at. Built once with the toolbar — a redraw on
   // every keystroke would take the caret out of it — so `applyAndRefresh`, which
   // deliberately leaves the toolbar alone, is what typing calls.
-  const page = state.page;
+  const here = samePage();
   const search = h('input', {
     type: 'search', class: 'list-search', id: 'list-search', value: state.filters.search,
     placeholder: T('searchFunds'), 'aria-label': T('searchFunds'),
     onInput: debounce((e) => {
       // The debounce can outlive the list: navigating away inside the window
       // would otherwise apply the filter and rewrite the URL to `#/fonlar`.
-      if (state.page !== page) return;
+      if (!here()) return;
       state.filters.search = e.target.value;
       syncSearchInput();
       applyAndRefresh();
@@ -2790,7 +2959,7 @@ function renderFilters() {
           applyAndRefresh();
         },
       },
-        [5, 10, 25, 50].map((n) =>
+        THEME_STEPS.map((n) =>
           h('option', { value: n, selected: (f.minTheme ?? MIN_THEME) === n },
             T('themeShareOf', { n: fmtNum(n, state.lang, 0) })))
       )
@@ -2806,13 +2975,6 @@ function renderFilters() {
  */
 function renderPrefs() {
   const p = state.prefs;
-  // The hurdle quoted must be the one actually used, over the chosen window.
-  const hz = horizonOf(p.horizon);
-  const cash = cashReturnFor(scoringContext(), hz.key);
-  const basis = state.meta?.cashBasis?.[hz.key];
-  // Counted off the universe rather than the filtered list: this is a fact about
-  // the window, not about whatever else is switched on.
-  const covered = state.funds.reduce((n, f) => n + (f.r?.[hz.key] != null ? 1 : 0), 0);
 
   const pick = (id, labelText, options, current, onPick, note = null) =>
     h('div', { class: 'field' },
@@ -2833,7 +2995,7 @@ function renderPrefs() {
     h('p', { class: 'eyebrow prefs-title' }, T('prefs')),
     h('div', { class: 'prefs-row' },
       pick('risk', T('riskTolerance'),
-        [['', T('all')], ...[2, 3, 4, 5, 6, 7].map((n) => [n, T('riskUpTo', { n })])],
+        [['', T('all')], ...RISK_STEPS.map((n) => [n, T('riskUpTo', { n })])],
         p.maxRisk ?? '', (v) => { p.maxRisk = v ? Number(v) : null; }),
 
       // The horizon drives the return column, the money-market hurdle and the
@@ -2845,7 +3007,7 @@ function renderPrefs() {
       // Two rates exist and nothing in between, so the override offers those and
       // not a made-up ladder of percentages.
       pick('tax', T('taxPref'),
-        [['default', T('taxDefault')], ['0', T('taxNone')], ['0.175', '%17,5']],
+        [['default', T('taxDefault')], ['0', T('taxNone')], ['0.175', fmtPct(17.5, state.lang, { digits: 1 })]],
         p.tax, (v) => { p.tax = v; }, T('taxPrefNote')),
 
       pick('stance', T('stanceLabel'),
@@ -2854,7 +3016,7 @@ function renderPrefs() {
         p.stance, (v) => { p.stance = v; }),
 
       pick('fee', T('maxFeeLabel'),
-        [['', T('all')], ...[0.5, 1, 1.5, 2, 3].map((n) =>
+        [['', T('all')], ...FEE_STEPS.map((n) =>
           [n, T('feeUpTo', { n: fmtNum(n, state.lang, n % 1 ? 1 : 0) })])],
         p.maxFee ?? '', (v) => { p.maxFee = v ? Number(v) : null; }),
 
@@ -2916,6 +3078,21 @@ function renderPrefs() {
         h('span', {}, T('tradeableOnly'))
       )
     ),
+    prefsNotes()
+  );
+}
+
+/** The hurdle the ranking is using, on the horizon chosen above it. */
+function prefsNotes() {
+  // The hurdle quoted must be the one actually used, over the chosen window.
+  const hz = horizonOf(state.prefs.horizon);
+  const cash = cashReturnFor(scoringContext(), hz.key);
+  const basis = state.meta?.cashBasis?.[hz.key];
+  // Counted off the universe rather than the filtered list: this is a fact about
+  // the window, not about whatever else is switched on.
+  const covered = state.funds.reduce((n, f) => n + (f.r?.[hz.key] != null ? 1 : 0), 0);
+
+  return h('div', { id: 'prefs-notes' },
     h('p', { class: 'prefs-note' },
       cash != null
         ? T('cashHurdle', { period: T(hz.labelKey), n: fmtNum(cash, state.lang, 1) })
@@ -3034,7 +3211,9 @@ function appendRows(body) {
   const rows = state.results.slice(body.childElementCount, state.visible);
   // On the favourites page, un-starring must remove the row rather than leave a
   // fund on a list it is no longer on.
-  const onToggle = state.page === 'favs' ? () => renderList() : null;
+  const onToggle = state.page === 'favs'
+    ? () => { const y = window.scrollY; renderList(); window.scrollTo({ top: y }); }
+    : null;
   for (const f of rows) {
     const { segments } = compositionSegments(f.g, groupIds);
     body.append(
@@ -3318,6 +3497,8 @@ function dividendSteps() {
   const market = state.meta?.marketYield;
   const steps = new Set([1, 2, 3, 4]);
   if (Number.isFinite(market) && market > 0) steps.add(market);
+  // A link or a saved screen can carry the yield of the day it was made.
+  if (state.prefs.minDividend != null) steps.add(state.prefs.minDividend);
   return [...steps].sort((a, b) => a - b);
 }
 
@@ -3566,8 +3747,7 @@ function renderCrashEpisodes(episodes) {
 // ---------------------------------------------------------------- detail view
 
 async function renderDetail(code) {
-  // Set even for a code that does not resolve: every async callback still in
-  // flight from the previous page checks this before drawing over the view.
+  const here = newPage();
   state.page = 'detail';
   const fund = state.funds.find((f) => f.c === code);
   if (!fund) {
@@ -3581,19 +3761,21 @@ async function renderDetail(code) {
 
   // Holdings are a separate file per fund and only exist for funds whose KAP
   // report could be read, so a miss here is ordinary and silent.
+  // A request that failed is a different thing, and is said where it is missed.
+  let unread = false;
   const [history, holdings] = await Promise.all([
     fetch(`${DATA}/history/${code}.jsonl`)
-      .then((r) => (r.ok ? r.text() : ''))
+      .then((r) => {
+        if (r.status === 404) return '';
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.text();
+      })
       .then(parseJsonl)
-      .catch(() => []),
-    fetch(`${DATA}/holdings/${code}.json`)
-      .then((r) => (r.ok ? r.json() : null))
-      .catch(() => null),
+      .catch(() => { unread = true; return []; }),
+    loadHoldings(code),
   ]);
   // A late-arriving fetch must not overwrite a page the user already left.
-  // Against the route, not the whole hash: the section sits on the hash as a
-  // query and `#/fon/AFA?b=risk` is still the page this fetch was started for.
-  if (hashPath() !== `/fon/${code}`) return;
+  if (!here()) return;
 
   const prices = history.filter((r) => r.p != null).map((r) => [r.d, r.p]);
   const allocRows = history.filter((r) => r.a).map((r) => [r.d, r.a]);
@@ -3664,7 +3846,7 @@ async function renderDetail(code) {
           withMixRing(
             prices.length > 5
               ? renderFundChart(fund, prices)
-              : h('p', { class: 'panel-note' }, T('noHistory')),
+              : unread ? loadFailed() : h('p', { class: 'panel-note' }, T('noHistory')),
             renderMixRing(segments)
           ),
           renderVsCash(fund),
@@ -3690,7 +3872,9 @@ async function renderDetail(code) {
         panels: [
           renderComposition(fund, segments, latestAlloc, hasNegative),
           renderThemes(fund),
-          renderHoldings(holdings),
+          holdings || holdingsCache.has(code)
+            ? renderHoldings(holdings)
+            : h('section', { class: 'panel' }, h('h2', {}, T('holdings')), loadFailed()),
           allocRows.length > 2 ? renderAllocHistory(allocRows) : null,
         ],
       },
@@ -4072,7 +4256,10 @@ const FLAG_LABELS = {
 function renderQuality(fund) {
   const ctx = scoringContext();
   const peer = state.meta.peerStats?.[fund.peer];
-  const peerMedian = peer?.medianY1 ?? null;
+  // Over the window the page is set to. A build without the medians knows only
+  // the year's, and a year's median is no yardstick for a month.
+  const peerMedian = peer?.medians?.[ctx.horizon]
+    ?? (ctx.horizon === 'y1' ? peer?.medianY1 : null) ?? null;
   const flags = qualityFlags(fund, { ...ctx, peerMedian });
   const score = fund._score ?? scoreFund(fund, ctx);
   const peerName = label(state.meta.peerGroups?.find((g) => g.id === fund.peer), state.lang);
@@ -4147,7 +4334,7 @@ function renderComposition(fund, segments, latestAlloc, hasNegative) {
   }
 
   return h('section', { class: 'panel' },
-    h('h2', {}, T('portfolio')),
+    h('h2', {}, T('portfolioBreakdown')),
     h('p', { class: 'panel-note' }, T('asOf', { date: fmtDate(fund.d, state.lang) })),
     compBar(segments, 'comp-bar'),
     h('ul', { class: 'comp-legend' },
@@ -4333,6 +4520,9 @@ function holdingMark(position) {
     : monogramFor(key, key);
 }
 
+/** Absent from last month's filing, as opposed to there under a shared code. */
+const isNewPosition = (position) => position.prevWeight == null && !position.prevUnknown;
+
 /** Movement filters, which read the live quotes rather than the filing. */
 const MOVES = [
   { id: 'all', match: () => true },
@@ -4340,7 +4530,7 @@ const MOVES = [
   { id: 'down', match: (row) => (row.change ?? 0) < 0 },
   // "New" is about the filing, not the market: a position the fund did not hold
   // last month. Only offered when there is a previous month to compare against.
-  { id: 'new', match: (row) => row.position.prevWeight == null, needsPrevious: true },
+  { id: 'new', match: (row) => isNewPosition(row.position), needsPrevious: true },
 ];
 
 /**
@@ -4469,7 +4659,7 @@ function renderHoldings(data) {
                   ? h('a', { class: 'holding-ref', href: `#/fon/${position.ref}` },
                       T('holdingsOtherFund'))
                   : null,
-                position.prevWeight == null && hasPrevious
+                isNewPosition(position) && hasPrevious
                   ? h('span', { class: 'holding-new', title: T('holdingsNewTitle') }, T('move_new'))
                   : null),
               h('span', { class: 'holding-name', title: position.isin ?? '' },
@@ -4697,12 +4887,13 @@ const MAP_LABEL_W = 46;
 const MAP_LABEL_H = 26;
 
 async function renderMarket() {
+  const here = newPage();
   state.page = 'market';
   view.replaceChildren(h('p', { class: 'state-msg' }, T('loading')));
   // The map needs the share index; the chart needs only what is already loaded,
   // so it is drawn first and the map fills in underneath it.
   const loaded = await loadShares();
-  if (state.page !== 'market') return;
+  if (!here()) return;
 
   const raw = {};
   for (const s of MARKET_SERIES) {
@@ -4738,18 +4929,8 @@ async function renderMarket() {
 
   if (loaded) {
     drawMap();
-    ensureQuotes(null).then(() => { if (state.page === 'market') drawMap(); });
-    // The layout is in real pixels, so a resize has to redo it. Cheap — a
-    // hundred rectangles over nineteen groups — and the listener drops itself
-    // the moment the box it was drawing into leaves the page.
-    const onResize = debounce(() => {
-      if (!document.getElementById('market-map')) {
-        window.removeEventListener('resize', onResize);
-        return;
-      }
-      drawMap();
-    }, 200);
-    window.addEventListener('resize', onResize);
+    ensureQuotes(null).then(() => { if (here()) drawMap(); });
+    sharesView = drawMap;
   }
   window.scrollTo({ top: 0 });
 }
@@ -4774,6 +4955,11 @@ function moveColor(change, ceiling = 80) {
  * At 55 both themes clear it, and the colour still runs a full gradient.
  */
 const THEME_TILE_CEILING = 55;
+
+// The layout is in real pixels, so a resize has to redo it. Cheap — a hundred
+// rectangles over nineteen groups — and nothing at all while the map is not on
+// screen, so one listener serves every visit.
+window.addEventListener('resize', debounce(() => drawMap(), 200));
 
 /**
  * Borsa İstanbul as a map: area is what a company is worth, colour is what it
@@ -4944,8 +5130,9 @@ const COMPARE_FACTS = [
  * bookmarked and sent — which is most of what anybody wants to do with one.
  */
 async function renderCompare(codes) {
+  const here = newPage();
   state.page = 'compare';
-  const picked = codes
+  const picked = [...new Set(codes)]
     .map((c) => state.funds.find((f) => f.c === c))
     .filter(Boolean)
     .slice(0, COMPARE_MAX);
@@ -4965,7 +5152,7 @@ async function renderCompare(codes) {
     h('p', { class: 'state-msg' }, T('loading')));
 
   const histories = await Promise.all(picked.map((f) => loadHistory(f.c)));
-  if (state.page !== 'compare') return;
+  if (!here()) return;
 
   // Scores depend on the tax and horizon preferences, exactly as on the list.
   const ctx = scoringContext();
@@ -4978,8 +5165,8 @@ async function renderCompare(codes) {
     ? renderChart({
         raw,
         titleKey: 'compareChart',
-        series: picked.filter((f) => raw[f.c]).map((f, i) => ({
-          key: f.c, color: compareColor(i), width: 2, prefix: '₺', tipDigits: 4,
+        series: picked.filter((f) => raw[f.c]).map((f) => ({
+          key: f.c, color: compareColor(picked.indexOf(f)), width: 2, prefix: '₺', tipDigits: 4,
           axisDigits: null, name: () => f.c,
         })),
       })
@@ -5000,7 +5187,7 @@ async function renderCompare(codes) {
   // them and gains a panel when they land — the same bargain the look-through
   // makes on the portfolio page.
   const filings = await loadPortfolioFilings(picked.map((f) => f.c));
-  if (state.page !== 'compare') return;
+  if (!here()) return;
   holdings.replaceChildren(...[compareHoldings(picked, filings)].filter(Boolean));
 }
 
@@ -5040,6 +5227,10 @@ function compareAdd(picked) {
         if (!code) return;
         if (!state.funds.some((f) => f.c === code)) {
           error.textContent = T('compareUnknown');
+          return;
+        }
+        if (picked.some((f) => f.c === code)) {
+          error.textContent = T('compareAlready');
           return;
         }
         if (picked.length >= COMPARE_MAX) {
@@ -5131,7 +5322,7 @@ function compareHoldings(picked, filings) {
   let filed = 0;
   for (const f of picked) {
     const rows = filings[f.c];
-    if (!rows?.length) continue;
+    if (!rows) continue;
     weights[f.c] = weightsOf(rows);
     filed++;
   }
@@ -5177,6 +5368,7 @@ function compareButton(code, onDone) {
   const btn = h('button', {
     type: 'button',
     class: `cmp-btn${on ? ' is-on' : ''}`,
+    dataset: { key: `cmp-${code}` },
     'aria-pressed': String(on),
     title: T(on ? 'compareRemove' : 'compareAdd'),
     'aria-label': `${T(on ? 'compareRemove' : 'compareAdd')} — ${code}`,
@@ -5208,9 +5400,10 @@ function compareButton(code, onDone) {
 async function renderSinceVisit(favourites, slot) {
   const from = state.lastSeen;
   if (!from || !favourites.length) return;
+  const here = samePage();
   const codes = favourites.map((f) => f.c);
   const histories = await Promise.all(codes.map(loadHistory));
-  if (state.page !== 'dash') return;
+  if (!here()) return;
 
   // Today, explicitly: the gap the heading names is calendar days between two
   // dates, and the prices are read at the last print on or before each end.
@@ -5357,6 +5550,22 @@ function loadShares() {
 const shareOf = (code) => shares?.byCode.get(code) ?? null;
 
 /**
+ * The fund a holdings row is units of, or null.
+ *
+ * The build's own resolution first. Failing that the first word of the code, but
+ * only on a row filed as a fund and not listed in New York: three letters are a
+ * fund code here and a ticker there, so "IBM US", "IAU" and a bare "GBP" of cash
+ * each have a fund that shares their name.
+ */
+function heldFund(row) {
+  const known = (code) => state.funds.some((f) => f.c === code);
+  if (row.ref && known(row.ref)) return row.ref;
+  if (row.group !== 'funds' || listingOf(row)?.market === 'us') return null;
+  const first = String(row.code ?? '').trim().toUpperCase().split(/[\s/,;.-]+/)[0];
+  return known(first) ? first : null;
+}
+
+/**
  * A holdings row's code as a link to whatever the row actually is.
  *
  * A filing lists three kinds of thing that have a page here, and they need three
@@ -5378,13 +5587,10 @@ const shareOf = (code) => shares?.byCode.get(code) ?? null;
  */
 function holdingLink(position) {
   const text = position.code ?? '—';
-  const first = String(position.code ?? '').trim().toUpperCase().split(/[\s/,;.-]+/)[0];
 
   // A fund's own code beats anything else the row could be: it is exact, and the
   // fund page has more on it than a price ever will.
-  const fundCode = position.ref && state.funds.some((f) => f.c === position.ref)
-    ? position.ref
-    : state.funds.some((f) => f.c === first) ? first : null;
+  const fundCode = heldFund(position);
   if (fundCode) return h('a', { class: 'holding-link', href: `#/fon/${fundCode}` }, text);
 
   const listing = listingOf(position);
@@ -5465,7 +5671,9 @@ async function loadMyShares() {
   if (myShares && mySharesKey === key) return myShares;
 
   const codes = Object.keys(state.positions);
-  const filings = await loadPortfolioFilings(codes);
+  // The index first: every code below is checked against it, and on a reload it
+  // had not arrived, so the answer was an empty set — and was then kept.
+  const [filings] = await Promise.all([loadPortfolioFilings(codes), loadShares()]);
   const set = new Set();
 
   // A share bought directly is already the thing every fund is being reduced
@@ -5483,7 +5691,10 @@ async function loadMyShares() {
     }
   }
 
-  mySharesKey = key;
+  // Kept only when everything it was built from was read; a request that failed
+  // is asked again on the next visit.
+  const complete = shares && codes.every((c) => isShareCode(c) || holdingsCache.has(c));
+  mySharesKey = complete ? key : null;
   myShares = set;
   return set;
 }
@@ -5551,6 +5762,7 @@ function shareResults() {
 }
 
 async function renderShareList() {
+  const here = newPage();
   state.page = 'shares';
   // Whatever the hash asks for wins on arrival, exactly as the fund list does,
   // which is what makes a theme link mean the same thing to whoever opens it.
@@ -5559,6 +5771,7 @@ async function renderShareList() {
   // badge alone would leave the reader looking at a short table wondering what
   // happened to the rest of the exchange.
   if (activeShareFilters()) shareView.open = true;
+  view.replaceChildren(h('p', { class: 'state-msg' }, T('loading')));
   // A link can arrive asking for this, and it needs the filings before it can
   // mean anything. An empty portfolio simply drops it — somebody else's link
   // cannot tell this reader what they own.
@@ -5566,9 +5779,8 @@ async function renderShareList() {
     if (Object.keys(state.positions).length) await loadMyShares();
     else shareView.mine = false;
   }
-  view.replaceChildren(h('p', { class: 'state-msg' }, T('loading')));
   const loaded = await loadShares();
-  if (state.page !== 'shares') return;
+  if (!here()) return;
   if (!loaded) {
     view.replaceChildren(h('div', { class: 'state-msg' }, h('p', {}, T('sharesUnavailable'))));
     return;
@@ -5589,7 +5801,8 @@ async function renderShareList() {
   refreshShares();
   // The whole exchange comes back in one request, so every row on the page is
   // priced by a single call.
-  ensureQuotes(null).then(() => { if (state.page === 'shares') drawShares(); });
+  ensureQuotes(null).then(() => { if (here()) drawShares(); });
+  sharesView = drawShares;
 }
 
 /**
@@ -5603,6 +5816,7 @@ function syncShareUrl() {
   if (state.page !== 'shares') return;
   const q = encodeShareView(shareView);
   const next = `#/hisseler${q ? `?${q}` : ''}`;
+  syncListLinks();
   if (next !== location.hash) history.replaceState(null, '', next);
 }
 
@@ -5776,12 +5990,14 @@ function shareFilters() {
         type: 'checkbox', checked: shareView.mine,
         disabled: !Object.keys(state.positions).length,
         onChange: async (e) => {
-          const on = e.target.checked;
+          const here = samePage();
           // Loaded BEFORE the filter turns on, so the table never draws itself
           // against a list that has not arrived. Six funds is six requests and
           // they are cached, so this is usually instant and always brief.
-          if (on) await loadMyShares();
-          shareView.mine = on;
+          if (e.target.checked) await loadMyShares();
+          if (!here()) return;
+          // Read after the wait: it may have been unticked meanwhile.
+          shareView.mine = e.target.checked;
           refreshShares();
         },
       }),
@@ -5822,17 +6038,14 @@ function drawShares(fresh = false) {
       SHARE_COLUMNS.map((col) => {
         const on = shareView.sort.key === col.key;
         return h('th', {
-          class: 'col-figure num-cell sortable',
-          role: 'button',
-          tabindex: '0',
+          class: 'col-figure num-cell',
           'aria-sort': on ? (shareView.sort.dir === 'asc' ? 'ascending' : 'descending') : null,
+        }, h('button', {
+          type: 'button', class: 'sort-btn', dataset: { key: `sort-${col.key}` },
           onClick: () => sortBy(col),
-          onKeydown: (e) => {
-            if (e.key !== 'Enter' && e.key !== ' ') return;
-            e.preventDefault();
-            sortBy(col);
-          },
-        }, T(col.labelKey), on ? h('span', { class: 'sort-arrow' }, shareView.sort.dir === 'asc' ? ' ↑' : ' ↓') : null);
+        }, T(col.labelKey), on
+          ? h('span', { class: 'sort-arrow', 'aria-hidden': 'true' }, shareView.sort.dir === 'asc' ? ' ↑' : ' ↓')
+          : null));
       })
     )
   );
@@ -5844,7 +6057,7 @@ function drawShares(fresh = false) {
     rows.length
       ? h('div', { class: 'table-wrap' },
           h('table', { class: 'funds share-table' }, head,
-            h('tbody', {}, rows.slice(0, shareView.visible).map(shareRow))))
+            h('tbody', {}, rows.slice(0, shareView.visible).map((s) => shareRow(s)))))
       : h('div', { class: 'table-wrap' },
           h('div', { class: 'state-msg' }, h('p', {}, T('noResults')))),
     rows.length > shareView.visible
@@ -5896,10 +6109,11 @@ function shareRow(stock, onFav = () => drawShares()) {
 // ---------------------------------------------------------------- one share
 
 async function renderShare(code) {
+  const here = newPage();
   state.page = 'share';
   view.replaceChildren(h('p', { class: 'state-msg' }, T('loading')));
   const loaded = await loadShares();
-  if (!location.hash.endsWith(`/${code}`)) return;
+  if (!here()) return;
 
   const stock = loaded?.byCode.get(code);
   if (!stock) {
@@ -5910,14 +6124,15 @@ async function renderShare(code) {
       h('a', { class: 'back-link', href: '#/hisseler' }, `← ${T('navShares')}`)));
     return;
   }
+  setTitle(`${stock.c} — ${stock.n}`);
 
   // Both in flight at once: the statements are a separate file and waiting for
   // one after the other would put the page a round trip further away.
   const [history, fin] = await Promise.all([loadHistory(code), loadFundamentals(stock)]);
-  if (!location.hash.endsWith(`/${code}`)) return;
+  if (!here()) return;
 
   const draw = () => {
-    if (state.page !== 'share') return;
+    if (!here()) return;
     const el = document.getElementById('share-figures');
     if (el) el.replaceWith(shareFigures(stock));
   };
@@ -5928,7 +6143,7 @@ async function renderShare(code) {
   // h() skips nullish children; this is the one place that does not.
   view.replaceChildren(...[
     h('div', { class: 'detail-head' },
-      h('a', { class: 'back-link', href: '#/hisseler' }, `← ${T('navShares')}`),
+      h('a', { class: 'back-link', href: listHref('/hisseler') }, `← ${T('navShares')}`),
       h('div', { class: 'detail-id' },
         mark('stock', stock.c),
         h('div', { class: 'detail-code num' }, stock.c),
@@ -5965,7 +6180,8 @@ async function renderShare(code) {
     shareFigures(stock),
     history.length > 5
       ? renderShareChart(stock, history)
-      : h('section', { class: 'panel' }, h('p', { class: 'panel-note' }, T('noHistory'))),
+      : h('section', { class: 'panel' }, historyCache.has(code)
+        ? h('p', { class: 'panel-note' }, T('noHistory')) : loadFailed()),
     // Before the statements, because it is the reason to read them sceptically.
     shareBoard(stock),
     // What the company earns comes before what the market charges for it: the
@@ -6133,7 +6349,7 @@ function shareOwnership(stock) {
           h('td', { class: 'num' }, fmtMoney(row.v, state.lang)),
           h('td', { class: 'num' }, pct(row.w, 2)),
           h('td', { class: `num delta ${signOf(row.m)}` },
-            row.m == null ? '—' : fmtPct(row.m, state.lang, { signed: true, digits: 2 })));
+            row.m == null ? '—' : fmtPoints(row.m, state.lang, { signed: true, digits: 2 })));
       }))
     ))
   );
@@ -6218,6 +6434,7 @@ function renderShareChart(stock, history) {
  * worth opening before anybody has typed a number into it.
  */
 async function renderPortfolio() {
+  const here = newPage();
   state.page = 'portfolio';
   const codes = Object.keys(state.positions);
   if (!codes.length) {
@@ -6238,17 +6455,19 @@ async function renderPortfolio() {
     needsShares ? loadShares() : Promise.resolve(null),
     Promise.all(codes.map(loadHistory)),
   ]);
-  if (state.page !== 'portfolio') return;
+  if (!here()) return;
   const history = new Map(codes.map((c, i) => [c, histories[i]]));
 
   const table = h('div', { class: 'table-wrap' });
   const summary = h('div', { id: 'port-summary' });
   const panels = h('div', { id: 'port-panels' });
   // Correlation needs the price histories, which this page has already loaded
-  // for the rows. Computed once here rather than on every quote refresh: it is
-  // the one figure on the page that a live price cannot change.
-  const together = correlationMatrix(
-    codes.filter((c) => !isShareCode(c)).map((c) => ({ code: c, series: history.get(c) })));
+  // for the rows. Computed here and when a position goes, rather than on every
+  // quote refresh: it is the one figure on the page that a live price cannot
+  // change.
+  const correlate = (held) => correlationMatrix(
+    held.filter((c) => !isShareCode(c)).map((c) => ({ code: c, series: history.get(c) })));
+  let together = correlate(codes);
   // The add control is built once and sits outside everything redraw() replaces,
   // for the same reason the rows do: a live quote arriving must not take the
   // caret out of a field somebody is typing a code into.
@@ -6257,7 +6476,7 @@ async function renderPortfolio() {
   // Built once. The rows carry text inputs, and rebuilding the table on every
   // keystroke would take the caret out of the field being typed into — the same
   // trap the chart pickers and the search boxes each had to be written around.
-  const rows = codes.map((code) => portfolioRow(code, history.get(code), redraw));
+  let rows = codes.map((code) => portfolioRow(code, history.get(code), redraw));
   table.replaceChildren(h('table', { class: 'funds port-table' },
     h('thead', {}, h('tr', {},
       h('th', { class: 'col-fav', 'aria-label': T('posLots') }, ''),
@@ -6280,7 +6499,15 @@ async function renderPortfolio() {
   let filings = {};
 
   function redraw() {
-    if (state.page !== 'portfolio') return;
+    if (!here()) return;
+    const held = rows.filter((r) => state.positions[r.code]?.length);
+    if (held.length < rows.length) {
+      // The last lot of something was deleted, and its row goes with it.
+      if (!held.length) return renderPortfolio();
+      for (const r of rows) if (!held.includes(r)) { r.tr.remove(); r.drawerRow.remove(); }
+      rows = held;
+      together = correlate(rows.map((r) => r.code));
+    }
     const valued = rows.map((r) => r.refresh()).filter(Boolean);
     summary.replaceChildren(
       ...[portfolioDonut(valued), portfolioSummary(valued, history)].filter(Boolean));
@@ -6292,7 +6519,7 @@ async function renderPortfolio() {
   portfolioView = redraw;
   ensureQuotes(null).then(redraw);
   loadPortfolioFilings(codes).then((loaded) => {
-    if (state.page !== 'portfolio') return;
+    if (!here()) return;
     filings = loaded;
     redraw();
   });
@@ -6419,13 +6646,13 @@ function portfolioRow(code, series, onChange) {
     if (drawer && !drawerRow.hidden) drawer.refresh();
 
     return {
-      code, share, ...pos, from: from?.[0] ?? null,
+      code, share, ...pos, lots, from: from?.[0] ?? null,
       change: dayChangeOf(code, share, meta),
       groups: share ? null : meta?.g, spec: share ? null : meta?.spec,
     };
   }
 
-  return { tr, drawerRow, refresh };
+  return { code, tr, drawerRow, refresh };
 }
 
 /**
@@ -6473,14 +6700,21 @@ function lotEditor(code, meta, series, onChange) {
           pos.realised == null || pos.realised === 0 ? null : h('span',
             { class: `delta ${signOf(pos.realised)}` },
             T('posRealised', { v: fmtMoney(pos.realised, state.lang) })),
+          soldTooEarly(lots) ? h('span', { class: 'lot-warn' }, T('posSoldEarly')) : null,
         ].filter(Boolean)
       : []));
 
     // Newest first, which is the order somebody looking for the one they just
     // typed expects. The index into the stored list travels with the row, so
     // the display order cannot edit the wrong lot.
+    //
+    // A date is typed a digit at a time and moves its lot while the caret is
+    // still in it, so a list with the focus in it keeps its order until the focus
+    // leaves. A lot added or deleted is drawn at once.
     const signature = `${lots.length}|${lots.map((l) => l.at).join(',')}`;
-    if (signature !== listing) {
+    const editing = lotList.children.length === lots.length
+      && lotList.contains(document.activeElement);
+    if (signature !== listing && !editing) {
       listing = signature;
       const ordered = lots
         .map((lot, index) => ({ lot, index }))
@@ -6491,8 +6725,15 @@ function lotEditor(code, meta, series, onChange) {
     sell.setMax(pos?.units ?? 0);
   }
 
+  lotList.addEventListener('focusout', (e) => {
+    if (!lotList.contains(e.relatedTarget)) setTimeout(refresh);
+  });
+
   return { el, refresh };
 }
+
+/** Older than anything here could have been bought: a year still being typed. */
+const LOT_DATE_MIN = '1986-01-01';
 
 /** One lot, editable: the day, the size, and what changed hands. */
 function lotRow(code, lot, index, onChange) {
@@ -6500,22 +6741,36 @@ function lotRow(code, lot, index, onChange) {
   const field = (props) => h('input', {
     type: 'text', inputmode: 'decimal', class: 'port-input', ...props,
   });
+  // What is on file now. A field left on something that is no size or no day at
+  // all goes back to it; deleting a lot is what the × is for.
+  const stored = () => state.positions[code]?.[index];
 
   return h('div', { class: `lot-row ${sale ? 'is-sale' : ''}` },
     h('span', { class: 'lot-kind' }, T(sale ? 'posSell' : 'posBuy')),
     h('input', {
-      type: 'date', class: 'port-date lot-date', value: lot.at ?? '', max: todayIso(),
+      type: 'date', class: 'port-date lot-date', value: lot.at ?? '',
+      min: LOT_DATE_MIN, max: todayIso(),
       'aria-label': `${T('posAdded')} — ${code}`,
-      onChange: (e) => { setLot(code, index, 'at', e.target.value); onChange(); },
+      onChange: (e) => {
+        if (!e.target.value || !e.target.validity.valid) return;
+        setLot(code, index, 'at', e.target.value);
+        onChange();
+      },
+      onBlur: (e) => { e.target.value = stored()?.at ?? ''; },
     }),
     field({
       class: 'port-input lot-units',
       value: toField(Math.abs(lot.units), 4), 'aria-label': T('posUnits'), title: T('posUnitsHint'),
       onInput: (e) => {
         const n = decimal(e.target.value);
+        // Empty is halfway through retyping it, not a lot of nothing.
+        if (n == null) return;
         // The sign is the lot's kind and is not something a text box may flip.
-        setLot(code, index, 'units', n == null ? null : (sale ? -n : n));
+        setLot(code, index, 'units', sale ? -n : n);
         onChange();
+      },
+      onChange: (e) => {
+        if (decimal(e.target.value) == null) e.target.value = toField(Math.abs(stored()?.units), 4);
       },
     }),
     field({
@@ -6581,10 +6836,12 @@ function lotForm(code, meta, series, kind, onChange) {
     onInput: (e) => { touched = e.target.value.trim() !== ''; },
   });
   const dateInput = h('input', {
-    type: 'date', class: 'port-date lot-date', value: todayIso(), max: todayIso(),
+    type: 'date', class: 'port-date lot-date', value: todayIso(),
+    min: LOT_DATE_MIN, max: todayIso(),
     'aria-label': T('posAdded'),
-    onChange: () => { if (!touched) fillMoney(); },
+    onChange: () => { error.textContent = ''; if (!touched) fillMoney(); },
   });
+  const error = h('p', { class: 'port-add-error', role: 'alert' });
 
   const fillMoney = () => {
     const at = dateInput.value;
@@ -6612,10 +6869,19 @@ function lotForm(code, meta, series, kind, onChange) {
       // position here, it is a typo.
       const size = sale ? -Math.min(units, held) : units;
       if (!size) return;
-      addLot(code, { at: dateInput.value, units: size, price: decimal(moneyInput.value) });
+      const at = dateInput.value || todayIso();
+      const free = sale ? sellableOn(state.positions[code], at) : Infinity;
+      if (-size > free) {
+        error.textContent = T('posSellEarly', {
+          date: fmtDate(at, state.lang), n: fmtNum(free, state.lang, free % 1 ? 2 : 0),
+        });
+        return;
+      }
+      error.textContent = '';
+      addLot(code, { at, units: size, price: decimal(moneyInput.value) });
       unitsInput.value = '';
-      moneyInput.value = '';
       touched = false;
+      fillMoney();
       onChange();
     },
   },
@@ -6624,7 +6890,8 @@ function lotForm(code, meta, series, kind, onChange) {
     unitsInput,
     moneyInput,
     h('button', { type: 'submit', class: 'control lot-go' }, T(sale ? 'posSell' : 'posAdd')),
-    sale ? all : null
+    sale ? all : null,
+    error
   );
 
   fillMoney();
@@ -6643,21 +6910,6 @@ function lotForm(code, meta, series, kind, onChange) {
 const toField = (n, dp = 2) => (n == null || !Number.isFinite(n)
   ? ''
   : String(Math.round(n * 10 ** dp) / 10 ** dp).replace('.', ','));
-
-/**
- * A number typed on either kind of keyboard.
- *
- * Turkish keyboards produce a comma, and `Number('12,5')` is `NaN` — which would
- * silently clear the field as you typed. The dot is the thousands separator in
- * the same convention, so it goes. Null means "nothing usable here", which is
- * how both callers clear a value.
- */
-function decimal(raw) {
-  const clean = String(raw ?? '').trim().replace(/\./g, '').replace(',', '.');
-  if (!clean) return null;
-  const n = Number(clean);
-  return Number.isFinite(n) && n > 0 ? n : null;
-}
 
 /** Is this a code the site actually has a page for? */
 async function resolvesToPage(code) {
@@ -6708,6 +6960,7 @@ function currentPriceOf(code) {
  */
 function portfolioAdd() {
   let touched = false;
+  let busy = false;
 
   const field = (extra, labelKey, hintKey) => h('input', {
     type: 'text', class: 'port-input', autocomplete: 'off',
@@ -6739,28 +6992,31 @@ function portfolioAdd() {
     onSubmit: async (e) => {
       e.preventDefault();
       const code = codeInput.value.trim().toUpperCase();
-      if (!code) return;
-      if (!(await resolvesToPage(code))) {
+      // Checking a share can wait on the index, and a second Enter in the
+      // meantime is impatience rather than a second purchase.
+      if (!code || busy) return;
+      const here = samePage();
+      const units = decimal(unitsInput.value);
+      busy = true;
+      const known = await resolvesToPage(code);
+      busy = false;
+      if (!known) {
         error.textContent = T('portAddUnknown');
         return;
       }
-      error.textContent = '';
-      const units = decimal(unitsInput.value);
+      // Nothing to add without a size: the code alone is a favourite, and there
+      // is a star for that.
+      error.textContent = units ? '' : T('portAddNoUnits');
+      if (!units) return;
       // A share's price may only have arrived with the index the check above
       // just fetched, so the guess is made again here rather than left empty
       // because it could not be made while the code was being typed.
       if (!touched && !costInput.value.trim()) fillCost();
-      addLot(code, { at: todayIso(), units: units ?? 0, price: decimal(costInput.value) });
-      // Nothing to add without a size: the code alone is a favourite, and there
-      // is a star for that.
-      if (!(units > 0)) {
-        removeLot(code, (state.positions[code]?.length ?? 1) - 1);
-        error.textContent = T('portAddNoUnits');
-        return;
-      }
+      addLot(code, { at: todayIso(), units, price: decimal(costInput.value) });
       // The new row needs its own price history, so the page is rebuilt rather
-      // than the row spliced in against data that has not been fetched.
-      renderPortfolio();
+      // than the row spliced in against data that has not been fetched — unless
+      // the reader has moved on to another page while the code was checked.
+      if (here()) renderPortfolio();
     },
   },
     h('div', { class: 'port-add-fields' },
@@ -6812,16 +7068,18 @@ function portfolioSummary(valued, history) {
   const totals = portfolioTotals(valued);
   if (!totals) return null;
 
-  // The lots live in state rather than on the valued row, which only carries
-  // what a row prints. A rate needs every purchase and every sale.
+  // A rate needs every purchase and every sale, not what the row prints.
   const rate = portfolioXirr(
-    valued.map((p) => ({ code: p.code, lots: state.positions[p.code], value: p.value })),
+    valued.map((p) => ({ code: p.code, lots: p.lots, value: p.value })),
     todayIso());
 
   const mmf = state.benchmarks.filter((r) => r.mmf != null).map((r) => [r.d, r.mmf]);
   const alternative = cashAlternative(valued, mmf);
   const cash = alternative?.pct ?? null;
-  const gap = totals.pct != null && cash != null ? round1(totals.pct - cash) : null;
+  // Against the same positions the cash figure covers, where it says what those
+  // returned; the total also holds the ones it had to leave out.
+  const own = alternative && 'ownPct' in alternative ? alternative.ownPct : totals.pct;
+  const gap = own != null && cash != null ? round1(own - cash) : null;
 
   return h('section', { class: 'panel port-summary' },
     h('dl', { class: 'stat-row' },
@@ -7154,7 +7412,7 @@ function portfolioFeePanel(valued) {
   const drag = feeDrag(valued.map((p) => {
     const fund = p.share ? null : state.funds.find((f) => f.c === p.code);
     return {
-      code: p.code, basis: p.basis, value: p.value, from: p.at,
+      code: p.code, basis: p.basis, value: p.value, from: p.at, lots: p.lots,
       // A share carries no expense ratio, which is not the same as carrying zero.
       rate: fund?.expenseRatio ?? null,
     };
@@ -7213,7 +7471,8 @@ const round1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
  *
  * A missing filing is not an error here. It is the answer for 1,182 of the 2,063
  * funds, and the panel reports the money it could not see into rather than
- * pretending the rest is everything.
+ * pretending the rest is everything. A filing whose weights do not add up to a
+ * portfolio counts as missing: GO6's sum to 781 million per cent.
  */
 async function loadPortfolioFilings(codes) {
   const funds = codes.filter((c) => !isShareCode(c));
@@ -7223,7 +7482,7 @@ async function loadPortfolioFilings(codes) {
   const take = async (code) => {
     if (filings[code] !== undefined) return;
     const data = await loadHoldings(code);
-    filings[code] = data?.holdings ? aggregateHoldings(data.holdings) : null;
+    filings[code] = usableFiling(data?.holdings) ? aggregateHoldings(data.holdings) : null;
   };
 
   await Promise.all(funds.map(take));
@@ -7340,8 +7599,8 @@ function lookLink(row) {
   const text = row.code ?? row.isin ?? '—';
   // A share bought directly is already a company, and needs no resolving.
   if (row.direct) return h('a', { class: 'code-link num', href: `#/hisse/${row.code}` }, text);
-  const target = row.ref ?? row.code;
-  if (target && state.funds.some((f) => f.c === target)) {
+  const target = heldFund(row);
+  if (target) {
     return h('a', { class: 'code-link num', href: `#/fon/${target}` }, text);
   }
   // Same resolution the holdings table links on, and the same refusal to link a
@@ -7365,7 +7624,7 @@ const SPEC_VALUE = {
   runUp: (v) => fmtPct(v, state.lang, { signed: true, digits: 0 }),
   thinFloat: (v) => fmtPct(v, state.lang, { digits: 1 }),
   concentrated: (v) => fmtPct(v, state.lang, { digits: 1 }),
-  noEarnings: (v) => (v == null ? null : `F/K ${fmtNum(v, state.lang, 0)}`),
+  noEarnings: (v) => (v == null ? null : `${T('peRatio')} ${fmtNum(v, state.lang, 0)}`),
   richBook: (v) => `${fmtNum(v, state.lang, 1)}×`,
   violent: (v) => fmtPct(v, state.lang, { digits: 1 }),
 };
@@ -7554,10 +7813,11 @@ function renderFinancials(stock, fin) {
     type: 'button', class: 'fin-real', 'aria-pressed': 'false',
     title: T('realTermsHint'),
     onClick: () => {
-      real = !real;
+      const on = !real;
       // The file is 2KB and only this panel wants it, so it is fetched on the
-      // first press rather than on every share page.
-      loadCpi().then(() => draw());
+      // first press rather than on every share page. Without it nothing changes,
+      // the button included, and the next press asks again.
+      loadCpi().then((data) => { real = on && !!data; draw(); });
     },
   }, T('realTerms'));
 
@@ -7587,16 +7847,21 @@ function renderFinancials(stock, fin) {
   function viewOf(key) {
     const yearly = period === 'y';
     const periods = yearly ? fin.y.p.map(String) : fin.q.p;
-    const raw = yearly
-      ? (fin.y[key] ?? [])
-      : (period === 'ttm' ? trailingTwelve(fin.q[key] ?? []) : (fin.q[key] ?? []));
+    const raw = (yearly ? fin.y : fin.q)[key] ?? [];
     const labels = yearly ? periods : fin.q.p.map(shortDate);
     const step = yearly ? 1 : 4;
+    const rolled = (values) => (period === 'ttm' ? trailingTwelve(values) : values);
     // `real` can be on before the file has arrived; until it does there is
     // nothing to deflate against and the nominal figures stand.
-    if (!real || !cpi) return { labels, values: raw, step, nominal: 0 };
+    if (!real || !cpi) return { labels, values: rolled(raw), step };
+    // Each quarter at its own year's index, THEN the sum: a window that ends in
+    // March holds three quarters of the year before. It is in real lira only when
+    // all four of them are.
     const out = deflateSeries(raw, periods, cpi);
-    return { labels, values: out.values, step, nominal: out.nominal, marks: out.real };
+    const marks = period === 'ttm'
+      ? out.real.map((_, i) => i > 2 && out.real.slice(i - 3, i + 1).every(Boolean))
+      : out.real;
+    return { labels, values: rolled(out.values), step, marks };
   }
 
   function draw() {
@@ -7631,7 +7896,10 @@ function renderFinancials(stock, fin) {
     // raise: how big is it now, is it growing, and how much of the top line
     // survives to this row.
     const lastAt = lastIndexOf(values);
-    const growth = yearOnYear(values, step);
+    // Against a period in other lira this would be the nominal growth again,
+    // under a button that says real.
+    const comparable = !view.marks || (view.marks[lastAt] && view.marks[lastAt - step]);
+    const growth = comparable ? yearOnYear(values, step) : [];
     const margins = spec.of ? ratioSeries(values, viewOf(spec.of).values) : null;
     statsSlot.replaceChildren(...[
       lastAt < 0 ? null : figureStat(T('latestPeriod'),
@@ -7654,7 +7922,7 @@ function renderFinancials(stock, fin) {
       : [T('financialsNote')];
     noteEl.replaceChildren(document.createTextNode(
       [period === 'ttm' ? T('ttmNote') : null, ...money].filter(Boolean).join(' ')));
-    tableSlot.replaceChildren(statementTable(fin, period, labels));
+    tableSlot.replaceChildren(statementTable(labels, (key) => viewOf(key).values));
   }
 
   draw();
@@ -7689,13 +7957,7 @@ function formatLine(spec, value) {
  * doing before" — putting the oldest column first would make every reader start
  * at the far end of a horizontal scroll.
  */
-function statementTable(fin, period, labels) {
-  const block = period === 'y' ? fin.y : fin.q;
-  const values = (key) => {
-    const raw = block?.[key] ?? [];
-    return period === 'ttm' ? trailingTwelve(raw) : raw;
-  };
-
+function statementTable(labels, values) {
   const cols = [];
   for (let i = labels.length - 1; i >= 0 && cols.length < STATEMENT_COLUMNS; i--) cols.push(i);
 
@@ -8304,14 +8566,6 @@ function renderAllocHistory(allocRows) {
   );
 }
 
-/** Trailing slice of a [date, value] series. Falls back to the whole series. */
-function tailByDays(series, days) {
-  if (days == null || series.length < 3) return series;
-  const cutoff = Date.parse(series.at(-1)[0]) - days * 86400000;
-  const cut = series.filter(([d]) => Date.parse(d) >= cutoff);
-  return cut.length >= 3 ? cut : series;
-}
-
 /** Prices run from a few kuruş to hundreds of lira; the axis follows the scale. */
 const priceDigits = (v) => (v < 10 ? 3 : v < 1000 ? 2 : 0);
 
@@ -8488,9 +8742,13 @@ function renderChart({ raw, series: SERIES, emphasis = null, titleKey = 'chartPa
       const pts = raw[s.key].filter(([d]) => d >= from);
       if (pts.length >= 2) windowed.set(s.key, pts);
     }
+    // A series that begins well inside the window answers for a shorter period
+    // than the figures beside it, so it has none here. One closure is allowed.
+    const reaches = new Date(Date.parse(from) + CLOSURE_MAX_DAYS * 86400000)
+      .toISOString().slice(0, 10);
     const changeOf = (key) => {
       const pts = windowed.get(key);
-      return pts ? (pts.at(-1)[1] / pts[0][1] - 1) * 100 : null;
+      return pts && pts[0][0] <= reaches ? (pts.at(-1)[1] / pts[0][1] - 1) * 100 : null;
     };
 
     const sliced = {};

@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 // rules are the one thing in this repo that can take the whole site down without
 // any page code being wrong. It cannot be imported — it is written against a
 // runtime Node does not have — so it is evaluated in a `vm` context with that
-// runtime stubbed, and the four rules it exists to enforce are asserted here.
+// runtime stubbed, and the rules it exists to enforce are asserted here.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8');
@@ -27,36 +27,50 @@ class FakeResponse {
 
 /** A fresh worker in a fresh stubbed runtime, so no test can leak into another. */
 function boot() {
+  // Two caches: the one in use, and the set of source waiting to replace it. A
+  // relative address and the absolute one are the same entry, as in a browser.
   const store = new Map();
+  const pending = new Map();
+  const at = (req) => String(req.url ?? req).replace(`${ORIGIN}/`, './');
   const deleted = [];
   const hits = [];
-  const state = { offline: false };
+  const modes = [];
+  const state = { offline: false, broken: null, tag: 'network' };
   const handlers = {};
 
   const context = {
     self: {
       addEventListener: (t, fn) => { handlers[t] = fn; },
-      location: { origin: ORIGIN },
+      location: { origin: ORIGIN, href: `${ORIGIN}/sw.js` },
       skipWaiting: async () => {},
       clients: { claim: async () => {} },
     },
     caches: {
-      open: async () => ({
-        add: async (url) => { store.set(url, new FakeResponse(url, { tag: 'cache' })); },
-        put: async (req, res) => { store.set(String(req.url ?? req), res); },
-      }),
+      open: async (name) => {
+        const held = name.endsWith('-next') ? pending : store;
+        return {
+          add: async (req) => { modes.push(req.cache); held.set(at(req), new FakeResponse(at(req), { tag: 'cache' })); },
+          put: async (req, res) => { held.set(at(req), res); },
+          match: async (req) => held.get(at(req)),
+        };
+      },
       keys: async () => ['fh-old', 'fh-v1'],
-      delete: async (k) => { deleted.push(k); return true; },
-      match: async (req) => store.get(String(req.url ?? req)) ?? undefined,
+      delete: async (k) => { deleted.push(k); if (k.endsWith('-next')) pending.clear(); return true; },
+      match: async (req) => store.get(at(req)),
     },
+    Request: class { constructor(url, init = {}) { this.url = url; this.cache = init.cache; } },
     fetch: async (req) => {
       hits.push(String(req.url ?? req));
+      if (req.cache) modes.push(req.cache);
+      if (state.broken && String(req.url ?? req).endsWith(state.broken)) {
+        return new FakeResponse(null, { ok: false });
+      }
       if (state.offline) throw new Error('offline');
       // A network that never answers, which is the case the timeout exists for
       // and the one a thrown error does not reach.
       if (state.hang) await new Promise(() => {});
       if (state.missing) return new FakeResponse(null, { ok: false, tag: 'network' });
-      return new FakeResponse(String(req.url ?? req), { tag: 'network' });
+      return new FakeResponse(String(req.url ?? req), { tag: state.tag });
     },
     URL,
     Response: { error: () => new FakeResponse(null, { ok: false, tag: 'error' }) },
@@ -77,16 +91,24 @@ function boot() {
   };
   const fetchOf = (url, { mode = 'no-cors', method = 'GET' } = {}) => {
     let answered = null;
+    behind = [];
     handlers.fetch({
       request: { url, mode, method },
       respondWith: (p) => { answered = p; },
-      waitUntil: (p) => p,
+      waitUntil: (p) => { behind.push(p); },
     });
     return answered;
   };
-  const seed = (url, tag = 'cache') => store.set(url, new FakeResponse(url, { tag }));
+  let behind = [];
+  /** A page load, and whatever it left running behind it. */
+  const open = async () => {
+    const page = await fetchOf(`${ORIGIN}/`, { mode: 'navigate' });
+    await Promise.all(behind);
+    return page;
+  };
+  const seed = (url, tag = 'cache') => store.set(at(url), new FakeResponse(url, { tag }));
 
-  return { store, deleted, hits, state, lifecycle, fetchOf, seed };
+  return { store, deleted, hits, modes, state, lifecycle, fetchOf, open, seed };
 }
 
 test('installing seeds the shell but not the big data file', async () => {
@@ -103,7 +125,7 @@ test('activating retires every previous version and keeps this one', async () =>
   const sw = boot();
   await sw.lifecycle('activate');
   assert.ok(sw.deleted.includes('fh-old'));
-  assert.ok(!sw.deleted.includes('fh-v3'));
+  assert.ok(!sw.deleted.includes('fh-v4'));
 });
 
 test('a market feed is never intercepted', () => {
@@ -116,13 +138,65 @@ test('a market feed is never intercepted', () => {
   assert.equal(sw.fetchOf(`${ORIGIN}/x`, { method: 'POST' }), null);
 });
 
-test('source files answer from cache at once and refresh behind', async () => {
+test('an icon answers from cache at once and refreshes behind', async () => {
   const sw = boot();
-  sw.seed(`${ORIGIN}/ui.js`);
-  const answer = await sw.fetchOf(`${ORIGIN}/ui.js`);
+  sw.seed(`${ORIGIN}/icon.svg`);
+  const answer = await sw.fetchOf(`${ORIGIN}/icon.svg`);
   assert.equal(answer.tag, 'cache');
   // The refresh still happens; it is just not what the page waited for.
-  assert.deepEqual(sw.hits, [`${ORIGIN}/ui.js`]);
+  assert.deepEqual(sw.hits, [`${ORIGIN}/icon.svg`]);
+});
+
+const SOURCES = ['core.js', 'ui.js', 'analytics.js', 'quotes.js', 'live.js', 'styles.css'];
+const versions = async (sw) => Promise.all(
+  SOURCES.map(async (f) => (await sw.fetchOf(`${ORIGIN}/${f}`)).tag));
+
+// The modules import each other by name, so one of them from another deploy is a
+// page that does not start at all.
+test('the source is replaced as a set, on the page load after it was fetched', async () => {
+  const sw = boot();
+  sw.state.tag = 'one';
+  await sw.lifecycle('install');
+  assert.deepEqual([...new Set(await versions(sw))], ['one']);
+
+  sw.state.tag = 'two';
+  await sw.open();
+  // This page has begun on the first version and has to finish on it.
+  assert.deepEqual([...new Set(await versions(sw))], ['one']);
+  await sw.open();
+  assert.deepEqual([...new Set(await versions(sw))], ['two']);
+});
+
+test('one source file that will not come leaves the whole old set in place', async () => {
+  const sw = boot();
+  sw.state.tag = 'one';
+  await sw.lifecycle('install');
+  sw.state.tag = 'two';
+  sw.state.broken = 'core.js';
+  await sw.open();
+  await sw.open();
+  assert.deepEqual([...new Set(await versions(sw))], ['one']);
+});
+
+test('installing asks past the browser cache, and not at all without every source file', async () => {
+  const sw = boot();
+  await sw.lifecycle('install');
+  assert.deepEqual([...new Set(sw.modes)], ['reload']);
+
+  const short = boot();
+  short.state.broken = 'live.js';
+  await assert.rejects(short.lifecycle('install'));
+  assert.equal(short.store.size, 0);
+});
+
+test('every module the page imports is in the set', () => {
+  const listed = SOURCE.slice(SOURCE.indexOf('const CODE'), SOURCE.indexOf('const SHELL'));
+  const modules = new Set(['ui.js', 'styles.css']);
+  for (const file of modules) {
+    const text = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    for (const [, name] of text.matchAll(/from '\.\/([\w-]+\.js)'/g)) modules.add(name);
+  }
+  for (const file of modules) assert.ok(listed.includes(`'./${file}'`), file);
 });
 
 test('a file not in the cache yet comes from the network', async () => {
