@@ -114,7 +114,7 @@ export const COLUMNS = [
   'price_target_average', 'price_target_high', 'price_target_low',
   'recommendation_total', 'recommendation_buy', 'recommendation_hold', 'recommendation_sell',
   'altman_z_score_ttm', 'piotroski_f_score_ttm', 'revenue_per_employee',
-  'submarket', 'continuous_dividend_payout', 'ex_dividend_date_recent',
+  'submarket', 'continuous_dividend_payout', 'dividend_ex_date_recent',
   'earnings_release_next_date',
 ];
 
@@ -347,7 +347,7 @@ export function shape(r) {
     // something: every BIST 30 member is also in the 50 and the 100.
     bx: sizeIndex(r.indexes),
     divYears: int(r.continuous_dividend_payout),
-    exDiv: dateOf(r.ex_dividend_date_recent),
+    exDiv: dateOf(r.dividend_ex_date_recent),
     nextReport: dateOf(r.earnings_release_next_date),
   };
 }
