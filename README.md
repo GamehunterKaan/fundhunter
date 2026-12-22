@@ -52,9 +52,9 @@ analytics.js        tax model, peer groups, risk bands, fund flows, factor
                     models and ranking. Same three consumers.
 ui.js               browser layer: routing, rendering, inline-SVG charts
 styles.css          design tokens + layout
-sw.js               service worker: the document network-first, everything else
-                    same-origin from cache while it refreshes behind, and the
-                    two market feeds never touched at all
+sw.js               service worker: the document and data/ network-first, the
+                    source files from cache and replaced as one set on the next
+                    load, and the two market feeds never touched at all
 
 data/               committed output of the daily cron
   meta.json           taxonomy, categories, managers, colours, peer stats
@@ -107,7 +107,7 @@ test/               node:test suites over core.js and analytics.js
 ### Running it
 
 ```bash
-npm test              # 342 tests, no dependencies
+npm test              # 576 tests, no dependencies
 npm run build:data    # all five stages in order
 npm run serve         # http://localhost:8080
 ```
@@ -248,11 +248,13 @@ GET  /tr/api/file/download/{objId}
 Four things about this that are not obvious:
 
 - The disclosure query **caps at 2000 rows and its `page` field does nothing** —
-  asking for page 2 returns the identical set. The only way past the cap is to
-  narrow the dates, so the filing window is walked day by day.
-- Sending the filter fields KAP's own UI sends (`disclosureClass`, `subjectList`,
-  …) makes the endpoint answer **HTTP 500**. A bare date range works, so subject
-  filtering happens client-side.
+  asking for page 2 returns the identical set. So the filing window is walked day
+  by day, and `subjectList` asks for this one subject only, which leaves the
+  busiest day at 455 rows.
+- The subject covers **weekly reports as well as monthly ones**, and since August
+  2026 several hundred funds file only the weekly kind. `ruleType` tells them
+  apart ("11. Ay", "49. Hafta"); `period` is the bare number either way. The
+  month-end report wins where there is one.
 - The file endpoint returns a **Java-serialised `byte[]`**, not a file: the
   0xACED stream magic comes first and `%PDF` starts a few bytes in.
 - `attachmentCount` is in the listing, so the handful of filings with no PDF are
@@ -340,15 +342,16 @@ the work divides on how often it can possibly change.
 
 | Workflow | When | What |
 |---|---|---|
-| `prices.yml` | daily, 06:15 UTC | NAVs, what each fund holds by asset class, benchmarks, the share index |
+| `prices.yml` | 06:30 and 11:15 UTC Mon–Sat, 16:30 Mon–Fri | NAVs, what each fund holds by asset class, benchmarks, the share index |
 | `holdings.yml` | daily, 10:00 UTC | the KAP portfolio reports that are due — usually none |
-| `crashes.yml` | Sundays | what every fund did through BIST's falls |
+| `crashes.yml` | Sundays | what every fund did through BIST's falls, and the consumer price index |
 
 They share one `concurrency` group, because each ends with a `build-analytics`
-pass that rewrites `funds.json`, and two of those finishing together is a rebase
-that cannot resolve itself. The commit-and-push step is a composite action they
-all call rather than three copies of a retry loop that has to get "rebase, then
-push again" right.
+pass that rewrites `funds.json`. The group queues every waiting run
+(`queue: max`); by default a second arrival cancels the first, and prices runs
+were lost that way. The commit-and-push step is a composite action they all call.
+When a push is rejected it puts this run's files onto the new tip rather than
+rebasing, because generated files have no meaningful line-by-line merge.
 
 ### Why the daily job is minutes and not most of an hour
 
@@ -359,8 +362,9 @@ requests exactly one is new on any given day.
 None of which helped, because `.cache/` is git-ignored and nothing restored it
 between runs. Every night the runner started cold and re-fetched a year to learn
 one day: 32 minutes for TEFAS and 8 more for the falls, which the crash script's
-own comment describes as "only ever fetched once". An `actions/cache` step is the
-whole fix. KAP's PDFs are excluded from it — they are 1.3GB, and the holdings job
+own comment describes as "only ever fetched once". Restoring the cache before the
+run and saving it after is the whole fix; the save is a step of its own, so a run
+that fails still keeps what it fetched. KAP's PDFs are excluded from it — they are 1.3GB, and the holdings job
 is built not to want them.
 
 ### Why the falls are weekly
@@ -440,7 +444,8 @@ find the fall of March 2025 if it can also see the peaks either side of it.
 
 The deposit benchmark (`mmf`) is **derived, not quoted**: TCMB publishes
 weighted-average deposit rates only through EVDS, which needs an API key. Instead
-it chains the size-weighted daily return of every TRY money-market fund on TEFAS.
+it chains the size-weighted daily return of the TRY money-market funds on TEFAS,
+leaving out any return more than a point from that day's median.
 Those funds hold deposits and repo, so the series tracks realised deposit yield
 net of fund fees — and unlike a headline rate, it is something you can actually
 buy.
@@ -945,12 +950,12 @@ than "your return", which would be a number nobody could act on.
 once.
 
 Two funds sharing most of their portfolio are one position wearing two names, and
-someone holding both believes they have diversified. Across the equity funds that
-file, the worst pair on the exchange is:
+someone holding both believes they have diversified. Index trackers aside, the
+worst pair among the equity funds that file is:
 
 ```
-PHE + PBR   81% the same
-in both:  ODINE 13.7%   GUNDG 9.5%   KTLEV 8.9%   PCS-PUSULA 8.6%  …
+YCP + DDA   86% the same
+in both:  AKBNK 26.9%   YKBNK 18.7%   GARAN 15.8%   ISCTR 13.4%  …
 ```
 
 The measure is the **sum of the smaller weight wherever both hold the same
@@ -960,13 +965,16 @@ position at all, and it runs 0 to 100 the way a reader expects. Not correlation,
 which two funds holding entirely different banks would score high on and which
 says nothing about owning the same shares twice.
 
-The median pair overlaps **nothing at all**, so on most watchlists this draws one
-line saying the funds do not repeat each other — which is itself worth reading
-once. It is checked only against your own funds: two strangers in the popular
+The median pair of equity funds overlaps **under 5%**, so on most watchlists this
+draws one line saying the funds do not repeat each other — which is itself worth
+reading once. A filing that could not be read is counted beside it, never taken
+for "no overlap". It is checked only against your own funds: two strangers in the popular
 rail overlapping is not your problem.
 
-Positions with no code in the filing are left out rather than matched by name, so
-every figure is a floor.
+Positions match on ISIN, then on ticker. Rows with neither are left out rather
+than matched by name, so every figure is a floor. Cash posted as margin and the
+bonds standing behind a repo are left out too: neither is something the fund owns
+a view on.
 
 ### Themes today, and the movers
 
@@ -1094,14 +1102,15 @@ same feeds the fund side already uses.
 | **history** | Yahoo Finance's chart endpoint, one request per share, a year of daily closes |
 | **live price** | the 15-minute delayed scan, the same one a fund page prices its holdings with — so a share's move on its own page can never disagree with its move inside a fund |
 | **statements** | the same scanner request — eight years of quarters and twenty of years, written per company to `data/stocks/<CODE>.fin.json`, 4KB apiece |
-| **ownership** | `data/holdings/*.json` — 856 filings that reconcile, aggregated by ticker |
+| **ownership** | `data/holdings/*.json` — the 770 filings that reconcile and are at most 80 days old, aggregated by ticker |
 
 ### Prices are adjusted, and the file says so
 
 Turkish companies issue bonus shares constantly. A raw close series reads a 1:10
 bonus issue as a **90% crash**, so what is stored is Yahoo's adjusted close:
 the same number as the raw one on the last day, and the only one that survives a
-split. `data/stocks.json` carries `priceBasis: "adjusted"` rather than leaving
+split. Yahoo misses some of them, so a one-day jump the exchange's price limits
+do not allow is checked against TradingView's own return and rescaled. `data/stocks.json` carries `priceBasis: "adjusted"` rather than leaving
 the reader to assume. It makes the series a total-return one, which is also what
 the fund NAVs on the other side of the chart are.
 
@@ -1115,11 +1124,10 @@ exchange holidays that stamp—not the calendar—is the target date.
 The panel that leads a share page, because it is the one nobody else can draw:
 
 - **how many funds** hold it, and **what they hold between them** in lira
-- **how much of the company** that is — twice, from two independent sources.
-  `pctShares` divides share counts from the filings by the count on the
-  exchange's listing; `pctCap` divides lira by market value. On the large names
-  they agree within a few tenths, which is the check that the filings' `nominal`
-  really is a share count.
+- **how much of the company** that is. `pctShares` divides share counts from the
+  filings by the count on the exchange's listing; `pctCap` prices those same
+  shares today and divides by market value. A bonus issue after a fund's latest
+  filing understates both until it files again.
 - **which way they moved it**: how many funds added and how many trimmed since
   the previous filing, out of the ones that filed a comparable position.
 - the **twelve largest holders**, each with its weight and its move in points,
@@ -1213,8 +1221,7 @@ says so in capitals.
 
 Turkey has applied inflation accounting since 2023. A 2019 lira and a 2026 lira
 are not the same lira, and every lira series on the page carries a note saying
-exactly that. Nothing here deflates anything — a CPI deflator is a real piece of
-work and pretending to one would be worse than the caveat.
+exactly that. [Real terms](#real-terms) is the switch that deflates them.
 
 It shows most plainly in the twenty-year dividend chart, where the last two bars
 tower over the first fifteen. Ford Otosan has not raised its dividend
@@ -1474,9 +1481,10 @@ rather than to nothing. With no day picked, it is today's price, which is what a
 lot being typed in right now cost.
 
 Every number written into one of these fields goes in **in the notation the
-field reads back** — comma decimal, no grouping. That is not cosmetic: the
-reader strips the dot as a thousands separator, so `1.234,5` survives a round
-trip and `1,234.5` would come back as twelve thousand.
+field reads back** — comma decimal, no grouping. Typed by hand, either notation
+works: with both separators present the last one is the decimal, a lone comma is
+a decimal, and a lone dot is one too unless the text is a clean thousands pattern
+(`1.234` is 1234; `12.5` and `0.125` are decimals).
 
 Leave the cost blank anyway and the lot is valued from the price on the day
 it was added — the honest default for a portfolio typed in from a watchlist.
@@ -1924,7 +1932,8 @@ are shares of what could actually be seen into, and the difference is printed in
 lira. **Funds inside funds** are followed through a second filing on the build's
 own resolution, with a cycle guard, because "you own 42% of another fund" answers
 nothing. **A holding with no code** is a stated residual, never pooled by name —
-the same refusal the overlap panel already makes.
+the same refusal the overlap panel already makes. A bond behind a repo stays apart
+from the same bond held outright, and deposits stay apart by bank.
 
 Concentration is published as a count, not an index: the number of equal-sized
 positions your money is really spread over. Reported twice, over everything and
@@ -1966,7 +1975,7 @@ PUSULA PORTFÖY HİSSE SENEDİ FONU (HİSSE SENEDİ YOĞUN FON)
 ```
 
 Gains on one of those are exempt **outright** — no holding period, no conditions.
-Bought this morning and sold this afternoon, the gain is untaxed. **459 of 2,067
+Bought this morning and sold this afternoon, the gain is untaxed. **469 of 2,017
 funds** carry the designation, and the title was already in `funds.json`, so
 reading it costs nothing.
 
@@ -1976,7 +1985,7 @@ re-derive a legal status from data that only describes a portfolio:
 1. **Requiring the gain to be held a year.** That is a different exemption. An
    HSYF needs no holding period, and demanding one billed funds that owe nothing.
 2. **Deriving the designation from composition** — "an equity-umbrella fund at
-   80% equity every week". Wrong twice over. **286 of the 459 designated funds
+   80% equity every week". Wrong twice over. **264 of the 469 designated funds
    sit under the *Serbest* umbrella**, not the equity one, so a category test
    drops them outright; and PHE files one week at 62% and THF one at 66% in the
    middle of years spent above 90%, because funds park cash before redemptions
@@ -2053,7 +2062,9 @@ EVDS wants an API key this project will not take. That constraint shapes the
 arithmetic rather than being papered over: **nothing is interpolated inside a
 year**, so all four quarters of 2019 carry 2019's index, and periods after the
 last published year cannot be deflated at all — they stay nominal and the note
-counts how many of the bars on screen they are.
+counts how many of the bars on screen they are. Growth into such a year is left
+out rather than shown nominal, and quarters are deflated before they are added
+into a trailing twelve months.
 
 ASELS reports 2025 revenue up 50.1% nominal and 11.3% real. That the two differ
 is also what confirms the model: had the stored series already been restated into
