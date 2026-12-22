@@ -28,8 +28,8 @@ import { periodMonth } from './lib/portfolio.mjs';
 import {
   PEER_GROUPS, TAX_DEFAULTS, FACTORS, LAGGED_FACTORS,
   peerGroupOf, riskBand, stanceOf, leverageOf, netFlow, investorChange,
-  allocationTurnover, ridgeFit, dailyReturns, factorReader, median,
-  crashProtection, themeExposure, ownership,
+  allocationTurnover, weeklySnapshots, ridgeFit, factorReader, median,
+  crashProtection, themeExposure, ownership, splitRatio,
   boardSummary, speculativeExposure, MIN_BOARD_FLAGS, SPECULATIVE_HEAVY,
   trending, TREND_SIZE,
 } from '../analytics.js';
@@ -48,6 +48,12 @@ const NEW_FUND_GRACE_DAYS = 14;
  * what a beta or an alpha on this site means.
  */
 const FACTOR_WINDOW_DAYS = 252;
+
+/** Every field this script puts on a fund. */
+const FUND_FIELDS = [
+  'cr', 'th', 'dy', 'spec', 'lev', 'peer', 'stance', 'volBand', 'age', 'new', 'ch',
+  'fl7', 'fl30', 'fl90', 'iv7', 'iv30', 'turn', 'bm', 'alpha',
+];
 
 /** The last `n` points of an ascending series, or all of it when it is shorter. */
 const windowOf = (series, n) => (series.length > n ? series.slice(-n) : series);
@@ -71,6 +77,27 @@ function filingWindow(filing) {
   const from = /^\d{4}-\d{2}$/.test(String(filing?.prevPeriod ?? '')) ? filing.prevPeriod : null;
   if (!to || !from || from >= to) return null;
   return [monthEnd(from), monthEnd(to)];
+}
+
+/**
+ * Past this many days, a filing no longer says what a fund holds.
+ *
+ * A fund that stops filing keeps its last report on disk for good, and adding
+ * August's holdings to today's had one fund owning 365% of IEYHO. The archive
+ * says where the line is. Of 3,104 steps from one filing to the next, 2,992 are
+ * a month and 100 skip one, and the latest any report came out was 18 days after
+ * its month ended. So a fund still filing is at most 62 + 18 days behind.
+ */
+const MAX_FILING_AGE_DAYS = 80;
+
+/** The day a filing describes: its month's end, or its publication if earlier. */
+function filedAsOf(filing) {
+  const month = periodMonth(filing?.period);
+  if (!month) return null;
+  // "16.09.2026 18:19:03". Some reports come out inside the month they are for.
+  const [, d, m, y] = /^(\d{2})\.(\d{2})\.(\d{4})/.exec(filing.publishedAt ?? '') ?? [];
+  const end = monthEnd(month);
+  return y && `${y}-${m}-${d}` < end ? `${y}-${m}-${d}` : end;
 }
 
 // Growth ratios are asked for the same window thousands of times — once per
@@ -106,6 +133,13 @@ const monthBefore = (ym) => {
   return m > 1 ? `${y}-${String(m - 1).padStart(2, '0')}` : `${y - 1}-12`;
 };
 
+/** The Borsa İstanbul listing a position is in, or null when it is not one. */
+function bistTicker(position, listed) {
+  const listing = listingOf(position);
+  if (listing?.market !== 'bist') return null;
+  return listing.tickers.find((t) => listed.has(t)) ?? null;
+}
+
 // Snapshots are loaded once per month asked for, not once per fund. Most of the
 // 883 filings cover the same period, and a few are late.
 const snapshotCache = new Map();
@@ -134,12 +168,13 @@ async function snapshotBefore(month, listed) {
     for (const [code, fund] of Object.entries(snapshot.funds ?? {})) {
       if (fund?.p !== want) continue;
       const held = new Map();
-      for (const [ticker, isin, shares, value] of fund.h ?? []) {
-        const code2 = String(ticker ?? '').trim().toUpperCase();
-        const key = listed.has(code2) ? code2 : String(isin ?? '').trim().toUpperCase();
-        if (!listed.has(key)) continue;
-        // Positions split across an ISIN row and a ticker row are added up here
-        // exactly as the current month's are, or the two sides would not compare.
+      for (const [code2, isin, shares, value, , group] of fund.h ?? []) {
+        // Resolved exactly as the current month's rows are, or the two sides
+        // would not compare: the group is what keeps repo against a share from
+        // reading as the share, and the code column may carry more than a ticker.
+        const label = snapshot.groups?.[group];
+        const key = bistTicker({ code: code2, isin, group: label, subgroup: label }, listed);
+        if (!key) continue;
         const row = held.get(key) ?? { shares: 0, value: 0 };
         row.shares += Number.isFinite(shares) ? shares : 0;
         row.value += Number.isFinite(value) ? value : 0;
@@ -172,6 +207,74 @@ const MONEY_MARKET_CATEGORY = 'Para Piyasası Şemsiye Fonu';
 /** Below this many money-market funds a median is not a hurdle worth quoting. */
 const MIN_CASH_FUNDS = 10;
 
+/**
+ * What looks wrong with the finished output, one sentence each.
+ *
+ * Each of these was live for weeks with every job green, because a null and an
+ * absurd percentage are both valid JSON. They are printed as warnings on the
+ * run's page and never fail it: the same run carries the day's fund prices, and
+ * a share page missing a figure is no reason to hold those back.
+ *
+ * @param {object} built
+ * @param {object[]} built.stocks rows of stocks.json
+ * @param {{from:string, to:string, funds:number}[]} [built.episodes]
+ * @param {Record<string, number>} built.archived month -> funds the archive has for it
+ * @param {Record<string, number>} [built.archivedBefore] the same, at the last build
+ */
+export function outputProblems({ stocks, episodes, archived, archivedBefore }) {
+  const problems = [];
+
+  for (const e of episodes ?? []) {
+    if (!e.funds) problems.push(`the BIST fall of ${e.from} to ${e.to} has no fund measured over it`);
+  }
+
+  const filled = new Map();
+  for (const stock of stocks) {
+    for (const [prefix, row] of [['', stock], ['own.', stock.own], ['r.', stock.r]]) {
+      for (const [key, value] of Object.entries(row ?? {})) {
+        filled.set(prefix + key, filled.get(prefix + key) || value != null);
+      }
+    }
+  }
+  const empty = [...filled].filter(([, any]) => !any).map(([key]) => key);
+  if (empty.length) problems.push(`empty for every share: ${empty.join(', ')}`);
+
+  const over = stocks.filter((s) => s.own?.pctShares > 100 || s.own?.pctCap > 100);
+  if (over.length) {
+    problems.push(`funds own more than all of ${over
+      .map((s) => `${s.c} (${Math.max(s.own.pctShares ?? 0, s.own.pctCap ?? 0)}%)`).join(', ')}`);
+  }
+
+  for (const [month, count] of Object.entries(archivedBefore ?? {})) {
+    const now = archived[month] ?? 0;
+    if (now < count) {
+      problems.push(`data/weights/${month}.json has lost ${count - now} of its ${count} funds`);
+    }
+  }
+  return problems;
+}
+
+/**
+ * How many funds each archived month holds for itself, another month's not
+ * counted. A file that cannot be read has lost all of them, and says so as a
+ * warning rather than stopping the build.
+ */
+async function archivedCounts() {
+  const counts = {};
+  const dir = path.join(DATA, 'weights');
+  const names = await fs.readdir(dir).catch(() => []);
+  for (const name of names.filter((n) => n.endsWith('.json')).sort()) {
+    const month = name.replace('.json', '');
+    try {
+      const { funds } = JSON.parse(await fs.readFile(path.join(dir, name), 'utf8'));
+      counts[month] = Object.values(funds).filter((f) => f.p === month).length;
+    } catch {
+      counts[month] = 0;
+    }
+  }
+  return counts;
+}
+
 const log = (...m) => console.log(`[${new Date().toISOString().slice(11, 19)}]`, ...m);
 const round = (n, p = 4) => (n == null ? null : Math.round(n * 10 ** p) / 10 ** p);
 
@@ -188,9 +291,8 @@ async function main() {
   const readFactor = {};
   for (const key of FACTORS) {
     const series = bench.filter((b) => b[key] != null).map((b) => [b.d, b[key]]);
-    const returns = dailyReturns(series);
-    readFactor[key] = factorReader(returns, LAGGED_FACTORS.has(key));
-    log(`  factor ${key.padEnd(9)} ${returns.size} daily returns` +
+    readFactor[key] = factorReader(series, LAGGED_FACTORS.has(key));
+    log(`  factor ${key.padEnd(9)} ${series.length} daily levels` +
       `${LAGGED_FACTORS.has(key) ? ' (lagged 1 market day)' : ''}`);
   }
 
@@ -236,21 +338,112 @@ async function main() {
       + (cashBasis[hz.key]?.from === 'published' ? `(${cashBasis[hz.key].funds} funds)` : ''))
       .join(' · '));
 
-  // This script enriches funds.json in place, and the three passes below skip a
-  // fund rather than writing a null when they cannot answer for it — so last
-  // run's answer would survive a change that should have withdrawn it. Cleared
-  // up front, so a rebuild is authoritative rather than cumulative. (In the cron
-  // it never matters: fetch-tefas rewrites the file first.)
+  // This script enriches funds.json in place, and the passes below skip a fund
+  // rather than writing a null when they cannot answer for it — so last run's
+  // answer would survive a change that should have withdrawn it. Everything
+  // written here is cleared up front, so a rebuild is authoritative rather than
+  // cumulative. The holdings and crash jobs rebuild without fetch-tefas having
+  // rewritten the file first, so it does matter there.
+  for (const fund of funds) for (const key of FUND_FIELDS) delete fund[key];
+
+  // --- per fund, from its own history ---------------------------------------
+  // Before the passes over the filings, which read what it writes: a share's
+  // `flow30` is its holders' `fl30`, and computed after them it was null for
+  // every share on the exchange.
+  const windowStart = meta.rangeStart;
+  const newCutoff = new Date(Date.parse(windowStart) + NEW_FUND_GRACE_DAYS * 86400000)
+    .toISOString().slice(0, 10);
+
+  let modelled = 0;
+  let noModel = 0;
+
   for (const fund of funds) {
-    delete fund.cr;
-    delete fund.th;
-    delete fund.dy;
-    delete fund.spec;
+    let records;
+    try {
+      records = parseJsonl(await fs.readFile(path.join(DATA, 'history', `${fund.c}.jsonl`), 'utf8'));
+    } catch {
+      continue;
+    }
+
+    const prices = records.filter((r) => r.p != null).map((r) => [r.d, r.p]);
+
+    // --- classification ---
+    fund.peer = peerGroupOf(fund);
+    fund.stance = stanceOf(fund);
+    // Our own volatility band, kept alongside TEFAS's official risk value rather
+    // than replacing it: they measure different things, and the official figure
+    // is the one that carries regulatory meaning (7 = qualified investors only).
+    fund.volBand = riskBand(fund.vol);
+
+    // --- lifecycle ---
+    if (prices.length) {
+      const first = prices[0][0];
+      fund.age = Math.round((Date.parse(fund.d) - Date.parse(first)) / 86400000);
+      if (first > newCutoff) fund.new = true;
+    }
+
+    // --- last published move ---
+    // The change between the two most recent NAVs. TEFAS publishes one business
+    // day late, so this is the fund's latest *published* move, not today's.
+    if (prices.length >= 2) {
+      const [, prev] = prices[prices.length - 2];
+      const [, last] = prices[prices.length - 1];
+      if (prev > 0) fund.ch = round((last / prev - 1) * 100, 2);
+    }
+
+    // --- flows ---
+    // The 7-day window is what the dashboard leads with: "who took money in this
+    // week" is a different question from "this month", and on a page you open
+    // daily the monthly figure barely moves.
+    fund.fl7 = netFlow(records, 7);
+    fund.fl30 = netFlow(records, 30);
+    fund.fl90 = netFlow(records, 90);
+    fund.iv7 = investorChange(records, 7);
+    fund.iv30 = investorChange(records, 30);
+    fund.turn = allocationTurnover(weeklySnapshots(records));
+
+    // --- factor model ---
+    // Over a stated window, for the same reason volatility is: the fit used to
+    // run over every date carrying all four factors, which was about a year only
+    // because the money-market factor was. Once that series deepens the fit
+    // would have quietly become a five-year one, blending 2021's regime into
+    // today's betas and moving `alpha` under a panel that never mentioned it.
+    const window = windowOf(prices, FACTOR_WINDOW_DAYS);
+    const y = [];
+    const X = [];
+    for (let i = 1; i < window.length; i++) {
+      const [from, prev] = window[i - 1];
+      const [to, last] = window[i];
+      if (!(prev > 0) || !last) continue;
+      const r = last / prev - 1;
+      const row = FACTORS.map((f) => readFactor[f](from, to));
+      if (row.some((v) => v == null)) continue;
+      // A single bad print can dominate a least-squares fit; drop absurd days.
+      if (Math.abs(r) > 0.5) continue;
+      y.push(r);
+      X.push(row);
+    }
+
+    const fit = ridgeFit(y, X);
+    if (fit) {
+      modelled++;
+      fund.bm = {
+        i: round(fit.intercept, 6),
+        c: fit.coef.map((v) => round(v, 4)),
+        r2: round(fit.r2, 3),
+        se: round(fit.se, 6),
+        n: fit.n,
+      };
+      // Annualised alpha: the part of the return the factor exposures do not explain.
+      fund.alpha = round(((1 + fit.intercept) ** 252 - 1) * 100, 2);
+    } else {
+      noModel++;
+    }
   }
 
   // --- leverage -------------------------------------------------------------
   // Derived from the published composition alone, so it is set in its own pass:
-  // the main loop below skips any fund without a history file, and a fund's
+  // the loop above skips any fund without a history file, and a fund's
   // borrowing is knowable without one.
   let levered = 0;
   for (const fund of funds) {
@@ -267,7 +460,7 @@ async function main() {
   // --- crash protection -----------------------------------------------------
   // Also its own pass, and for the same reason as leverage: the episode returns
   // come from data/crashes.json, which reaches years further back than the daily
-  // history the main loop needs.
+  // history the loop above needs.
   let crashes = null;
   try {
     crashes = JSON.parse(await fs.readFile(path.join(DATA, 'crashes.json'), 'utf8'));
@@ -298,7 +491,7 @@ async function main() {
   // --- themes and dividends -------------------------------------------------
   // Read off the individual positions, so only the funds whose KAP filing could
   // be read get either. Its own pass for the same reason as the two above: the
-  // input is data/holdings/, not the daily history the main loop walks.
+  // input is data/holdings/, not the daily history that loop walks.
   let sectors = null;
   try {
     sectors = JSON.parse(await fs.readFile(path.join(DATA, 'sectors.json'), 'utf8'));
@@ -397,7 +590,12 @@ async function main() {
         : []
     );
 
+    // The newest day the site has prices for, which is what "today's market value"
+    // means below.
+    const today = Date.parse(meta.latestDate);
+
     let readFilings = 0;
+    let stale = 0;
     let skipped = 0;
     let unusablePrev = 0;
     let baselined = 0;
@@ -414,6 +612,8 @@ async function main() {
       }
       const total = filing.holdings.reduce((sum, h) => sum + (h.weight ?? 0), 0);
       if (total < WEIGHT_BAND[0] || total > WEIGHT_BAND[1]) { skipped++; continue; }
+      const asOf = filedAsOf(filing);
+      if (!asOf || (today - Date.parse(asOf)) / 86400000 > MAX_FILING_AGE_DAYS) { stale++; continue; }
       readFilings++;
 
       // Summed here rather than through aggregateHoldings(), which sums weight
@@ -426,9 +626,7 @@ async function main() {
       // line and a ticker on the next — summing double-counted both.
       const perTicker = new Map();
       for (const position of filing.holdings) {
-        const listing = listingOf(position);
-        if (listing?.market !== 'bist') continue;
-        const ticker = listing.tickers.find((t) => listed.has(t));
+        const ticker = bistTicker(position, listed);
         if (!ticker) continue;
 
         let row = perTicker.get(ticker);
@@ -495,15 +693,23 @@ async function main() {
         if (opened) openedCount++;
         if (left) leftCount++;
 
+        // At today's price wherever the filing counted the shares. The filed lira
+        // is a month-end figure, and set against today's market value it owned 15%
+        // of a company at filing and 300% of it once the price had fallen 95%.
+        const price = listed.get(ticker).p;
+        const value = row.value > 0 && row.shares > 0 && price > 0
+          ? row.shares * price : row.value;
+
         if (!holders.has(ticker)) holders.set(ticker, []);
         holders.get(ticker).push({
-          fund: fund.c, value: row.value, shares: row.shares, weight: row.weight,
+          fund: fund.c, value, filed: row.value, shares: row.shares, weight: row.weight,
           prev, expected, opened, left, good: beatCash.has(fund.c),
           flow: Number.isFinite(fund.fl30) ? fund.fl30 : null,
           // Only a positive count is a baseline to subtract from. A zero here
           // would read as "held none last month", which is the opened case, and
           // the snapshot cannot tell a genuine zero from an unfiled row.
           sharesBefore: was?.shares > 0 ? was.shares : null,
+          valueBefore: was?.value ?? null,
         });
       }
       // A share in last month's snapshot that this month's filing does not list
@@ -528,6 +734,22 @@ async function main() {
       // Re-reading 880 filings to get back to the same numbers would be silly.
       perFund.set(fund.c, new Map([...perTicker].map(([t, r]) => [t, r.weight])));
     }
+
+    // Counts from before a bonus issue are restated in today's shares, or every
+    // holder reads as having bought. A holder that did nothing keeps its own count:
+    // the ratio is rounded, and the last decimal would make it a buyer again.
+    const splits = [];
+    for (const [ticker, rows] of holders) {
+      const ratio = splitRatio(rows.map((h) => ({ ...h, value: h.filed })));
+      if (ratio === 1) continue;
+      splits.push(`${ticker} ×${ratio}`);
+      for (const h of rows) {
+        if (h.sharesBefore == null) continue;
+        const restated = h.sharesBefore * ratio;
+        h.sharesBefore = Math.abs(h.shares / restated - 1) < 0.001 ? h.shares : restated;
+      }
+    }
+    if (splits.length) log(`  bonus issues since the previous filing: ${splits.join(', ')}`);
 
     let held = 0;
     let ownedValue = 0;
@@ -578,7 +800,7 @@ async function main() {
       `of themselves in them`);
 
     stockFile.ownershipFrom = {
-      filings: readFilings, skipped, unusablePrev, baselined, noBaseline,
+      filings: readFilings, stale, skipped, unusablePrev, baselined, noBaseline,
       builtAt: new Date().toISOString(),
     };
     // Every code the exchange actually lists, in meta.json — 5KB, loaded on boot.
@@ -642,95 +864,7 @@ async function main() {
     log(`  previous snapshots: ${[...snapshotCache].filter(([, v]) => v).map(([m]) => m).join(', ') || 'none yet — run archive-weights.mjs monthly'}`);
     log(`  share ownership: ${held} of ${stockFile.stocks.length} shares are held by a fund, ` +
       `₺${(ownedValue / 1e9).toFixed(1)}bn in all, from ${readFilings} filings ` +
-      `(${skipped} did not reconcile, ${unusablePrev} carry no usable previous weights)`);
-  }
-
-  const windowStart = meta.rangeStart;
-  const newCutoff = new Date(Date.parse(windowStart) + NEW_FUND_GRACE_DAYS * 86400000)
-    .toISOString().slice(0, 10);
-
-  let modelled = 0;
-  let noModel = 0;
-
-  for (const fund of funds) {
-    let records;
-    try {
-      records = parseJsonl(await fs.readFile(path.join(DATA, 'history', `${fund.c}.jsonl`), 'utf8'));
-    } catch {
-      continue;
-    }
-
-    const prices = records.filter((r) => r.p != null).map((r) => [r.d, r.p]);
-    const allocs = records.filter((r) => r.a).map((r) => r.a);
-
-    // --- classification ---
-    fund.peer = peerGroupOf(fund);
-    fund.stance = stanceOf(fund);
-    // Our own volatility band, kept alongside TEFAS's official risk value rather
-    // than replacing it: they measure different things, and the official figure
-    // is the one that carries regulatory meaning (7 = qualified investors only).
-    fund.volBand = riskBand(fund.vol);
-
-    // --- lifecycle ---
-    if (prices.length) {
-      const first = prices[0][0];
-      fund.age = Math.round((Date.parse(fund.d) - Date.parse(first)) / 86400000);
-      if (first > newCutoff) fund.new = true;
-    }
-
-    // --- last published move ---
-    // The change between the two most recent NAVs. TEFAS publishes one business
-    // day late, so this is the fund's latest *published* move, not today's.
-    if (prices.length >= 2) {
-      const [, prev] = prices[prices.length - 2];
-      const [, last] = prices[prices.length - 1];
-      if (prev > 0) fund.ch = round((last / prev - 1) * 100, 2);
-    }
-
-    // --- flows ---
-    // The 7-day window is what the dashboard leads with: "who took money in this
-    // week" is a different question from "this month", and on a page you open
-    // daily the monthly figure barely moves.
-    fund.fl7 = netFlow(records, 7);
-    fund.fl30 = netFlow(records, 30);
-    fund.fl90 = netFlow(records, 90);
-    fund.iv7 = investorChange(records, 7);
-    fund.iv30 = investorChange(records, 30);
-    fund.turn = allocationTurnover(allocs);
-
-    // --- factor model ---
-    // Over a stated window, for the same reason volatility is: the fit used to
-    // run over every date carrying all four factors, which was about a year only
-    // because the money-market factor was. Once that series deepens the fit
-    // would have quietly become a five-year one, blending 2021's regime into
-    // today's betas and moving `alpha` under a panel that never mentioned it.
-    const fundReturns = dailyReturns(windowOf(prices, FACTOR_WINDOW_DAYS));
-    const y = [];
-    const X = [];
-    for (const [date, r] of fundReturns) {
-      const row = FACTORS.map((f) => readFactor[f](date));
-      if (row.some((v) => v == null)) continue;
-      // A single bad print can dominate a least-squares fit; drop absurd days.
-      if (Math.abs(r) > 0.5) continue;
-      y.push(r);
-      X.push(row);
-    }
-
-    const fit = ridgeFit(y, X);
-    if (fit) {
-      modelled++;
-      fund.bm = {
-        i: round(fit.intercept, 6),
-        c: fit.coef.map((v) => round(v, 4)),
-        r2: round(fit.r2, 3),
-        se: round(fit.se, 6),
-        n: fit.n,
-      };
-      // Annualised alpha: the part of the return the factor exposures do not explain.
-      fund.alpha = round(((1 + fit.intercept) ** 252 - 1) * 100, 2);
-    } else {
-      noModel++;
-    }
+      `(${stale} older than ${MAX_FILING_AGE_DAYS} days, ${skipped} did not reconcile, ${unusablePrev} carry no usable previous weights)`);
   }
 
   // --- peer medians ---------------------------------------------------------
@@ -741,8 +875,19 @@ async function main() {
       count: members.length,
       medianY1: median(members.map((f) => f.r?.y1)),
       medianVol: median(members.map((f) => f.vol)),
+      // One per horizon: a fund's three-month return is only better or worse than
+      // its peers' three-month return.
+      medians: Object.fromEntries(
+        HORIZONS.map((hz) => [hz.key, median(members.map((f) => f.r?.[hz.key]))])),
     };
   }
+
+  const archived = await archivedCounts();
+  const problems = outputProblems({
+    stocks: stockFile?.stocks ?? [], episodes: crashes?.episodes, archived,
+    archivedBefore: meta.archived,
+  });
+  meta.archived = archived;
 
   meta.peerGroups = PEER_GROUPS;
   meta.peerStats = peerStats;
@@ -765,12 +910,15 @@ async function main() {
     const s = peerStats[g.id];
     log(`  ${g.id.padEnd(13)} ${String(s.count).padStart(5)} funds, median 1y ${s.medianY1 ?? '—'}%`);
   }
+  for (const problem of problems) console.log(`::warning::build-analytics: ${problem}`);
   log(`new funds: ${funds.filter((f) => f.new).length}`);
   log(`Done in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 }
 
-main().catch((e) => {
-  console.error('\nANALYTICS FAILED:', e.message);
-  console.error(e.stack);
-  process.exit(1);
-});
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch((e) => {
+    console.error('\nANALYTICS FAILED:', e.message);
+    console.error(e.stack);
+    process.exit(1);
+  });
+}

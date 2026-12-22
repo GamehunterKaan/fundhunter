@@ -6,6 +6,8 @@
 // browser only re-runs the cheap, preference-dependent parts (tax, scoring)
 // because those change whenever the user moves a control.
 
+import { WEIGHT_BAND } from './quotes.js';
+
 // ---------------------------------------------------------------- tax
 //
 // Turkish withholding (stopaj) on fund gains. Two rates exist and nothing in
@@ -52,17 +54,22 @@ export const TAX_DEFAULTS = {
 /**
  * How TEFAS marks the designation in a fund's official title.
  *
+ * The word FON is not required to follow. An exchange-traded fund puts its own
+ * kind there instead ("HİSSE SENEDİ YOĞUN BORSA YATIRIM FONU"), some titles stop
+ * at "(HİSSE SENEDİ YOĞUN)" and one drops SENEDİ, and demanding the full phrase
+ * taxed 32 designated funds. Nothing but the designation puts YOĞUN after HİSSE.
+ *
  * Spacing varies between filings, so runs of whitespace are matched rather than
  * single spaces, and the Turkish dotted İ is matched explicitly — `/i` does not
  * fold it, which is the same trap the holdings classifier documents.
  */
-export const HSYF_MARK = /H[İI]SSE\s*SENED[İI]\s*YO[ĞG]UN\s*FON/i;
+export const HSYF_MARK = /H[İI]SSE\s*(SENED[İI]\s*)?YO[ĞG]UN/i;
 
 /**
  * Whether a fund is officially a hisse senedi yoğun fon.
  *
  * Read from the title TEFAS publishes, never inferred from what the fund
- * happens to hold this week. 458 of 2,067 funds carry it.
+ * happens to hold this week. 469 of 2,017 funds carry it.
  */
 export const isHsyf = (fund) => HSYF_MARK.test(String(fund?.n ?? ''));
 
@@ -391,6 +398,11 @@ export function crashProtection(episodes, returns) {
  * in. Subtracting the part explained by the price move leaves the actual flow,
  * which is what "which funds are people buying" really means.
  *
+ * A day the unit price was restated is left out. OAK's went from 38.76 to 97.05
+ * overnight with the fund the same size to within 0.6%: the units were redrawn,
+ * nobody gained 150%, and taking that move for performance read as ₺102m leaving
+ * a ₺68m fund.
+ *
  * @param {{d:string,p:number,sz:number,iv:number}[]} records ascending history
  * @param {number} days lookback window
  */
@@ -406,11 +418,22 @@ export function netFlow(records, days) {
     const a = window[i - 1];
     const b = window[i];
     if (!a.sz || !a.p || !b.p) continue;
+    if (isRestated(b.p / a.p, b.sz / a.sz)) continue;
     // Size the fund would have had on performance alone:
     flow += b.sz - a.sz * (b.p / a.p);
   }
   return Math.round(flow);
 }
+
+/**
+ * Whether a day's price move was the units being redrawn rather than a return.
+ *
+ * A return moves the size of the fund with it. A price a quarter or more away
+ * from yesterday's in a fund whose size moved less than 2% is not one. A year of
+ * history over 2,017 funds holds three: OAK, RYU and MT8.
+ */
+const isRestated = (price, size) =>
+  Math.abs(Math.log(price)) > Math.log(1.25) && Math.abs(size - 1) < 0.02;
 
 /** Change in investor count over the window. */
 export function investorChange(records, days) {
@@ -423,9 +446,28 @@ export function investorChange(records, days) {
 }
 
 /**
+ * One allocation snapshot per ISO week, the last of each.
+ *
+ * The history carried a snapshot a week and now carries one nearly every day, so
+ * a mean over all of them mixes one-day steps with seven-day ones and comes out
+ * at about 1/1.76 of the weekly figure the page says it is.
+ *
+ * @param {{d:string, a?:object}[]} records ascending history
+ */
+export function weeklySnapshots(records) {
+  const byWeek = new Map();
+  for (const r of records) {
+    // Whole weeks since a Monday, which is where an ISO week starts.
+    if (r.a) byWeek.set(Math.floor((Date.parse(r.d) / 86400000 + 3) / 7), r.a);
+  }
+  return [...byWeek.values()];
+}
+
+/**
  * How much of the portfolio is reshuffled between allocation snapshots, as a
  * percentage per snapshot. A proxy for trading activity — TEFAS does not publish
  * turnover, but it does publish the weights, and moving weights means trading.
+ * Pass it `weeklySnapshots` for a weekly figure.
  */
 export function allocationTurnover(allocSnapshots) {
   if (!allocSnapshots || allocSnapshots.length < 3) return null;
@@ -548,33 +590,50 @@ export const FACTORS = ['bist100', 'goldgram', 'usdtry', 'mmf'];
 export const LAGGED_FACTORS = new Set(['bist100', 'goldgram', 'usdtry']);
 
 /**
- * Build a lookup for a factor's daily returns.
+ * Build a lookup for what a factor did between two of a fund's own dates.
  *
- * @param {Map<string, number>} returns date -> return
- * @param {boolean} lag read the most recent value strictly BEFORE the requested
- *   date (skipping weekends and holidays) rather than the value on it
- * @returns {(date: string) => number|null}
+ * Between the fund's dates, not on one of them: BIST, the gold market and TEFAS
+ * keep different holidays. Reading "the latest daily return" gave a fund that
+ * priced through a market holiday the same BIST day twice, and a fund that
+ * skipped a day one day's market move against two days of its own.
+ *
+ * @param {[string, number][]} series ascending [date, level]
+ * @param {boolean} lag read the last level strictly BEFORE each date (skipping
+ *   weekends and holidays) rather than the one on it
+ * @returns {(from: string, to: string) => number|null}
  */
-export function factorReader(returns, lag = false) {
-  if (!lag) return (date) => returns.get(date) ?? null;
-
-  const entries = [...returns.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
-  const dates = entries.map((e) => e[0]);
-  return (date) => {
+export function factorReader(series, lag = false) {
+  const indexAt = (date) => {
     let lo = 0;
-    let hi = dates.length - 1;
+    let hi = series.length - 1;
     let found = -1;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
-      if (dates[mid] < date) {
+      if (lag ? series[mid][0] < date : series[mid][0] <= date) {
         found = mid;
         lo = mid + 1;
       } else {
         hi = mid - 1;
       }
     }
-    return found >= 0 ? entries[found][1] : null;
+    return found;
   };
+  return (from, to) => {
+    const a = indexAt(from);
+    const b = indexAt(to);
+    if (a < 0) return null;
+    // Nothing new in between. For a market that is a holiday, and it moved zero;
+    // the cash index is built from TEFAS's own dates, so there it is a gap.
+    if (a === b) return lag ? 0 : null;
+    return series[b][1] / series[a][1] - 1;
+  };
+}
+
+/** The Monday-to-Friday date after an ISO one. */
+function nextWeekday(iso) {
+  const day = new Date(iso);
+  do day.setUTCDate(day.getUTCDate() + 1); while (day.getUTCDay() % 6 === 0);
+  return day.toISOString().slice(0, 10);
 }
 
 /**
@@ -584,6 +643,15 @@ export function factorReader(returns, lag = false) {
  * the previous market date. Everything after that is already known publicly but
  * not yet in the fund's published price — and that gap is exactly what the
  * prediction estimates. No live market data is required.
+ *
+ * Cash is the exception. Its index is built from TEFAS prices, so it ends where
+ * the fund does and its next step is not published anywhere yet. It is carried
+ * forward at its last daily rate, per calendar day, to the date the pending NAV
+ * will bear — the weekday after the last market day. Taking it as zero put every
+ * money-market fund's estimate a day's interest short. Replayed over their last
+ * 60 NAV dates, the mean absolute error falls from 0.147 points to 0.097 and the
+ * median from 0.060 to 0.017. Repeating the last return whole, without dividing
+ * out a weekend's three days, only gets to 0.138.
  *
  * @param {object[]} benchRows benchmarks.jsonl parsed, ascending by date
  * @param {string} fundLastDate the fund's latest published date
@@ -623,6 +691,14 @@ export function pendingFactorReturns(benchRows, fundLastDate) {
     }
   }
   if (!to || from === to) return null;
+
+  const cash = benchRows.filter((b) => b.mmf != null);
+  const [prev, last] = cash.slice(-2);
+  const daysBetween = (a, b) => (Date.parse(b) - Date.parse(a)) / 86400000;
+  const ahead = daysBetween(last.d, nextWeekday(to));
+  if (ahead > 0) {
+    out.mmf = (1 + out.mmf) * (last.mmf / prev.mmf) ** (ahead / daysBetween(prev.d, last.d)) - 1;
+  }
   return { returns: out, from, to };
 }
 
@@ -763,13 +839,45 @@ export const MAX_WEIGHT_MOVE = 100;
  *
  * @typedef {object} Holder
  * @property {string} fund      fund code
- * @property {number} value     lira held, from the filing
+ * @property {number} value     lira held, at today's price where the filing gives a share count
  * @property {number} [shares]  share count held, from the filing's nominal
  * @property {number} [weight]  share of the fund, per cent
  * @property {number|null} [prev] the same weight in the previous filing, or null
  *   when the filing does not carry a comparable one — which is NOT the same as
  *   zero, and is why `compared` exists
  */
+
+/** Holders that must agree on a ratio before it is a split and not a coincidence. */
+const MIN_SPLIT_HOLDERS = 2;
+
+/**
+ * How many shares each old one became between two snapshots, or 1.
+ *
+ * A bonus issue multiplies every holder's count overnight and nobody bought
+ * anything: MERCN's three-for-one had every fund in it down as adding. Funds
+ * trade by different amounts, so one ratio repeated exactly across a third of
+ * the holders is the company's doing — provided the filed price fell nearer to
+ * that ratio than to nothing, because two small holders both doubling is not
+ * rare. Only issues of a fifth or more are looked for: under that, a month's
+ * ordinary price move is as large as the fall being tested for.
+ *
+ * @param {{shares:number, sharesBefore:number|null, value:number, valueBefore:number|null}[]} holders
+ *   counts and lira as filed, on both sides
+ */
+export function splitRatio(holders) {
+  const rows = holders.filter((h) => h.shares > 0 && h.sharesBefore > 0
+    && h.value > 0 && h.valueBefore > 0);
+  const agreeing = new Map();
+  for (const h of rows) {
+    const ratio = h.shares / h.sharesBefore;
+    const fall = (h.valueBefore / h.sharesBefore) / (h.value / h.shares);
+    if (ratio < 1.2 || fall < Math.sqrt(ratio)) continue;
+    const key = ratio.toFixed(3);
+    agreeing.set(key, (agreeing.get(key) ?? 0) + 1);
+  }
+  const [ratio, count] = [...agreeing].sort((a, b) => b[1] - a[1])[0] ?? [1, 0];
+  return count >= MIN_SPLIT_HOLDERS && count >= rows.length / 3 ? Number(ratio) : 1;
+}
 
 /**
  * Who owns a share, how much of it, and which way they moved last month.
@@ -1292,6 +1400,7 @@ export function peerMedians(peers, keys) {
  */
 export function overlapOf(a, b) {
   if (!a || !b) return null;
+  [a, b] = aligned([a, b]);
   let shared = 0;
   for (const [code, weight] of Object.entries(a)) {
     const other = b[code];
@@ -1334,13 +1443,54 @@ const isMarginCollateral = (holding) =>
   /NAK[İI]T\s*TEM[İI]NAT/
     .test(String(holding?.filedGroup ?? holding?.group ?? '').toUpperCase());
 
+/** Where weightsOf() keeps the code each key was filed under. */
+const FILED_AS = Symbol('filedAs');
+
+/** An ISIN, wherever in the code column a filer put it. */
+const ISIN = /\b[A-Z]{2}[A-Z0-9]{9}\d\b/;
+
+/**
+ * Several filings' weights on one set of keys.
+ *
+ * A row with no ISIN is moved onto the ISIN another filing gives its ticker.
+ * Only when they all give the same one: "HAZİNE" is the code on dozens of
+ * different bonds, and matching those would invent an overlap.
+ */
+function aligned(weightings) {
+  const isinOf = new Map();
+  for (const w of weightings) {
+    for (const [key, code] of Object.entries(w?.[FILED_AS] ?? {})) {
+      if (key === code) continue;
+      isinOf.set(code, (isinOf.get(code) ?? key) === key ? key : code);
+    }
+  }
+  return weightings.map((w) => {
+    const out = {};
+    for (const [key, weight] of Object.entries(w ?? {})) {
+      const to = isinOf.get(key) ?? key;
+      out[to] = (out[to] ?? 0) + weight;
+    }
+    return out;
+  });
+}
+
+/** What to call a key on the page: the shortest code any of the filings used. */
+function filedCode(key, weightings) {
+  const codes = weightings.map((w) => w?.[FILED_AS]?.[key]).filter(Boolean);
+  return codes.sort((a, b) => a.length - b.length)[0] ?? key;
+}
+
 /**
  * A filing as a weight per position, summed across split lines.
  *
- * The same holding is filed under an ISIN on one line and a ticker on the next,
- * so weights are added rather than replaced — the same rule the ownership pass
- * follows. Rows with no code cannot be matched against another fund's and are
- * left out, which makes the overlap a floor rather than an estimate.
+ * Keyed on the ISIN, then the ticker. The code column is a spelling, not an
+ * identity: one manager files "AKBNK" and the next "AKBNK TRAAKBNK91N6", and
+ * keyed on that column two bank funds 86% the same came out sharing nothing.
+ *
+ * The same holding is filed on several lines, so weights are added rather than
+ * replaced — the same rule the ownership pass follows. Rows with neither cannot
+ * be matched against another fund's and are left out, which makes the overlap a
+ * floor rather than an estimate.
  *
  * This feeds the overlap panel and the comparison page and nothing else, which
  * is why it is the right place to drop margin collateral: the composition bar
@@ -1349,14 +1499,19 @@ const isMarginCollateral = (holding) =>
  */
 export function weightsOf(holdings) {
   const out = {};
+  const filedAs = {};
   for (const h of holdings ?? []) {
-    const code = h?.code;
+    const filed = String(h?.code ?? '').trim().toUpperCase();
+    const key = String(h?.isin ?? '').trim().toUpperCase() || ISIN.exec(filed)?.[0] || filed;
     const weight = h?.weight;
-    if (!code || weight == null || !Number.isFinite(weight) || weight <= 0) continue;
+    if (!key || weight == null || !Number.isFinite(weight) || weight <= 0) continue;
     if (isMarginCollateral(h)) continue;
-    out[code] = (out[code] ?? 0) + weight;
+    out[key] = (out[key] ?? 0) + weight;
+    const code = filed.replace(ISIN, '').trim() || key;
+    if (!filedAs[key] || code.length < filedAs[key].length) filedAs[key] = code;
   }
-  return out;
+  // Off to the side, so the result is still a plain code -> weight map.
+  return Object.defineProperty(out, FILED_AS, { value: filedAs });
 }
 
 /** Below this an overlap is a coincidence of two big funds owning big companies. */
@@ -1389,10 +1544,13 @@ export function overlappingPairs(filings, floor = OVERLAP_FLOOR) {
  */
 export function sharedPositions(a, b, limit = 6) {
   const rows = [];
-  for (const [code, weight] of Object.entries(a ?? {})) {
-    const other = b?.[code];
+  const [ours, theirs] = aligned([a, b]);
+  for (const [key, weight] of Object.entries(ours)) {
+    const other = theirs[key];
     if (other == null) continue;
-    rows.push({ code, weight: round2(Math.min(weight, other)), a: weight, b: other });
+    rows.push({
+      code: filedCode(key, [a, b]), weight: round2(Math.min(weight, other)), a: weight, b: other,
+    });
   }
   return rows.sort((x, y) => y.weight - x.weight).slice(0, limit);
 }
@@ -1423,12 +1581,14 @@ export function sharedAcross(weightsByCode, { min = 2, limit = 12 } = {}) {
   if (codes.length < 2) return [];
 
   const found = new Map();
-  for (const fund of codes) {
-    for (const [position, weight] of Object.entries(weightsByCode[fund] ?? {})) {
+  const filings = codes.map((c) => weightsByCode[c]);
+  const weightings = aligned(filings);
+  for (const [i, fund] of codes.entries()) {
+    for (const [position, weight] of Object.entries(weightings[i])) {
       if (!Number.isFinite(weight) || weight <= 0) continue;
       let row = found.get(position);
       if (!row) {
-        row = { code: position, held: 0, total: 0, weights: {} };
+        row = { code: filedCode(position, filings), held: 0, total: 0, weights: {} };
         found.set(position, row);
       }
       // A fund filing the same position twice was already summed by `weightsOf`,
@@ -2033,31 +2193,78 @@ export function cashOver(series, from, to = null) {
 }
 
 /**
+ * What is still held of each purchase, or null when one has no date or price.
+ *
+ * A sale comes off every lot alike rather than off the oldest, which is what
+ * average cost means: the costs here add up to the basis positionOf() reports.
+ */
+function heldLots(lots) {
+  const rows = (lots ?? [])
+    .filter((l) => Number.isFinite(l?.units) && l.units !== 0)
+    .sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? ''))
+      || (b.units > 0) - (a.units > 0));
+  let held = [];
+  for (const { at, units, price } of rows) {
+    if (units > 0) {
+      if (typeof at !== 'string' || !(price > 0)) return null;
+      held.push({ at, units, cost: units * price });
+      continue;
+    }
+    const before = held.reduce((sum, l) => sum + l.units, 0);
+    const keep = Math.max(0, 1 + units / before);
+    held = before > 0
+      ? held.map((l) => ({ at: l.at, units: l.units * keep, cost: l.cost * keep })) : [];
+  }
+  held = held.filter((l) => l.units > 0);
+  return held.length ? held : null;
+}
+
+/**
  * What the same money would have earned in the money market instead.
  *
  * Money-weighted, and it has to be: positions are opened on different days, so
  * one cash return taken over the earliest of them is not the alternative that
- * was actually available. Each position's own basis is grown at the cash return
- * over its OWN window, and the whole is compared with the whole — which is the
- * question "should I have just left it in a money-market fund" asked properly.
+ * was actually available. The same goes for the lots inside a position: ₺1,000
+ * put in a year ago and ₺100,000 yesterday is a day of cash, not a year. Each
+ * lot's own cost is grown at the cash return over its OWN window, and the whole
+ * is compared with the whole — which is the question "should I have just left it
+ * in a money-market fund" asked properly. Without `lots` a position is taken as
+ * one purchase of `basis` on `from`.
  *
- * Positions with no basis are skipped rather than assumed, so this answers over
- * exactly the same money the profit figure does.
+ * A position with no basis, or with a purchase older than the cash index, is
+ * skipped rather than assumed. The figure this is set against has to skip it
+ * too, so `ownPct` is what the `counted` positions themselves returned — null
+ * when one of them has no value. A portfolio total beside `pct` would compare
+ * two different sets of holdings.
+ *
+ * @param {{basis?:number, from?:string, value?:number,
+ *          lots?:{at:string, units:number, price:number}[]}[]} positions
+ * @param {[string, number][]} series the money-market index
  */
 export function cashAlternative(positions, series) {
   let basis = 0;
   let grown = 0;
+  let own = 0;
   let counted = 0;
   for (const p of positions ?? []) {
-    if (!p?.basis || !p.from) continue;
-    const ret = cashOver(series, p.from);
-    if (ret == null) continue;
-    basis += p.basis;
-    grown += p.basis * (1 + ret / 100);
+    const lots = heldLots(p?.lots)
+      ?? (p?.basis && p.from ? [{ at: p.from, cost: p.basis }] : []);
+    const returns = lots.map((l) => cashOver(series, l.at));
+    if (!lots.length || returns.includes(null)) continue;
+    lots.forEach((l, i) => {
+      basis += l.cost;
+      grown += l.cost * (1 + returns[i] / 100);
+    });
+    own += Number.isFinite(p.value) ? p.value : NaN;
     counted++;
   }
   if (!counted || basis <= 0) return null;
-  return { pct: round2((grown / basis - 1) * 100), value: round2(grown), counted };
+  return {
+    pct: round2((grown / basis - 1) * 100),
+    value: round2(grown),
+    counted,
+    ownPct: Number.isFinite(own) ? round2((own / basis - 1) * 100) : null,
+  };
 }
 
 /**
@@ -2771,10 +2978,16 @@ export function portfolioXirr(holdings, asOf) {
  * end. Charging it on today's value overstates the fee on anything that grew,
  * which for this market is nearly everything.
  *
+ * Each lot is charged from its own purchase date, so money added last week has
+ * paid a week's fee. `years` is then the average over the money, which keeps a
+ * row readable as rate × years. Without `lots` the whole basis is taken as
+ * having gone in on `from`.
+ *
  * A fund with no published expense ratio is skipped rather than assumed cheap —
  * the same rule the fee filter follows.
  *
- * @param {{code:string, basis:number, value:number, from:string, rate:number}[]} holdings
+ * @param {{code:string, basis:number, value:number, from:string, rate:number,
+ *          lots?:{at:string, units:number, price:number}[]}[]} holdings
  * @param {string} asOf
  */
 export function feeDrag(holdings, asOf) {
@@ -2791,12 +3004,19 @@ export function feeDrag(holdings, asOf) {
     of++;
     const { rate, value, basis, from } = holding;
     if (!Number.isFinite(rate) || rate <= 0 || !Number.isFinite(value)) continue;
-    const start = Date.parse(from);
-    if (!Number.isFinite(start) || end <= start) continue;
-    const years = (end - start) / (365 * 86400000);
-    const base = Number.isFinite(basis) && basis > 0 ? (basis + value) / 2 : value;
-    const lira = base * (rate / 100) * years;
+    const lots = heldLots(holding.lots)
+      ?? [{ at: from, units: 1, cost: Number.isFinite(basis) && basis > 0 ? basis : value }];
+    const units = lots.reduce((sum, l) => sum + l.units, 0);
+    let base = 0;
+    let charged = 0;
+    for (const lot of lots) {
+      const mean = (lot.cost + (value * lot.units) / units) / 2;
+      base += mean;
+      charged += mean * Math.max(0, (end - Date.parse(lot.at)) / (365 * 86400000));
+    }
+    const lira = charged * (rate / 100);
     if (!(lira > 0)) continue;
+    const years = charged / base;
     rows.push({ code: holding.code, lira: round2(lira), rate, years: round2(years) });
     total += lira;
     counted++;
@@ -2976,12 +3196,16 @@ export function lookThrough(positions, filings, { depth = LOOK_THROUGH_DEPTH } =
   /**
    * Spend one holding's lira across the filing underneath it.
    *
-   * Returns whether there was a filing to spend it over — the caller needs that
-   * to know whether the money was seen into or merely counted.
+   * Returns whether there was a readable filing to spend it over — the caller
+   * needs that to know whether the money was seen into or merely counted.
    */
   const walk = (code, lira, holder, left, seen) => {
     const filing = filings?.[code];
     if (!filing?.length || left <= 0 || seen.has(code)) return false;
+    // Weights that are not shares of a portfolio cannot be spent over: GO6's sum
+    // to millions, and ₺100,000 of it read as ₺71bn of one bond.
+    const sum = filing.reduce((t, position) => t + (position?.weight ?? 0), 0);
+    if (sum < WEIGHT_BAND[0] || sum > WEIGHT_BAND[1]) return false;
     const next = new Set(seen).add(code);
 
     for (const position of filing) {

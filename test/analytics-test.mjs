@@ -5,7 +5,7 @@ import {
   TAX_DEFAULTS, PEER_GROUPS, FACTORS, LAGGED_FACTORS,
   taxBucket, taxRateFor, taxRatesFor, afterTax,
   isHsyf, HSYF_MARK, peerGroupOf, riskBand, stanceOf, leverageOf,
-  netFlow, investorChange, allocationTurnover,
+  netFlow, investorChange, allocationTurnover, weeklySnapshots, splitRatio,
   ridgeFit, predictReturn, dailyReturns, factorReader, pendingFactorReturns,
   scoreFund, qualityFlags, median, cashReturnFor,
   QUALIFIED_INVESTOR_RISK, requiresQualifiedInvestor, riskValue,
@@ -29,6 +29,8 @@ import {
   correlationOf, correlationMatrix, MIN_CORRELATION_DAYS, CORRELATION_HIGH,
 } from '../analytics.js';
 import { HORIZONS, SPEC_STEPS, bestIndexes, aggregateHoldings } from '../core.js';
+import { compactFiling, mergeArchives, packMonth } from '../scripts/archive-weights.mjs';
+import { outputProblems } from '../scripts/build-analytics.mjs';
 
 const fund = (over = {}) => ({
   c: 'AAA', n: 'TEST FONU', k: 'YAT', cat: null, f: 'TEST PORTFÖY',
@@ -57,6 +59,9 @@ test('the marker survives the spacing and casing filings actually use', () => {
   assert.ok(HSYF_MARK.test('X (Hisse Senedi Yoğun Fon)'));
   assert.ok(HSYF_MARK.test('X (HISSE SENEDI YOGUN FON)'));
   assert.ok(HSYF_MARK.test('X  (HİSSE  SENEDİ  YOĞUN  FON)'));
+  assert.ok(HSYF_MARK.test('ZİRAAT PORTFÖY BIST 30 ENDEKSİ HİSSE SENEDİ YOĞUN BORSA YATIRIM FONU'));
+  assert.ok(HSYF_MARK.test('ATLAS PORTFÖY BİRİNCİ HİSSE SENEDİ FONU(HİSSE SENEDİ YOĞUN)'));
+  assert.ok(HSYF_MARK.test('ASTRA PORTFÖY HİSSE SENEDİ FONU (HİSSE YOĞUN FON)'));
   assert.ok(!HSYF_MARK.test('HİSSE SENEDİ ŞEMSİYE FONU'));
 });
 
@@ -191,13 +196,27 @@ test('netFlow separates money in from performance', () => {
   ];
   assert.equal(netFlow(realInflow, 30), 500);
 
-  // Price doubles while size stays put: investors pulled money out.
+  // Price up a tenth while size stays put: investors pulled money out.
   const hiddenOutflow = [
     { d: '2026-08-01', p: 10, sz: 1000, iv: 9 },
-    { d: '2026-08-02', p: 20, sz: 1000, iv: 5 },
+    { d: '2026-08-02', p: 11, sz: 1000, iv: 5 },
   ];
-  assert.equal(netFlow(hiddenOutflow, 30), -1000);
+  assert.equal(netFlow(hiddenOutflow, 30), -100);
   assert.equal(netFlow([], 30), null);
+});
+
+test('a restated unit price is not money leaving', () => {
+  // OAK, 2026-09-30: the price rose 2.5 times and the fund stayed the same size.
+  const oak = [
+    { d: '2026-09-28', p: 38.5, sz: 68000000 },
+    { d: '2026-09-29', p: 38.76, sz: 68022516 },
+    { d: '2026-09-30', p: 97.05, sz: 68417085 },
+  ];
+  assert.equal(netFlow(oak, 30), netFlow(oak.slice(0, 2), 30));
+  // A real crash takes the size down with it and is still performance.
+  assert.equal(netFlow([
+    { d: '2026-09-29', p: 10, sz: 1000 }, { d: '2026-09-30', p: 5, sz: 500 },
+  ], 30), 0);
 });
 
 test('a weekly flow window is not just a smaller monthly one', () => {
@@ -244,6 +263,22 @@ test('allocationTurnover counts a trade once, not twice', () => {
   const snaps = [{ hs: 50, tr: 50 }, { hs: 40, tr: 60 }, { hs: 40, tr: 60 }];
   assert.equal(allocationTurnover(snaps), 5); // mean of 10 and 0
   assert.equal(allocationTurnover([{ hs: 100 }]), null);
+});
+
+test('turnover is measured week to week, however often a snapshot is taken', () => {
+  // One point a day from Monday to Friday is five points a week, not one.
+  const records = [];
+  for (let i = 0; i < 26; i++) {
+    const day = new Date(Date.UTC(2026, 10, 2 + i)); // from Monday 2 November
+    if (day.getUTCDay() % 6 === 0) continue;
+    const moved = records.length;
+    records.push({ d: day.toISOString().slice(0, 10), a: { hs: 100 - moved, tr: moved } });
+  }
+  records.splice(3, 0, { d: '2026-11-04', p: 1 }); // a day with no snapshot
+  const weekly = weeklySnapshots(records);
+  assert.equal(weekly.length, 4);
+  assert.deepEqual(weekly[0], { hs: 96, tr: 4 }, 'the last of the week');
+  assert.equal(allocationTurnover(weekly), 5);
 });
 
 // ---------------------------------------------------------------- factor model
@@ -337,20 +372,30 @@ test('market factors are lagged one market day, the cash index is not', () => {
 });
 
 test('factorReader with lag skips weekends to the previous market day', () => {
-  const returns = new Map([
-    ['2026-08-06', 0.01],
-    ['2026-08-07', 0.02], // Friday
-    ['2026-08-10', 0.03], // Monday
-  ]);
-  const lagged = factorReader(returns, true);
-  const direct = factorReader(returns, false);
+  const series = [
+    ['2026-08-05', 100],
+    ['2026-08-06', 110],
+    ['2026-08-07', 121], // Friday
+    ['2026-08-10', 242], // Monday
+  ];
+  const lagged = factorReader(series, true);
+  const direct = factorReader(series, false);
+  const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} should be ${b}`);
 
-  assert.equal(direct('2026-08-10'), 0.03);
-  assert.equal(lagged('2026-08-10'), 0.02, 'Monday reads back to Friday');
-  assert.equal(lagged('2026-08-07'), 0.01);
-  assert.equal(lagged('2026-08-06'), null, 'nothing before the first observation');
-  assert.equal(direct('2026-08-08'), null, 'no print on a weekend');
-  assert.equal(lagged('2026-08-09'), 0.02, 'a weekend date still reads back to Friday');
+  near(direct('2026-08-07', '2026-08-10'), 1);
+  near(lagged('2026-08-07', '2026-08-10'), 0.1); // Thursday's close to Friday's
+  assert.equal(lagged('2026-08-05', '2026-08-06'), null, 'nothing before the first observation');
+  assert.equal(direct('2026-08-07', '2026-08-08'), null, 'no print on a weekend');
+});
+
+test('a factor is read between the fund\'s own two dates', () => {
+  // The market is shut on the 7th and the fund prices through it: the 6th's
+  // move belongs to one fund day, not to two.
+  const lagged = factorReader([['2026-08-05', 100], ['2026-08-06', 110], ['2026-08-10', 99]], true);
+  assert.ok(Math.abs(lagged('2026-08-06', '2026-08-07') - 0.1) < 1e-9);
+  assert.equal(lagged('2026-08-07', '2026-08-10'), 0, 'shut, so it did not move');
+  // A fund that skipped two days is set against both of the market's.
+  assert.ok(Math.abs(lagged('2026-08-06', '2026-08-11') + 0.01) < 1e-9);
 });
 
 test('pendingFactorReturns compounds only what the fund has not yet priced', () => {
@@ -366,8 +411,26 @@ test('pendingFactorReturns compounds only what the fund has not yet priced', () 
   assert.equal(pending.from, '2026-08-11');
   assert.equal(pending.to, '2026-08-13');
 
+  // Cash has run to the 13th and the pending NAV will be dated the 14th, so one
+  // more day accrues at the last daily rate.
+  assert.ok(Math.abs(pending.returns.mmf - ((1.02 / 1.01) ** 2 - 1)) < 1e-9);
+
   // Fully up to date: nothing left to predict.
   assert.equal(pendingFactorReturns(bench, '2026-08-14'), null);
+});
+
+test('pending cash accrues by the calendar day, weekends included', () => {
+  const bench = [
+    { d: '2026-08-13', bist100: 100, goldgram: 200, usdtry: 40, mmf: 100 },
+    { d: '2026-08-14', bist100: 101, goldgram: 200, usdtry: 40, mmf: 100.1 }, // Friday
+  ];
+  // Friday's NAV is out and Monday's is pending: three days, not one.
+  const pending = pendingFactorReturns(bench, '2026-08-14');
+  assert.ok(Math.abs(pending.returns.mmf - (1.001 ** 3 - 1)) < 1e-9);
+  // Monday's three-day return is not repeated whole on Tuesday.
+  const monday = [...bench, { d: '2026-08-17', bist100: 102, goldgram: 200, usdtry: 40, mmf: 100.1 * 1.001 ** 3 }];
+  const tuesday = pendingFactorReturns(monday, '2026-08-17');
+  assert.ok(Math.abs(tuesday.returns.mmf - 0.001) < 1e-9);
 });
 
 test('dailyReturns keys each return by its later date', () => {
@@ -1094,6 +1157,31 @@ test('a filing becomes weights, with split lines added rather than replaced', ()
   assert.deepEqual(weightsOf(null), {});
 });
 
+test('the same share is one position however its code was filed', () => {
+  const ycp = weightsOf([
+    { code: 'AKBNK TRAAKBNK91N6', isin: 'TRAAKBNK91N6', weight: 26.89 },
+    { code: 'GARAN TRAGARAN91N1', isin: 'TRAGARAN91N1', weight: 17.2 },
+  ]);
+  const dda = weightsOf([
+    { code: 'AKBNK', isin: 'TRAAKBNK91N6', weight: 29.52 },
+    { code: 'GARAN', isin: null, weight: 15.76 }, // no ISIN: matched on the ticker
+  ]);
+  assert.equal(overlapOf(ycp, dda), 42.65);
+  // The page still names the share, never its ISIN.
+  assert.deepEqual(sharedPositions(ycp, dda).map((r) => r.code), ['AKBNK', 'GARAN']);
+  assert.deepEqual(sharedAcross({ YCP: ycp, DDA: dda }).map((r) => r.code), ['AKBNK', 'GARAN']);
+
+  // One ticker on two exchanges is two securities, and one code on many bonds is
+  // not an identity at all.
+  assert.equal(overlapOf(
+    weightsOf([{ code: 'IBB', isin: 'TRYISPO00183', weight: 10 }]),
+    weightsOf([{ code: 'IBB', isin: 'US4642875565', weight: 10 }])), 0);
+  assert.equal(overlapOf(
+    weightsOf([{ code: 'HAZİNE', isin: 'TRT160627T13', weight: 10 },
+      { code: 'HAZİNE', isin: 'TRT010328T12', weight: 10 }]),
+    weightsOf([{ code: 'HAZİNE', isin: '', weight: 10 }])), 0);
+});
+
 test('margin collateral is not a position two funds can share', () => {
   // Every fund that trades futures posts collateral, so counting it makes any
   // two of them look alike for owning a margin account.
@@ -1650,6 +1738,40 @@ test('the cash alternative is money-weighted over each position\'s own window', 
   assert.equal(cashAlternative([], mmf), null);
 });
 
+test('the cash alternative grows each lot from its own day', () => {
+  const mmf = [['2025-12-22', 100], ['2026-12-21', 143], ['2026-12-22', 143.143]];
+  const lots = [
+    { at: '2025-12-22', units: 10, price: 100 },
+    { at: '2026-12-21', units: 1000, price: 100 },
+  ];
+  const position = { basis: 101000, value: 102010, from: '2025-12-22' };
+  // Taken as one purchase on the first day, a year of cash on money a day old.
+  assert.equal(cashAlternative([position], mmf).pct, 43.14);
+  const out = cashAlternative([{ ...position, lots }], mmf);
+  assert.equal(out.pct, 0.53);
+  assert.equal(out.counted, 1);
+
+  // A sale comes off every lot alike, which is what average cost means.
+  const halved = cashAlternative([
+    { ...position, lots: [...lots, { at: '2026-12-22', units: -505, price: 101 }] }], mmf);
+  assert.equal(halved.pct, 0.53);
+  assert.equal(Math.round(halved.value), Math.round(out.value / 2));
+
+  // A lot with no price cannot be weighed, so the position is taken whole.
+  assert.equal(cashAlternative([
+    { ...position, lots: [lots[0], { at: '2026-12-21', units: 1000 }] }], mmf).pct, 43.14);
+});
+
+test('a position the cash side leaves out is left out of what it is set against', () => {
+  const mmf = [['2026-01-01', 100], ['2026-12-22', 140]];
+  const inside = { basis: 1000, value: 1500, from: '2026-01-01' };
+  const before = { basis: 1000, value: 9000, from: '2024-01-01' }; // older than the index
+  const out = cashAlternative([inside, before], mmf);
+  assert.equal(out.counted, 1);
+  assert.equal(out.ownPct, 50, 'not the 425% the two make together');
+  assert.equal(cashAlternative([{ ...inside, value: null }], mmf).ownPct, null);
+});
+
 test('the portfolio mix is weighted by lira, not by holding count', () => {
   const out = portfolioMix([
     { value: 9000, groups: { equity: 100 } },
@@ -1916,6 +2038,17 @@ test('a share bought directly pools with the same company held through a fund', 
   // The share needed no filing to be seen into: it is already the thing the
   // funds are being reduced to.
   assert.equal(out.covered, 1500);
+});
+
+test('a filing whose weights are not shares of anything is not spent over', () => {
+  // GO6: one bond's "weight" parsed as 71 million per cent.
+  const out = lookThrough(
+    [{ code: 'AAA', value: 1000 }, { code: 'GO6', value: 100000 }],
+    { AAA: [held('ASELS', 100)], GO6: [held('TRT131027T10', 71211360.68)] }
+  );
+  assert.deepEqual(out.rows.map((r) => r.code), ['ASELS']);
+  assert.equal(out.total, 101000);
+  assert.equal(out.covered, 1000);
 });
 
 test('a fund inside a fund is followed, not reported as a unit', () => {
@@ -2236,6 +2369,20 @@ test('the fee is charged against the mean of what you paid and what you hold', (
   ], '2026-01-01');
   assert.equal(bare.total, 40);
 });
+
+test('each lot pays the fee from the day it was bought', () => {
+  const position = { code: 'AAA', basis: 101000, value: 101000, from: '2025-01-01', rate: 2 };
+  const lots = [
+    { at: '2025-01-01', units: 10, price: 100 },
+    { at: '2025-12-31', units: 1000, price: 100 },
+  ];
+  assert.equal(feeDrag([position], '2026-01-01').total, 2020);
+  // ₺20 on the year-old ₺1,000 and a day's worth on the rest.
+  const out = feeDrag([{ ...position, lots }], '2026-01-01');
+  assert.equal(out.total, round(20 + (2000 / 365)));
+  assert.equal(out.rows[0].years, 0.01);
+});
+const round = (n) => Math.round(n * 100) / 100;
 
 test('a fund with no published fee is skipped, never assumed cheap', () => {
   const out = feeDrag([
@@ -2609,4 +2756,81 @@ test('the count of funds compared is reported against how many were asked about'
   ]);
   assert.equal(out.counted, 2);
   assert.equal(out.of, 3);
+});
+
+// ---------------------------------------------------------------- bonus issues
+
+test('one ratio across the holders is a bonus issue, not buying', () => {
+  const holder = (sharesBefore, shares, priceBefore, price) => ({
+    sharesBefore, shares, valueBefore: sharesBefore * priceBefore, value: shares * price,
+  });
+  // MERCN, three for one, with one holder that also sold half.
+  const mercn = [[100, 300], [250, 750], [40, 120], [1000, 1500]]
+    .map(([a, b]) => holder(a, b, 8.16, 3.18));
+  assert.equal(splitRatio(mercn), 3);
+  // The same counts with the price where it was: three funds really did triple.
+  assert.equal(splitRatio([[100, 300], [250, 750], [40, 120]]
+    .map(([a, b]) => holder(a, b, 8, 7.8))), 1);
+  // Two of many doubling as the price halves is two decisions.
+  assert.equal(splitRatio([[100, 200], [50, 100], [70, 71], [90, 80], [10, 12], [30, 30], [20, 25]]
+    .map(([a, b]) => holder(a, b, 8, 4))), 1);
+  assert.equal(splitRatio([]), 1);
+});
+
+// ---------------------------------------------------------------- the filing archive
+
+const filingOf = (period, code) => compactFiling({
+  period, holdings: [{ code, isin: null, nominal: 1, value: 10, weight: 100, group: 'DİĞER', subgroup: 'Borsa Y.Fonu Türk' }],
+});
+
+test('a new filing goes into its own month and takes nothing from the last one', () => {
+  const october = packMonth('2026-10', {
+    AAA: filingOf('Ekim-2026', 'ASELS'), BBB: filingOf('Ekim-2026', 'THYAO'),
+  });
+  // Most of data/holdings is still October's when the first November one lands.
+  const months = mergeArchives([october], [
+    ['AAA', filingOf('Kasım-2026', 'GARAN')], ['BBB', filingOf('Ekim-2026', 'THYAO')],
+  ]);
+  const files = Object.fromEntries([...months].map(([m, funds]) => [m, packMonth(m, funds)]));
+  assert.deepEqual(Object.keys(files['2026-10'].funds), ['AAA', 'BBB']);
+  assert.equal(files['2026-10'].funds.AAA.h[0][0], 'ASELS', 'October still says what October was');
+  assert.deepEqual(Object.keys(files['2026-11'].funds), ['AAA']);
+  assert.deepEqual(files['2026-10'], october, 'and nothing else about it changed');
+  assert.equal(files['2026-11'].groups[files['2026-11'].funds.AAA.h[0][5]], 'DİĞER / Borsa Y.Fonu Türk');
+});
+
+test('a fund an older archive kept under the wrong month is moved home', () => {
+  const november = { ...packMonth('2026-11', {
+    AAA: filingOf('Kasım-2026', 'GARAN'), LATE: filingOf('Ağustos-2026', 'SASA'),
+  }) };
+  const months = mergeArchives([november], []);
+  assert.deepEqual([...months.keys()].sort(), ['2026-08', '2026-11']);
+  assert.deepEqual(Object.keys(months.get('2026-11')), ['AAA']);
+  assert.equal(months.get('2026-08').LATE.h[0][0], 'SASA');
+});
+
+// ---------------------------------------------------------------- the build's own output
+
+test('the build says so when its output cannot be right', () => {
+  const fine = {
+    stocks: [{ c: 'ASELS', p: 1, own: { flow30: 5, pctShares: 0.6, pctCap: 0.6 } }, { c: 'IDLE', p: null }],
+    episodes: [{ from: '2026-05-11', to: '2026-05-21', funds: 1971 }],
+    archived: { '2026-10': 747, '2026-11': 758 },
+    archivedBefore: { '2026-10': 747, '2026-11': 737 },
+  };
+  assert.deepEqual(outputProblems(fine), []);
+  // The first build after fetch-tefas has rewritten meta.json has nothing to compare.
+  assert.deepEqual(outputProblems({ ...fine, archivedBefore: undefined }), []);
+
+  const broken = outputProblems({
+    stocks: [{ c: 'IEYHO', own: { flow30: null, pctShares: 15.04, pctCap: 365.08 } }],
+    episodes: [{ from: '2026-08-28', to: '2026-10-30', funds: 0 }],
+    archived: { '2026-10': 403 },
+    archivedBefore: { '2026-10': 747 },
+  });
+  assert.equal(broken.length, 4);
+  assert.match(broken[0], /2026-08-28/);
+  assert.match(broken[1], /own\.flow30/);
+  assert.match(broken[2], /IEYHO \(365\.08%\)/);
+  assert.match(broken[3], /2026-10.*344 of its 747/);
 });
