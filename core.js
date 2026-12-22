@@ -12,7 +12,6 @@ export const LANGS = ['tr', 'en'];
 
 export const STRINGS = {
   tr: {
-    tagline: 'Türkiye’deki tüm yatırım fonları ve gerçekte ne tuttukları.',
     industryTotal: 'Toplam portföy büyüklüğü',
     fundsCounted: '{n} fon',
     asOf: '{date} itibarıyla',
@@ -34,7 +33,6 @@ export const STRINGS = {
     investors: 'Yatırımcı',
     price: 'Fiyat',
     composition: 'İçerik',
-    return1w: '1 Hafta',
     return1m: '1 Ay',
     return3m: '3 Ay',
     return6m: '6 Ay',
@@ -72,19 +70,16 @@ export const STRINGS = {
     holdingsAsOf: 'KAP {period} raporu',
     holdingsSource: 'Kaynak: KAP portföy dağılım raporu',
     security: 'Kıymet',
-    issuer: 'İhraççı',
     holdingsMissing: 'İçerik listesi bu fon için henüz yok.',
     holdingsMissingWhy:
       'Bu liste, fonların her ay KAP’a verdiği portföy dağılım raporundan çıkarılır. ' +
       'Bu fonun raporu ya henüz işlenmedi ya da okunabilir biçimde verilmemiş — bazı ' +
       'kurumlar raporu taranmış görüntü olarak yüklüyor.',
-    holdingsCount: '{n} pozisyon',
     holdingsMore: 'Tümünü göster ({n})',
     holdingsLess: 'Daha az göster',
     holdingsOtherFund: 'fon',
     holdingsVersus: '{period} ile karşılaştırıldı',
     holdingsPrevMonth: 'Önceki ay',
-    holdingsDiff: 'Fark',
     holdingsDiffUnit: 'Fark (puan)',
     holdingsHidden: '+{n} pozisyon daha',
     holdingsNoneMatch: 'Bu filtreyle eşleşen pozisyon yok.',
@@ -171,8 +166,6 @@ export const STRINGS = {
       'Bu fon {latest} için henüz fiyat yayınlamadı. Fiyatı ve tüm getirileri {own} tarihli.',
     indexedNote: '{date} = 100 olacak şekilde ölçeklenmiştir',
     noHistory: 'Bu fon için yeterli geçmiş veri yok.',
-    tableView: 'Tablo görünümü',
-    perYear: 'yıllık',
     sortSize: 'Büyüklük',
     sortName: 'İsim',
     sortRet1m: '1 Aylık getiri',
@@ -225,7 +218,6 @@ export const STRINGS = {
       'ölçü iyi savunma yapmayı da piyasada hiç olmamayı da neredeyse aynı ölçüde ' +
       'ödüllendirir — para piyasası fonları her seferinde %100 çıkar — ve bir ortanca ' +
       'en kötü durumu anlatmaz, onun için yanındaki rakam var.',
-    crashFund: 'Fon',
     crashBench: 'BIST 100',
     crashCovered: 'Kapsanan düşüş',
     crashCoveredNote:
@@ -279,7 +271,6 @@ export const STRINGS = {
       'yazılır ve ağırlıklar fonun tamamına göredir — kompozisyon çubuğuyla aynı ' +
       'ölçekte. Temalar kesişmez, o yüzden toplanabilirler. Borsa yatırım fonları ' +
       'bir şirket olmadığı için tema almaz.',
-    themeCovered: 'Hisselerin %{n}’i sınıflandırıldı',
     themeNone: 'Bu fonun KAP portföy raporu okunamadı, bu yüzden tema dağılımı yok.',
     themeBanks: 'Bankacılık',
     themeFinance: 'Finans (banka dışı)',
@@ -309,14 +300,11 @@ export const STRINGS = {
       'fonları dağıtım yapmaz, temettü fon fiyatının içinde kalır. TEFAS’ın hiçbir ' +
       'alanında dağıtım bilgisi yok; bu rakam KAP raporundaki hisselerden ' +
       'hesaplanıyor.',
-    dividendVsMarket: 'BIST 100’ün kendi temettü getirisi %{n}',
-    dividendSection: 'Temettü',
     sortDividend: 'Temettü getirisi',
     // --- dashboard ---
     // --- shares ---
     navShares: 'Hisseler',
     company: 'Şirket',
-    return1d: 'Bugün',
     win1d: 'Bugün',
     win1m: '1A',
     win3m: '3A',
@@ -490,7 +478,6 @@ export const STRINGS = {
     portProfit: 'Kâr / zarar',
     portVsCash: 'Aynı paranın para piyasasındaki hâli',
     portVsCashGap: 'Fark',
-    portCounted: '{n}/{of} pozisyon değerlendi',
     portNoBasis: '{n} pozisyonun maliyeti bilinmiyor, kâr hesabına katılmadı.',
     portSpecValue: 'Bu hisselere denk gelen',
     portMix: 'Portföyün gerçek dağılımı',
@@ -625,8 +612,6 @@ export const STRINGS = {
     portTogetherOf: '{n} fon',
     portTogetherAvg: 'Ortalama korelasyon',
     portTogetherPartial: '{n} pozisyon için yeterli ortak fiyat geçmişi yok.',
-    portOnlyWatching: 'Yalnızca izlediğiniz',
-    portHolding: 'Tuttuklarınız',
     portRing: 'Paranın dağılımı',
     portToday: 'Son kapanıştan beri',
     portTodayNote: 'Hisseler canlı, fonlar TEFAS’ın yayımladığı son fiyattan.',
@@ -724,7 +709,6 @@ export const STRINGS = {
     ratingBuy: 'Al',
     ratingHold: 'Tut',
     ratingSell: 'Sat',
-    noAnalysts: 'Bu hisseyi izleyen analist yok.',
     // --- mali sağlamlık ---
     shareHealth: 'Mali sağlamlık',
     altmanZ: 'Altman Z',
@@ -759,8 +743,6 @@ export const STRINGS = {
       '“Finans” hem bankayı hem gayrimenkul ortaklığını içeriyor ve ikisinin ' +
       'çarpanlarının birbirine söyleyeceği bir şey yok.',
     industryMedian: 'Ortanca',
-    thisCompany: 'Bu şirket',
-    noPeers: 'Aynı sanayi kolunda karşılaştırılacak başka şirket yok.',
     // --- pazar ve takvim ---
     marketStars: 'Yıldız Pazar',
     marketMain: 'Ana Pazar',
@@ -771,7 +753,6 @@ export const STRINGS = {
     marketWatchNote: 'Bu pazardaki şirketler borsanın özel gözetimi altında işlem görüyor.',
     nextReport: 'Sonraki bilanço',
     revenuePerStaff: 'Çalışan başına satış',
-    dividendYears: 'Kesintisiz temettü',
     // --- who owns it ---
     shareOwners: 'Bu hisseyi kimler tutuyor',
     shareOwnersNote:
@@ -867,7 +848,6 @@ export const STRINGS = {
     navFavorites: 'Favoriler',
     searchShort: 'Fon veya hisse ara',
     searchHint: 'Fon kodu, hisse kodu veya ad',
-    openMenu: 'Menü',
 
     // market tape
     marketTape: 'Piyasa',
@@ -889,10 +869,7 @@ export const STRINGS = {
 
     // toolbar
     filterButton: 'Filtreler',
-    filterCount: '{n} filtre',
     clearAll: 'Tümünü temizle',
-    industryTotalShort: 'Sektör',
-    lastMove: 'Son değişim',
     highlights: 'Öne çıkan fonlar',
     highlightsNote: 'Son 30 günde en çok para girişi alanlar',
     seeAll: 'Tümünü gör',
@@ -939,7 +916,6 @@ export const STRINGS = {
     cashBenchmark: 'Para piyasası fonları',
     difference: 'Fark',
     points: 'puan',
-    vsPeers: 'Benzerlerine göre',
     peerGroup: 'Benzer fon grubu',
     peerMedian: 'Grup ortancası',
     ratioLabel: 'Risk başına fazla getiri',
@@ -957,13 +933,11 @@ export const STRINGS = {
     platformUnknown: 'Platform durumu bilinmiyor',
     mgmtFee: 'Yönetim ücreti',
     mgmtFeeHint: 'Yöneticinin şu anda uyguladığı oran. Pay fiyatının içinden günlük kesilir.',
-    maxMgmtFee: 'İçtüzük üst sınırı',
     expenseRatio: 'Toplam gider oranı',
     expenseRatioHint:
       'Yönetim ücreti artı saklama, denetim ve diğer giderler; geçmiş bir ' +
       'dönemde fiilen gerçekleşen oran. Bu yüzden güncel yönetim ücretinin ' +
       'altında kalabilir.',
-    feeNote: 'Yıllık, yüzde olarak',
     returnYtd: 'Yıl başından',
     return3y: '3 Yıl',
     return5y: '5 Yıl',
@@ -999,20 +973,15 @@ export const STRINGS = {
     predictedPrice: 'Tahmini fiyat',
     predictionRange: '{from} – {to} arası hareketle',
     explained: 'Açıklanabilirlik',
-    explainedNote: 'Fonun günlük hareketinin ne kadarı bu dört göstergeyle açıklanabiliyor',
     lowConfidence:
       'Bu fonun hareketi piyasa göstergeleriyle zayıf açıklanıyor (R² {n}). Tahmin gösterilmiyor.',
-    exposureModel: 'Piyasa duyarlılığı',
     alpha: 'Alfa (yıllık)',
-    alphaNote: 'Piyasa duyarlılığıyla açıklanamayan yıllık getiri',
     turnover: 'Dağılım değişimi',
-    turnoverNote: 'Haftalık ortalama portföy yeniden dağılımı',
     flow30: '30 günlük net para girişi',
     investors30: '30 günde yatırımcı değişimi',
     newFund: 'Yeni fon',
   },
   en: {
-    tagline: 'Every investment fund in Türkiye, and what they actually hold.',
     industryTotal: 'Total portfolio size',
     fundsCounted: '{n} funds',
     asOf: 'as of {date}',
@@ -1034,7 +1003,6 @@ export const STRINGS = {
     investors: 'Investors',
     price: 'Price',
     composition: 'Holdings',
-    return1w: '1 Week',
     return1m: '1 Month',
     return3m: '3 Months',
     return6m: '6 Months',
@@ -1072,19 +1040,16 @@ export const STRINGS = {
     holdingsAsOf: 'From the {period} KAP filing',
     holdingsSource: 'Source: KAP portfolio distribution report',
     security: 'Security',
-    issuer: 'Issuer',
     holdingsMissing: 'No holdings list for this fund yet.',
     holdingsMissingWhy:
       'This list comes from the portfolio report each fund files monthly with KAP. ' +
       'This fund’s report has either not been processed yet or was not filed in a ' +
       'readable form — some managers upload it as a scanned image.',
-    holdingsCount: '{n} positions',
     holdingsMore: 'Show all ({n})',
     holdingsLess: 'Show fewer',
     holdingsOtherFund: 'fund',
     holdingsVersus: 'compared with {period}',
     holdingsPrevMonth: 'Last month',
-    holdingsDiff: 'Change',
     holdingsDiffUnit: 'Change (pts)',
     holdingsHidden: '+{n} more positions',
     holdingsNoneMatch: 'No positions match this filter.',
@@ -1172,8 +1137,6 @@ export const STRINGS = {
       'This fund has not published a price for {latest}. Its price and every return on it are from {own}.',
     indexedNote: 'Indexed so that {date} = 100',
     noHistory: 'Not enough history for this fund.',
-    tableView: 'Table view',
-    perYear: 'per year',
     sortSize: 'Size',
     sortName: 'Name',
     sortRet1m: '1-month return',
@@ -1226,7 +1189,6 @@ export const STRINGS = {
       'both sides. Two cautions: this rewards not being in the market almost as much ' +
       'as it rewards defending well — money-market funds score 100 every time — and a ' +
       'median says nothing about the worst case, which is the figure beside it.',
-    crashFund: 'Fund',
     crashBench: 'BIST 100',
     crashCovered: 'Falls covered',
     crashCoveredNote:
@@ -1281,7 +1243,6 @@ export const STRINGS = {
       'classifies it, and the weights are shares of the whole fund — the same scale ' +
       'as the composition bar. The themes do not overlap, so they add up. An ' +
       'exchange-traded fund is not a company and carries no theme.',
-    themeCovered: '{n}% of the shares classified',
     themeNone: 'This fund’s KAP portfolio report could not be read, so there is no theme breakdown.',
     themeBanks: 'Banking',
     themeFinance: 'Finance (non-bank)',
@@ -1311,14 +1272,11 @@ export const STRINGS = {
       'distribute, so the dividend stays inside the unit price. TEFAS publishes no ' +
       'distribution field anywhere, so this is computed from the shares in the KAP ' +
       'report.',
-    dividendVsMarket: 'BIST 100 yields {n}% itself',
-    dividendSection: 'Dividends',
     sortDividend: 'Dividend yield',
     // --- dashboard ---
     // --- shares ---
     navShares: 'Shares',
     company: 'Company',
-    return1d: 'Today',
     win1d: 'Today',
     win1m: '1M',
     win3m: '3M',
@@ -1493,7 +1451,6 @@ export const STRINGS = {
     portProfit: 'Profit / loss',
     portVsCash: 'The same money, in cash',
     portVsCashGap: 'Gap',
-    portCounted: '{n} of {of} positions valued',
     portNoBasis: '{n} positions have no known cost and are left out of the profit.',
     portSpecValue: 'Your money in them',
     portMix: 'What you actually hold',
@@ -1627,8 +1584,6 @@ export const STRINGS = {
     portTogetherOf: 'of {n} funds',
     portTogetherAvg: 'Average correlation',
     portTogetherPartial: '{n} positions have too little shared price history.',
-    portOnlyWatching: 'Watching only',
-    portHolding: 'Held',
     portRing: 'Where your money is',
     portToday: 'Since the last close',
     portTodayNote: 'Shares live, funds at the last price TEFAS published.',
@@ -1726,7 +1681,6 @@ export const STRINGS = {
     ratingBuy: 'Buy',
     ratingHold: 'Hold',
     ratingSell: 'Sell',
-    noAnalysts: 'No analyst covers this share.',
     // --- financial strength ---
     shareHealth: 'Financial strength',
     altmanZ: 'Altman Z',
@@ -1761,8 +1715,6 @@ export const STRINGS = {
       '“Finance” holds both a bank and a property trust, and their multiples have ' +
       'nothing to say to each other.',
     industryMedian: 'Median',
-    thisCompany: 'This company',
-    noPeers: 'No other company in this industry to compare it with.',
     // --- market and calendar ---
     marketStars: 'Star Market',
     marketMain: 'Main Market',
@@ -1773,7 +1725,6 @@ export const STRINGS = {
     marketWatchNote: 'Companies on this market trade under special exchange supervision.',
     nextReport: 'Next results',
     revenuePerStaff: 'Revenue per employee',
-    dividendYears: 'Unbroken dividends',
     // --- who owns it ---
     shareOwners: 'Which funds hold it',
     shareOwnersNote:
@@ -1870,7 +1821,6 @@ export const STRINGS = {
     navFavorites: 'Favourites',
     searchShort: 'Search funds and shares',
     searchHint: 'Fund code, ticker or name',
-    openMenu: 'Menu',
 
     // market tape
     marketTape: 'Markets',
@@ -1892,10 +1842,7 @@ export const STRINGS = {
 
     // toolbar
     filterButton: 'Filters',
-    filterCount: '{n} filters',
     clearAll: 'Clear all',
-    industryTotalShort: 'Industry',
-    lastMove: 'Last move',
     highlights: 'Funds in focus',
     highlightsNote: 'Biggest net inflow over the past 30 days',
     seeAll: 'See all',
@@ -1942,7 +1889,6 @@ export const STRINGS = {
     cashBenchmark: 'Money-market funds',
     difference: 'Difference',
     points: 'pts',
-    vsPeers: 'vs peers',
     peerGroup: 'Peer group',
     peerMedian: 'Peer median',
     ratioLabel: 'Excess return per unit of risk',
@@ -1960,13 +1906,11 @@ export const STRINGS = {
     platformUnknown: 'Platform status unknown',
     mgmtFee: 'Management fee',
     mgmtFeeHint: 'The rate the manager applies now, taken daily inside the unit price.',
-    maxMgmtFee: 'Prospectus cap',
     expenseRatio: 'Total expense ratio',
     expenseRatioHint:
       'The management fee plus custody, audit and the rest, as actually ' +
       'incurred over a past period — which is why it can sit below the fee ' +
       'being charged today.',
-    feeNote: 'Annual, per cent',
     returnYtd: 'Year to date',
     return3y: '3 Years',
     return5y: '5 Years',
@@ -2001,14 +1945,10 @@ export const STRINGS = {
     predictedPrice: 'Estimated price',
     predictionRange: 'from moves between {from} and {to}',
     explained: 'Explained',
-    explainedNote: 'How much of the fund’s daily movement these four benchmarks account for',
     lowConfidence:
       'This fund’s movement is poorly explained by market benchmarks (R² {n}), so no estimate is shown.',
-    exposureModel: 'Market sensitivity',
     alpha: 'Alpha (annualised)',
-    alphaNote: 'Return not explained by market sensitivity',
     turnover: 'Allocation shift',
-    turnoverNote: 'Average weekly portfolio reshuffle',
     flow30: '30-day net inflow',
     investors30: '30-day investor change',
     newFund: 'New fund',

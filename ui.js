@@ -4,7 +4,7 @@
 import {
   t, label, fold, fmtMoney, fmtNum, fmtInt, fmtPct, fmtPoints, fmtDate, signOf,
   parseJsonl, filterFunds, sortFunds, compositionSegments, industryComposition,
-  assetBreakdown, alignAndIndex, returnOver, HORIZONS, horizonOf, LEVERED_FROM,
+  assetBreakdown, alignAndIndex, HORIZONS, horizonOf, LEVERED_FROM,
   CRASH_PROOF_FROM, THEME_IDS, MIN_THEME,
   aggregateHoldings, groupHoldings, HOLDING_GROUPS, queryMatcher, squarify,
   ringGeometry, ringPoint, ringPath, spreadLabels, svgN, TURN,
@@ -17,8 +17,8 @@ import {
   dataFreshness, marketClosureBound, fundLags, HEARTBEAT_HOURS, CLOSURE_MAX_DAYS,
 } from './core.js';
 import {
-  taxRatesFor, taxRateFor, scoreFund, qualityFlags, predictReturn,
-  pendingFactorReturns, requiresQualifiedInvestor, riskValue, cashReturnFor, FACTORS,
+  taxRatesFor, scoreFund, qualityFlags, predictReturn,
+  pendingFactorReturns, requiresQualifiedInvestor, riskValue, cashReturnFor,
   crashSpared, rangePosition,
   trailingTwelve, yearOnYear, ratioSeries, netDebtToEbitda, altmanBand, piotroskiBand,
   consensus, shareOfTotal, beatRecord, surpriseOf, peersOf, peerMedians,
@@ -26,7 +26,7 @@ import {
   themeMoves, moversIn, versusCash,
   boardFlags, SPECULATIVE_HEAVY,
   priceOn, priceEntryOn, returnSince, positionOf, portfolioTotals,
-  cashOver, cashAlternative, portfolioMix, portfolioSlices, portfolioDayMove,
+  cashAlternative, portfolioMix, portfolioSlices, portfolioDayMove,
   lookThrough, LOOK_THROUGH_ROWS, portfolioXirr, feeDrag, taxIfSold, lotAges,
   consistency, sinceVisit, newSince, VISIT_MIN_DAYS,
   correlationMatrix, CORRELATION_HIGH,
@@ -133,7 +133,6 @@ function h(tag, props = {}, ...children) {
   for (const [k, v] of Object.entries(props)) {
     if (v == null || v === false) continue;
     if (k === 'class') el.className = v;
-    else if (k === 'html') el.innerHTML = v;
     else if (k.startsWith('on')) el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'dataset') Object.assign(el.dataset, v);
     else el.setAttribute(k, v === true ? '' : String(v));
@@ -1584,22 +1583,6 @@ const dashHead = () =>
       h('span', { class: 'dash-live', title: T('dashLiveHead') }, T('dashLive'))
     )
   );
-
-/**
- * A rail: a heading, a link out, and rows.
- *
- * No standing explanation under the heading. A dashboard is read at a glance
- * every day, and a paragraph you have already read is noise the second time —
- * what the columns mean lives in their tooltips instead.
- */
-function dashPane(titleKey, rows, link) {
-  return h('section', { class: 'panel dash-pane' },
-    h('div', { class: 'dash-pane-head' },
-      h('h2', {}, T(titleKey)),
-      link ? h('a', { class: 'dash-more', href: link.href }, link.text) : null),
-    rows
-  );
-}
 
 const favouritePool = () => state.funds.filter((f) => state.favs.has(f.c));
 
@@ -8578,14 +8561,6 @@ function renderAllocHistory(allocRows) {
           h('span', {}, label(g, state.lang))))
     )
   );
-}
-
-/** Trailing slice of a [date, value] series. Falls back to the whole series. */
-function tailByDays(series, days) {
-  if (days == null || series.length < 3) return series;
-  const cutoff = Date.parse(series.at(-1)[0]) - days * 86400000;
-  const cut = series.filter(([d]) => Date.parse(d) >= cutoff);
-  return cut.length >= 3 ? cut : series;
 }
 
 /** Prices run from a few kuruş to hundreds of lira; the axis follows the scale. */
