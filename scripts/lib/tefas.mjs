@@ -123,6 +123,8 @@ export class TefasClient {
    * @param {string} [opts.cacheKey] Enables caching for this call
    * @param {boolean} [opts.refresh] Ignore any cached copy, but still write one
    * @param {(rows:any[])=>any[]} [opts.reduce] Shrink rows before caching
+   * @param {boolean} [opts.cacheEmpty] False when no rows can only mean TEFAS
+   *   did not answer: the caller still gets them, the next run asks again
    */
   post(method, body, opts) {
     return this.postUrl(`${API}/${method}`, body, opts);
@@ -133,7 +135,7 @@ export class TefasClient {
    * `/api/fund-returns/export` and answers with a bare array rather than the
    * `{resultList}` envelope the `/api/funds/*` methods use.
    */
-  async postUrl(url, body, { cacheKey = null, reduce = null, refresh = false } = {}) {
+  async postUrl(url, body, { cacheKey = null, reduce = null, refresh = false, cacheEmpty = true } = {}) {
     // `refresh` skips the READ and keeps the WRITE, which is the whole point:
     // the weekly wide read exists to replace a cached answer that has since
     // been restated upstream, and writing the replacement anywhere other than
@@ -217,7 +219,7 @@ export class TefasClient {
             ? json
             : json.resultList || [];
         if (reduce) rows = reduce(rows);
-        if (cacheKey) await this._writeCache(cacheKey, rows);
+        if (cacheKey && (rows.length || cacheEmpty)) await this._writeCache(cacheKey, rows);
         return rows;
       } catch (e) {
         if (e.name === 'AbortError') {

@@ -23,6 +23,10 @@ permissions:
 concurrency:
   group: fundhunter-data
   cancel-in-progress: false
+  # Every waiting run keeps its place. By default a group holds one, and a
+  # second arrival cancels it: prices runs were lost that way behind a long
+  # holdings run on 2026-10-14 and 2026-11-04. Set in all three data workflows.
+  queue: max
 
 jobs:
   crashes:
@@ -49,7 +53,7 @@ jobs:
       # The whole point of the weekly cadence: with the cache restored, a run
       # that finds no new episode is a few seconds of cache hits.
       - name: Restore the response cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             .cache
@@ -64,6 +68,7 @@ jobs:
       # Reads the BIST series from data/benchmarks.jsonl, which the daily job
       # commits, so this does not have to fetch it again.
       - name: Measure what funds did through BIST's falls
+        id: falls
         run: node scripts/fetch-crashes.mjs
 
       # The per-fund `cr` figure is derived, so the falls only reach the site
@@ -71,6 +76,30 @@ jobs:
       - name: Build analytics
         run: node scripts/build-analytics.mjs
 
+      # Turkish CPI, for the share pages. Annual, so weekly is plenty, and this is
+      # the one weekly job. Nothing here depends on it: the last file stays good.
+      - name: Refresh the consumer price index
+        continue-on-error: true
+        run: node scripts/fetch-cpi.mjs
+
+      # The same gate holdings.yml has, for the same reason: every data job runs
+      # these tests against the committed data before it starts, so anything
+      # committed here that fails them stalls the prices too.
+      - name: Verify the new figures before committing them
+        run: npm test
+
       - uses: ./.github/actions/commit-data
         with:
           message: update crash protection
+
+      # Its own step rather than the end of actions/cache, which saves only when
+      # the whole job succeeds. A run stopped by the tests above has still asked
+      # TEFAS everything the next one needs.
+      - name: Save the response cache
+        if: ${{ !cancelled() && steps.falls.outcome != 'skipped' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .cache
+            !.cache/kap
+          key: tefas-${{ github.run_id }}

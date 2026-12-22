@@ -3,12 +3,17 @@
 // dates they currently have, and say whether those agree per fund/stock row.
 //
 //   node scripts/check-freshness.mjs [--site=https://…] [--github-output]
+//                                    [--runs=prices-runs.json]
 //
 // Exits 0 when the site is current and 1 when it is not, so it can be a check
 // on its own. `--github-output` additionally writes the verdict to
 // $GITHUB_OUTPUT for the workflow to act on, in which case the exit code is
 // left at 0 — the workflow decides what a stale site is worth, and a step that
 // went red would stop it deciding anything.
+//
+// `--runs` is the output of `gh run list --workflow=prices.yml --json
+// status,conclusion,createdAt,updatedAt`: whether a re-run has been tried is what
+// separates a gap that needs one from a gap that needs a person.
 //
 // The site is read over the network rather than off disk on purpose. A repo
 // with today's files in it is not the same claim as a site serving them, and
@@ -18,7 +23,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TefasClient, requestBody, ymd, addDays } from './lib/tefas.mjs';
-import { freshnessVerdict } from './lib/freshness.mjs';
+import { latestPricedDate } from './lib/universe.mjs';
+import { parseJsonl } from '../core.js';
+import { freshnessVerdict, benchmarkVerdict, fallsVerdict } from './lib/freshness.mjs';
 import { quoteDateOf } from './lib/stock-dates.mjs';
 import { combineFreshnessVerdicts, stockFreshnessVerdict } from './lib/stock-freshness.mjs';
 
@@ -38,36 +45,43 @@ async function defaultSite() {
   return (pkg.homepage ?? '').replace(/\/$/, '');
 }
 
-/** The newest date TEFAS has any fund data for, probed over a trailing window. */
+/** The newest date TEFAS has a fund price for, probed over a trailing window. */
 async function tefasLatestDate() {
   // No cache: this is the one question whose whole value is that the answer is
   // current, and the disk cache is the thing that made it wrong once already.
-  const client = new TefasClient({ cacheDir: null, maxRetry: 4 });
+  const client = new TefasClient({ cacheDir: null, maxRetry: 4, timeoutMs: 45_000 });
   const today = new Date();
   const rows = await client.post(
     INFO_METHOD,
     requestBody({ fonTipi: 'YAT', basTarih: ymd(addDays(today, -10)), bitTarih: ymd(today) }),
-    { reduce: (r) => r.map((x) => [x.tarih]) }
+    { reduce: (r) => r.map((x) => [x.tarih, x.fiyat]) }
   );
-  return rows.length ? rows.map((r) => r[0]).sort().at(-1) : null;
+  return latestPricedDate(rows);
 }
 
-/** What the live site says it is showing. */
-async function siteMeta(site) {
+/** One data file as the live site serves it. */
+async function siteFile(site, name) {
   // Past every cache between here and the origin: a check that can be answered
   // from a cache is a check that can agree with the bug it is looking for.
-  const url = `${site}/data/meta.json?freshness=${Date.now()}`;
-  const r = await fetch(url, { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } });
+  const url = `${site}/data/${name}?freshness=${Date.now()}`;
+  const r = await fetch(url, {
+    cache: 'no-store',
+    headers: { 'Cache-Control': 'no-cache' },
+    signal: AbortSignal.timeout(30_000),
+  });
   if (!r.ok) throw new Error(`${r.status} fetching ${url}`);
-  return r.json();
+  return r.text();
 }
 
-/** The stock artifact actually served to readers, past every intermediary cache. */
-async function siteStocks(site) {
-  const url = `${site}/data/stocks.json?freshness=${Date.now()}`;
-  const r = await fetch(url, { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } });
-  if (!r.ok) throw new Error(`${r.status} fetching ${url}`);
-  return r.json();
+/** Recent prices runs, or null when they are not known. */
+async function pricesRuns() {
+  if (!args.runs) return null;
+  try {
+    const runs = JSON.parse(await fs.readFile(args.runs, 'utf8'));
+    return Array.isArray(runs) ? runs : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Current per-symbol session dates from the same feed that supplies p/ch. */
@@ -95,8 +109,14 @@ const site = (args.site === true ? null : args.site) ?? (await defaultSite());
 let verdict;
 try {
   const now = new Date();
-  const [meta, stocks, tefasDate, quoteDates] = await Promise.all([
-    siteMeta(site), siteStocks(site), tefasLatestDate(), tradingViewQuoteDates(),
+  const runs = await pricesRuns();
+  const [meta, stocks, crashes, benchmarks, tefasDate, quoteDates] = await Promise.all([
+    siteFile(site, 'meta.json').then(JSON.parse),
+    siteFile(site, 'stocks.json').then(JSON.parse),
+    siteFile(site, 'crashes.json').then(JSON.parse),
+    siteFile(site, 'benchmarks.jsonl').then(parseJsonl),
+    tefasLatestDate(),
+    tradingViewQuoteDates(),
   ]);
   const fundVerdict = freshnessVerdict({
     siteDate: meta.latestDate ?? null,
@@ -105,13 +125,21 @@ try {
     lagging: meta.counts?.lagging ?? null,
     funds: meta.counts?.funds ?? null,
     now,
+    runs,
   });
   const stockVerdict = stockFreshnessVerdict({
     stockData: stocks,
     referenceQuoteDates: quoteDates,
     now,
+    runs,
   });
-  verdict = combineFreshnessVerdicts(fundVerdict, stockVerdict);
+  const benchVerdict = benchmarkVerdict(benchmarks, meta.latestDate ?? null);
+  const crashVerdict = fallsVerdict(crashes, meta.latestDate ?? null);
+  verdict = combineFreshnessVerdicts(fundVerdict, stockVerdict, benchVerdict, crashVerdict);
+  // Which job fixes it. The falls are the one thing here the prices job does
+  // not build.
+  verdict.rerunPrices = !(fundVerdict.ok && stockVerdict.ok && benchVerdict.ok);
+  verdict.rerunFalls = !crashVerdict.ok;
   verdict.siteDate = meta.latestDate ?? null;
   verdict.tefasDate = tefasDate;
   verdict.lastUpdated = meta.lastUpdated ?? null;
@@ -125,6 +153,9 @@ try {
     level: 'alert',
     behindDays: 0,
     reason: `could not check ${site}: ${e.message}`,
+    why: 'the check itself could not finish',
+    rerunPrices: true,
+    rerunFalls: false,
   };
 }
 
@@ -147,9 +178,13 @@ if (verdict.stock_count != null) {
     `${verdict.stock_missingQuoteDates ?? 0} missing quote dates, ` +
     `${verdict.stock_missingHistoryDates ?? 0} missing history dates`);
 }
-console.log(`  level: ${verdict.level}`);
+console.log(`  level: ${verdict.level}${verdict.why ? ` — ${verdict.why}` : ''}`);
 
 if (args['github-output'] && process.env.GITHUB_OUTPUT) {
+  // Dates and counts, which the workflow puts into its issue text as they are.
+  const plain = (v) => String(v ?? '').replace(/[^\w:.+-]/g, '');
+  // One line each: a reason can quote an upstream error page, and a newline in
+  // it would end the value and start what GitHub reads as another output.
   await fs.appendFile(
     process.env.GITHUB_OUTPUT,
     [
@@ -157,18 +192,20 @@ if (args['github-output'] && process.env.GITHUB_OUTPUT) {
       `level=${verdict.level}`,
       `behind_days=${verdict.behindDays}`,
       `reason=${verdict.reason}`,
-      `site_date=${verdict.siteDate ?? ''}`,
-      `lagging=${verdict.lagging ?? ''}`,
-      `tefas_date=${verdict.tefasDate ?? ''}`,
-      `stocks_built_at=${verdict.stock_builtAt ?? ''}`,
-      `stock_quote_date=${verdict.stock_referenceQuoteDate ?? ''}`,
-      `stock_history_date=${verdict.stock_latestHistoryDate ?? ''}`,
-      `stale_stock_quotes=${verdict.stock_staleQuotes ?? ''}`,
-      `stale_stock_history=${verdict.stock_staleHistory ?? ''}`,
-      `missing_stock_quotes=${verdict.stock_missingQuoteDates ?? ''}`,
-      `missing_stock_history=${verdict.stock_missingHistoryDates ?? ''}`,
-      '',
-    ].join('\n')
+      `why=${verdict.why ?? ''}`,
+      `rerun_prices=${verdict.rerunPrices}`,
+      `rerun_falls=${verdict.rerunFalls}`,
+      `site_date=${plain(verdict.siteDate)}`,
+      `lagging=${plain(verdict.lagging)}`,
+      `tefas_date=${plain(verdict.tefasDate)}`,
+      `stocks_built_at=${plain(verdict.stock_builtAt)}`,
+      `stock_quote_date=${plain(verdict.stock_referenceQuoteDate)}`,
+      `stock_history_date=${plain(verdict.stock_latestHistoryDate)}`,
+      `stale_stock_quotes=${plain(verdict.stock_staleQuotes)}`,
+      `stale_stock_history=${plain(verdict.stock_staleHistory)}`,
+      `missing_stock_quotes=${plain(verdict.stock_missingQuoteDates)}`,
+      `missing_stock_history=${plain(verdict.stock_missingHistoryDates)}`,
+    ].map((line) => `${line.replace(/[\r\n]+/g, ' ')}\n`).join('')
   );
   process.exit(0);
 }

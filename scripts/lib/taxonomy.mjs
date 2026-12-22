@@ -154,6 +154,28 @@ export const CATEGORY_EN = {
   'Katkı Şemsiye Fonu': 'Contribution',
   'Standart Şemsiye Fonu': 'Standard',
   'Altın Şemsiye Fonu': 'Gold',
+  // Not umbrella types: what the export calls an exchange-traded fund that has
+  // no umbrella to be folded into. See CATEGORY_ALIASES.
+  'Endeks Fon': 'Index',
+  'Yabancı Fon': 'Foreign',
+};
+
+/**
+ * The export's own names for a category that already has an umbrella name.
+ *
+ * Exchange-traded funds take their label from the export, because the umbrella
+ * filter does not work for them (`unambiguousCategories` in universe.mjs), and
+ * the export words it differently. So a BIST 30 tracker was not an equity fund to
+ * the category filter, and a gold one was not a precious-metals fund.
+ *
+ * Only where the two mean the same thing. "Endeks Fon" stays as it is: it holds
+ * BIST 100 trackers and overnight-rate trackers alike.
+ */
+export const CATEGORY_ALIASES = {
+  'Hisse Senedi Yoğun': 'Hisse Senedi Şemsiye Fonu',
+  'Hisse Senedi Fonu': 'Hisse Senedi Şemsiye Fonu',
+  'Altın Fonu': 'Kıymetli Madenler Şemsiye Fonu',
+  'Gümüş Fonu': 'Kıymetli Madenler Şemsiye Fonu',
 };
 
 /**

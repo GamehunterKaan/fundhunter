@@ -34,6 +34,10 @@ permissions:
 concurrency:
   group: fundhunter-data
   cancel-in-progress: false
+  # Every waiting run keeps its place. By default a group holds one, and a
+  # second arrival cancels it: prices runs were lost that way behind a long
+  # holdings run on 2026-10-14 and 2026-11-04. Set in all three data workflows.
+  queue: max
 
 jobs:
   holdings:
@@ -61,10 +65,14 @@ jobs:
         run: npm test
 
       - name: Fetch the KAP portfolio reports that are due
+        env:
+          MONTH: ${{ github.event.inputs.month }}
+          FORCE: ${{ github.event.inputs.force }}
         run: |
-          node scripts/fetch-holdings.mjs \
-            ${{ github.event.inputs.month && format('--month {0}', github.event.inputs.month) || '' }} \
-            ${{ github.event.inputs.force == 'true' && '--force' || '' }}
+          args=()
+          if [ -n "$MONTH" ]; then args+=(--month "$MONTH"); fi
+          if [ "$FORCE" = "true" ]; then args+=(--force); fi
+          node scripts/fetch-holdings.mjs "${args[@]}"
 
       # One compact copy of the period, kept for good. It is what next month's
       # build compares against, and it is the only way to see a fund that sold

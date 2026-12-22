@@ -48,13 +48,16 @@ runs:
 
         for attempt in 1 2 3; do
           if git push; then exit 0; fi
+          if [ "$attempt" = 3 ]; then break; fi
           echo "push rejected; replaying this run's files onto the new tip (attempt $attempt)"
 
           ours=$(git rev-parse HEAD)
           # Split by what this run did to each path, because a pruned history
-          # file has to be re-deleted rather than re-checked-out.
-          git diff --name-only --diff-filter=d "$ours^" "$ours" > /tmp/kept.txt
-          git diff --name-only --diff-filter=D "$ours^" "$ours" > /tmp/gone.txt
+          # file has to be re-deleted rather than re-checked-out. Without rename
+          # detection, which would pair a pruned file with a new one that looks
+          # like it and list the old path under neither.
+          git diff --no-renames --name-only --diff-filter=d "$ours^" "$ours" > /tmp/kept.txt
+          git diff --no-renames --name-only --diff-filter=D "$ours^" "$ours" > /tmp/gone.txt
 
           git fetch origin main
           git reset --hard origin/main

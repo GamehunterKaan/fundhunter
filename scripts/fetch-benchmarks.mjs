@@ -23,6 +23,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { mergeJsonl, readJsonl } from './lib/jsonl.mjs';
+import { nearMedian } from './lib/plausible.mjs';
+import { dateInZone, normalizeWeekendSession } from './lib/stock-dates.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'data');
@@ -73,6 +75,7 @@ async function yahooDaily(symbol, range) {
             'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36',
           Accept: 'application/json',
         },
+        signal: AbortSignal.timeout(30_000),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const json = await res.json();
@@ -81,11 +84,21 @@ async function yahooDaily(symbol, range) {
 
       const stamps = result.timestamp ?? [];
       const closes = result.indicators?.quote?.[0]?.close ?? [];
+      // A daily bar is stamped with midnight where the instrument trades, and
+      // for FX that is London. Read in UTC, every summer bar was 23:00 the
+      // evening before: Monday's rate filed under Sunday, Friday's under
+      // Thursday, from the last Sunday of March to the last of October.
+      const zone = result.meta?.exchangeTimezoneName;
+      if (!zone) throw new Error('no exchange time zone in the response');
       const series = new Map();
       for (let i = 0; i < stamps.length; i++) {
         const close = closes[i];
         if (close == null) continue; // market holiday
-        series.set(new Date(stamps[i] * 1000).toISOString().slice(0, 10), close);
+        const date = dateInZone(stamps[i] * 1000, zone);
+        // Asked on a weekend, Yahoo appends a bar stamped with that moment. None
+        // of these markets has a weekend session, so it is Friday's rate again.
+        if (normalizeWeekendSession(date) !== date) continue;
+        series.set(date, close);
       }
       return series;
     } catch (e) {
@@ -141,17 +154,22 @@ async function moneyMarketIndex() {
   const dates = [...byDate.keys()].sort();
   const series = new Map();
   let level = 100;
+  let dropped = 0;
   for (const d of dates) {
-    const parts = byDate.get(d);
+    // One fund's collapse is not the rate. Tested per fund, before weighting:
+    // the check on the weighted total below never saw any of them, because a
+    // fund that is 0.1% of the weight and loses all of it moves that 0.1 points.
+    const parts = nearMedian(byDate.get(d));
+    dropped += byDate.get(d).length - parts.length;
     const totalWeight = parts.reduce((s, p) => s + p.weight, 0);
     if (!totalWeight) continue;
     const ret = parts.reduce((s, p) => s + p.ret * p.weight, 0) / totalWeight;
-    // Guard against a bad print in one fund dragging the whole index.
+    // And if the whole day is implausible, the day is skipped.
     if (!Number.isFinite(ret) || Math.abs(ret) > 0.2) continue;
     level *= 1 + ret;
     series.set(d, level);
   }
-  log(`  mmf: ${codes.length} money-market funds -> ${series.size} days`);
+  log(`  mmf: ${codes.length} money-market funds -> ${series.size} days, ${dropped} outlying returns left out`);
   return series;
 }
 

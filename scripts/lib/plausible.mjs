@@ -169,6 +169,43 @@ export function implausibleMoves(series, opts = {}) {
 }
 
 /**
+ * How far from the day's median a money-market fund's return may sit and still
+ * be read as the rate, in absolute terms.
+ *
+ * Measured over 26,450 fund-days: half are within 0.004 points of the median,
+ * 99% within 0.13 and 99.5% within 0.29. One point is ten days of interest at
+ * once, which no deposit pays. The exact figure barely matters: anything from
+ * 0.3 to 5 points puts the one-year hurdle between 44.6% and 44.9%, against
+ * 43.3% with nothing dropped.
+ */
+export const CASH_TOLERANCE = 0.01;
+
+/**
+ * The parts whose return is near enough to the day's median to be the rate.
+ *
+ * A judgement, not only a clean-up. AC4, PAB and BPZ lost over 99% on
+ * 2026-10-09 and HYV 97% on 10-21, and those may well be real losses; PRY's
+ * -6.6% on ₺40bn on 11-27 almost certainly is one. They still do not belong in
+ * this index, because it is not "what the average money-market holder got". It
+ * is the rate every other fund is asked to beat, standing in for a deposit, and
+ * one manager's write-down is that fund's own credit loss: it stays in that
+ * fund's price, its return and its ranking, and does not lower the bar for the
+ * rest of the market. Symmetric for the same reason, since the rebounds after a
+ * collapse (AC4 +17% on ₺1m) are not a rate either.
+ *
+ * The median is unweighted so that one very large fund cannot be its own
+ * reference.
+ *
+ * @template {{ret: number}} T
+ * @param {T[]} parts one day's returns
+ * @returns {T[]}
+ */
+export function nearMedian(parts, tolerance = CASH_TOLERANCE) {
+  const mid = median(parts.map((p) => p.ret));
+  return mid == null ? [] : parts.filter((p) => Math.abs(p.ret - mid) <= tolerance);
+}
+
+/**
  * Why this run must not be written, or null when it may be.
  *
  * Deliberately shaped like `collapseReason`: one sentence a human can act on,

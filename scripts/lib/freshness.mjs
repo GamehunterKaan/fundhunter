@@ -25,6 +25,65 @@
 
 import { LAGGING_SHARE } from '../../core.js';
 
+const HOUR = 3600000;
+
+/** How long a finished run gets for its commit to reach the site through Pages. */
+const DEPLOY_ALLOWANCE_HOURS = 0.5;
+
+/**
+ * Why a gap needs a person, or null while re-running is still the right answer.
+ *
+ * Only ever decides between "re-run" and "re-run and open an issue". Every gap
+ * is acted on the moment it is seen, whatever this says.
+ *
+ * It used to be one line, "last updated six hours ago or more", on the reasoning
+ * that a re-run would have moved that. But the last run of the evening is always
+ * more than six hours before the first new price of the morning, so nearly every
+ * morning opened an issue saying a re-run had failed when none had been started.
+ * So the question is put to the runs themselves.
+ *
+ * @param {object} o
+ * @param {string|null} o.updatedAt when the stale artifact was built, ISO
+ * @param {string|null} o.gapDate   the trading date the site is missing
+ * @param {Array<{status: string, conclusion: string, createdAt: string, updatedAt: string}>|null} o.runs
+ *   recent prices runs, or null when they are not known
+ * @param {Date} o.now
+ * @param {number} o.alertAfterHoursStuck
+ * @returns {string|null}
+ */
+export function escalationReason({ updatedAt, gapDate, runs, now, alertAfterHoursStuck }) {
+  const updated = Date.parse(updatedAt);
+  if (!Number.isFinite(updated)) return 'the site does not say when it was last built';
+  const age = (iso) => (now.getTime() - Date.parse(iso)) / HOUR;
+
+  // Not knowing what has been tried reads as everything having been tried.
+  if (!runs) {
+    return age(updatedAt) >= alertAfterHoursStuck
+      ? `the site has not moved for ${age(updatedAt).toFixed(1)}h`
+      : null;
+  }
+
+  // The missing date is over and the site never showed it, however often it was
+  // rebuilt meanwhile. A run that finishes and brings nothing new moves the
+  // build time, so the check on the runs below would not see it.
+  const dayStart = Date.parse(`${gapDate}T00:00:00+03:00`);
+  if (now.getTime() - dayStart >= 24 * HOUR) return `${gapDate} is over and the site never caught up with it`;
+
+  // Runs from before the missing date began cannot have been an attempt at it.
+  // A cancelled one attempted nothing, but asking hours ago and still having
+  // nothing is a failure whatever became of the run.
+  const tried = runs.find((r) => {
+    const created = Date.parse(r.createdAt);
+    if (!(created > updated) || !(created >= dayStart)) return false;
+    if (age(r.createdAt) >= alertAfterHoursStuck) return true;
+    if (r.status !== 'completed' || r.conclusion === 'cancelled') return false;
+    return r.conclusion !== 'success' || age(r.updatedAt) >= DEPLOY_ALLOWANCE_HOURS;
+  });
+  return tried
+    ? `a prices run started at ${tried.createdAt} (${tried.conclusion || tried.status}) did not fix it`
+    : null;
+}
+
 /**
  * @param {object} o
  * @param {string|null} o.siteDate     `meta.latestDate` from the live site, YYYY-MM-DD
@@ -33,11 +92,12 @@ import { LAGGING_SHARE } from '../../core.js';
  * @param {number|null} [o.lagging] funds published at a date older than latestDate
  * @param {number|null} [o.funds] funds published in total
  * @param {Date} o.now
- * @param {number} [o.alertAfterHoursStuck] hours of being behind without the site
- *   moving at all before this stops being something a re-run will fix
+ * @param {Array<object>|null} [o.runs] recent prices runs, see `escalationReason`
+ * @param {number} [o.alertAfterHoursStuck] hours a requested re-run may go without
+ *   the site moving before this stops being something a re-run will fix
  * @param {number} [o.laggingHealFraction] share of funds behind the site's own
  *   latest date that means the day was caught mid-publication
- * @returns {{ok: boolean, level: 'none'|'heal'|'alert', behindDays: number, reason: string}}
+ * @returns {{ok: boolean, level: 'none'|'heal'|'alert', behindDays: number, reason: string, why?: string}}
  */
 export function freshnessVerdict({
   siteDate,
@@ -46,6 +106,7 @@ export function freshnessVerdict({
   lagging = null,
   funds = null,
   now,
+  runs = null,
   alertAfterHoursStuck = 6,
   laggingHealFraction = LAGGING_SHARE,
 }) {
@@ -87,30 +148,96 @@ export function freshnessVerdict({
 
   const behindDays = Math.round((Date.parse(tefasDate) - Date.parse(siteDate)) / 86400000);
 
-  // How long the site has gone without moving at all. A re-run that is working
-  // shows up here within minutes, so a stale site whose last update is hours old
-  // is a site where re-running has already been tried and has not helped —
-  // which is the moment to stop retrying quietly and tell someone. Measured
-  // against the site's own clock rather than the hour of the day, so it reads
-  // the same for a gap that opens at 04:00 and one that opens at noon.
-  const hoursStuck = lastUpdated
-    ? (now.getTime() - Date.parse(lastUpdated)) / 3600000
-    : Infinity;
+  const hoursStuck = lastUpdated ? (now.getTime() - Date.parse(lastUpdated)) / HOUR : Infinity;
 
   // A gap of four days has a whole weekend inside it, so it is more than one
   // missed trading day however the calendar fell.
-  const level =
-    behindDays >= 4 || hoursStuck >= alertAfterHoursStuck ? 'alert' : 'heal';
+  const why = behindDays >= 4
+    ? `the site is ${behindDays} days behind`
+    : escalationReason({ updatedAt: lastUpdated, gapDate: tefasDate, runs, now, alertAfterHoursStuck });
 
   const stuckNote = Number.isFinite(hoursStuck)
     ? `, last updated ${hoursStuck.toFixed(1)}h ago`
     : '';
   return {
     ok: false,
-    level,
+    level: why ? 'alert' : 'heal',
+    ...(why ? { why } : {}),
     behindDays,
     reason:
       `the site is serving ${siteDate}, TEFAS has ${tefasDate} ` +
       `(${behindDays} day${behindDays === 1 ? '' : 's'} behind${stuckNote})`,
+  };
+}
+
+/**
+ * Has the BIST series kept up with the funds it is compared against?
+ *
+ * Yahoo has a day's close only after the session, and TEFAS publishes that
+ * morning, so the benchmarks are a day behind the funds every morning by design
+ * and comparing the two last dates would cry daily. What is never normal is a
+ * fund date strictly between them: a whole day the funds have and BIST skipped.
+ * The money-market column supplies the fund dates, being built from the same
+ * prices, so no calendar is needed; and if that column itself is behind the
+ * site, the file was not rebuilt at all. Neither happened once in the 399 data
+ * commits from 2026-09-08 to 12-22.
+ *
+ * @param {Array<object>} rows  data/benchmarks.jsonl from the live site
+ * @param {string|null} siteDate `meta.latestDate` from the live site
+ */
+export function benchmarkVerdict(rows, siteDate) {
+  const last = (field) => rows.filter((r) => r[field] != null).at(-1)?.d ?? '';
+  const bist = last('bist100');
+  const cash = last('mmf');
+  if (siteDate && cash < siteDate) {
+    return {
+      ok: false,
+      level: 'heal',
+      reason: `the benchmarks stop at ${cash || 'nothing'} and the funds are at ${siteDate}`,
+    };
+  }
+  const missed = rows.filter((r) => r.mmf != null && r.d > bist && r.d < siteDate).map((r) => r.d);
+  if (!missed.length) return { ok: true, level: 'none', reason: `BIST through ${bist}` };
+  const why = missed.length > 1 ? `BIST has been missing for ${missed.length} fund days` : null;
+  return {
+    ok: false,
+    level: why ? 'alert' : 'heal',
+    ...(why ? { why } : {}),
+    reason: `BIST stops at ${bist || 'nothing'}, missing ${missed.join(', ')}`,
+  };
+}
+
+/** The week of prices fetch-crashes.mjs reads after a low, in days. */
+const NAV_WEEK_DAYS = 7;
+
+/**
+ * Was every fall measured over some funds?
+ *
+ * The deepest one in the file sat at 0 funds for seven weeks with nothing
+ * watching. A low has no fund price until the next trading day, so a fall is
+ * only wrong once a fund date later than its low exists. The weekly falls job
+ * may have run in between, which a re-run of it fixes; once the whole week of
+ * prices it reads is past, a re-run has had every chance.
+ *
+ * @param {{episodes?: Array<{from: string, to: string, funds: number}>}} crashes
+ * @param {string|null} siteDate `meta.latestDate` from the live site
+ */
+export function fallsVerdict(crashes, siteDate) {
+  const episodes = crashes?.episodes ?? [];
+  const empty = episodes.filter((e) => !e.funds && e.to < siteDate);
+  if (episodes.length && !empty.length) {
+    return { ok: true, level: 'none', reason: `${episodes.length} falls measured` };
+  }
+  const old = empty.find((e) => Date.parse(siteDate) - Date.parse(e.to) > NAV_WEEK_DAYS * 24 * HOUR);
+  const why = !episodes.length
+    ? 'the falls file is empty'
+    : old && `the fall to ${old.to} has had fund prices for over a week`;
+  return {
+    ok: false,
+    level: why ? 'alert' : 'heal',
+    ...(why ? { why } : {}),
+    reason: episodes.length
+      ? `measured over 0 funds: the fall${empty.length === 1 ? '' : 's'} ${empty.map((e) => `${e.from} to ${e.to}`).join(', ')}`
+      : 'the site lists no falls at all',
   };
 }
