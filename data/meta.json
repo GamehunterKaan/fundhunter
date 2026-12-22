@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-12-22T11:44:04.610Z",
+  "lastUpdated": "2026-12-22T13:46:48.450Z",
   "latestDate": "2026-12-22",
   "lastWideRead": "2026-12-21T23:12:17.372Z",
   "rangeStart": "2025-12-22",
@@ -368,6 +368,10 @@
       "en": "Variable"
     },
     {
+      "tr": "Endeks Fon",
+      "en": "Index"
+    },
+    {
       "tr": "Fon Sepeti Şemsiye Fonu",
       "en": "Fund Basket"
     },
@@ -406,6 +410,10 @@
     {
       "tr": "Serbest Şemsiye Fonu",
       "en": "Hedge / Free"
+    },
+    {
+      "tr": "Yabancı Fon",
+      "en": "Foreign"
     }
   ],
   "founders": [
@@ -2186,15 +2194,15 @@
         0.0414
       ],
       [
+        "KRDMD",
+        0.0396
+      ],
+      [
         "KRDMA",
         0.0396
       ],
       [
         "KRDMB",
-        0.0396
-      ],
-      [
-        "KRDMD",
         0.0396
       ],
       [
@@ -3838,97 +3846,97 @@
     "sectors": [
       {
         "id": "energy",
-        "move": 3.96,
+        "move": 3.69,
         "of": 44
       },
       {
         "id": "autos",
-        "move": 3.08,
+        "move": 2.75,
         "of": 14
       },
       {
         "id": "defence",
-        "move": 2.92,
+        "move": 2.01,
         "of": 5
       },
       {
         "id": "construction",
-        "move": 1.5,
+        "move": 0.65,
         "of": 35
       },
       {
         "id": "telecom",
-        "move": 0.74,
+        "move": 0.09,
         "of": 9
       },
       {
         "id": "transport",
-        "move": 0.63,
+        "move": -0.12,
         "of": 13
       },
       {
-        "id": "health",
-        "move": 0.39,
-        "of": 16
-      },
-      {
         "id": "retail",
-        "move": 0.33,
+        "move": -0.33,
         "of": 27
       },
       {
+        "id": "health",
+        "move": -0.73,
+        "of": 16
+      },
+      {
         "id": "banks",
-        "move": -0.37,
+        "move": -0.99,
         "of": 12
       },
       {
         "id": "tourism",
-        "move": -1.45,
+        "move": -1.95,
         "of": 28
       },
       {
         "id": "chemicals",
-        "move": -1.64,
+        "move": -2.21,
         "of": 12
       },
       {
         "id": "realEstate",
-        "move": -2.5,
+        "move": -3.31,
         "of": 63
       },
       {
         "id": "metals",
-        "move": -3.42,
+        "move": -3.85,
         "of": 37
       },
       {
         "id": "food",
-        "move": -3.57,
+        "move": -4.99,
         "of": 67
       },
       {
-        "id": "tech",
-        "move": -3.95,
-        "of": 28
-      },
-      {
         "id": "textile",
-        "move": -4.24,
+        "move": -5.19,
         "of": 33
       },
       {
+        "id": "tech",
+        "move": -5.41,
+        "of": 28
+      },
+      {
         "id": "industrial",
-        "move": -6.3,
+        "move": -7.14,
         "of": 105
       },
       {
         "id": "semis",
-        "move": -7.48,
+        "move": -9.15,
         "of": 4
       },
       {
         "id": "finance",
-        "move": -8.2,
+        "move": -9.7,
         "of": 59
       }
     ],
@@ -3940,34 +3948,34 @@
         "th": "health"
       },
       {
-        "c": "BALSU",
-        "n": "Balsu Gida Sanayi ve Ticaret Anonim Sirketi",
-        "move": 26.3,
-        "th": "food"
-      },
-      {
         "c": "NETGL",
         "n": "Net Global Endustriyel Yatirimlar A.S.",
-        "move": 25.9,
+        "move": 27.5,
         "th": "industrial"
+      },
+      {
+        "c": "BALSU",
+        "n": "Balsu Gida Sanayi ve Ticaret Anonim Sirketi",
+        "move": 26.9,
+        "th": "food"
       },
       {
         "c": "HURGZ",
         "n": "Hurriyet Gazetecilik ve Matbaacilik A.S.",
-        "move": 19.4,
+        "move": 22.5,
         "th": "telecom"
-      },
-      {
-        "c": "OZYSR",
-        "n": "Ozyasar Tel ve Galvanizleme Sanayi Anonim Sirketi",
-        "move": 17.1,
-        "th": "metals"
       },
       {
         "c": "MERKO",
         "n": "Merko Gida Sanayi ve Ticaret A.S. Class A",
-        "move": 16.5,
+        "move": 18.7,
         "th": "food"
+      },
+      {
+        "c": "OZYSR",
+        "n": "Ozyasar Tel ve Galvanizleme Sanayi Anonim Sirketi",
+        "move": 17.2,
+        "th": "metals"
       },
       {
         "c": "ANGEN",
@@ -3976,14 +3984,22 @@
         "th": "health"
       },
       {
-        "c": "FLAP",
-        "n": "Flap Kongre Toplanti Hizmetleri Otomotiv ve Turizm A.S.",
-        "move": 14.7,
-        "th": "tourism"
+        "c": "KRONT",
+        "n": "Kron Teknoloji AS",
+        "move": 13.4,
+        "th": "telecom"
       }
     ],
-    "floor": 19558567,
+    "floor": 20023279,
     "of": 309
+  },
+  "archived": {
+    "2026-07": 882,
+    "2026-08": 886,
+    "2026-09": 804,
+    "2026-10": 747,
+    "2026-11": 758,
+    "2026-12": 21
   },
   "peerGroups": [
     {
@@ -4029,13 +4045,13 @@
   ],
   "peerStats": {
     "equity": {
-      "count": 600,
+      "count": 598,
       "medianY1": 5.7733,
-      "medianVol": 23.8,
+      "medianVol": 23.79,
       "medians": {
-        "m1": -0.519,
-        "m3": -12.566749999999999,
-        "m6": -16.05275,
+        "m1": -0.4917,
+        "m3": -12.5544,
+        "m6": -15.998099999999999,
         "ytd": 6.67585,
         "y1": 5.7733,
         "y3": 83.267,
@@ -4076,7 +4092,7 @@
       "medianVol": 3.1,
       "medians": {
         "m1": 1.2602,
-        "m3": 4.4434000000000005,
+        "m3": 4.4417,
         "m6": 10.194600000000001,
         "ytd": 20.4927,
         "y1": 21.27595,
@@ -4085,13 +4101,13 @@
       }
     },
     "cash": {
-      "count": 351,
+      "count": 353,
       "medianY1": 29.7337,
-      "medianVol": 2.68,
+      "medianVol": 2.75,
       "medians": {
-        "m1": 2.8058,
-        "m3": 6.32245,
-        "m6": 13.0624,
+        "m1": 2.8032,
+        "m3": 6.2966,
+        "m6": 12.880099999999999,
         "ytd": 27.2027,
         "y1": 29.7337,
         "y3": 202.4351,
@@ -4186,13 +4202,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-22T13:44:36.541Z",
-  "archived": {
-    "2026-07": 882,
-    "2026-08": 886,
-    "2026-09": 804,
-    "2026-10": 747,
-    "2026-11": 758,
-    "2026-12": 21
-  }
+  "analyticsBuiltAt": "2026-12-22T13:46:59.126Z"
 }
