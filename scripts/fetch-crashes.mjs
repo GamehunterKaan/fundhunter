@@ -22,6 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TefasClient, requestBody, mapPool, ymd, addDays } from './lib/tefas.mjs';
 import { KINDS } from './lib/taxonomy.mjs';
+import { isOpenWindow } from './lib/chunks.mjs';
 import { parseJsonl } from '../core.js';
 import { crashEpisodes, CRASH_YEARS } from '../analytics.js';
 
@@ -91,12 +92,23 @@ async function navsAfter(date) {
   const from = addDays(new Date(date), 1);
   const to = addDays(from, NAV_WINDOW_DAYS - 1);
 
+  // Cached only once the whole week is in the past, and never when it is empty.
+  // The Sunday run of 2026-11-01 asked for the week after a low set on Friday
+  // the 30th, got nothing because none of those days had happened yet, and every
+  // later run replayed that: the deepest fall in the file, -26.5%, measured over
+  // no funds at all for seven weeks. `nav3` is what drops that entry.
+  const open = isOpenWindow(ymd(to), ymd(new Date()));
+
   const jobs = KINDS.map((k) => k.id);
   const chunks = await mapPool(jobs, CONCURRENCY, (kind) =>
     client.post(
       INFO_METHOD,
       requestBody({ fonTipi: kind, basTarih: ymd(from), bitTarih: ymd(to) }),
-      { cacheKey: USE_CACHE ? `nav2-${kind}-${ymd(from)}-${ymd(to)}` : null, reduce: reduceNav }
+      {
+        cacheKey: USE_CACHE && !open ? `nav3-${kind}-${ymd(from)}-${ymd(to)}` : null,
+        reduce: reduceNav,
+        cacheEmpty: false,
+      }
     )
   );
 
@@ -280,6 +292,11 @@ async function main() {
   for (const e of out.episodes) {
     log(`  ${e.from}..${e.to}  BIST ${String(e.fall).padStart(6)}%  cash ${String(e.cash).padStart(5)}%` +
       `  ${String(e.funds).padStart(4)} funds  (NAV ${e.navFrom} -> ${e.navTo})`);
+  }
+  // Legitimate for a few days after a new low, before the next NAV is published,
+  // and otherwise a hole in the page. The watchdog checks the same thing.
+  for (const e of out.episodes.filter((x) => !x.funds)) {
+    log(`  WARN ${e.from}..${e.to}: a ${e.fall}% fall measured over 0 funds`);
   }
   const s = client.stats;
   log(`TEFAS: ${s.requests} requests, ${s.cacheHits} cache hits, ${s.retries} retries`);

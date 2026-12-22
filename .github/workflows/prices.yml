@@ -50,7 +50,9 @@ permissions:
 jobs:
   prices:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Room for a cold TEFAS fetch (32 minutes) and every other source running
+    # into the limit on its own step below.
+    timeout-minutes: 90
 
     # One data job at a time across all three workflows. They each run
     # build-analytics and commit the funds.json it writes, so two of them
@@ -64,6 +66,10 @@ jobs:
     concurrency:
       group: fundhunter-data
       cancel-in-progress: false
+      # Every waiting run keeps its place. By default a group holds one, and a
+      # second arrival cancels it: prices runs were lost that way behind a long
+      # holdings run on 2026-10-14 and 2026-11-04. Set in all three data workflows.
+      queue: max
 
     # Whether this run landed inside TEFAS's publication window. Written by
     # fetch-tefas.mjs from the share of funds that had a row for today but no
@@ -71,7 +77,7 @@ jobs:
     outputs:
       partial: ${{ steps.fetch.outputs.partial }}
       lagging: ${{ steps.fetch.outputs.lagging }}
-      stocks: ${{ steps.stocks.outcome }}
+      committed: ${{ steps.commit.outcome }}
 
     steps:
       - uses: actions/checkout@v5
@@ -96,7 +102,7 @@ jobs:
       # 32 minutes went. KAP's PDFs are excluded: they are 1.3GB, and the
       # holdings job is built not to want them.
       - name: Restore the response cache
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: |
             .cache
@@ -110,9 +116,17 @@ jobs:
 
       - name: Fetch TEFAS funds and history
         id: fetch
-        run: node scripts/fetch-tefas.mjs --months=${{ github.event.inputs.months || '12' }}
+        env:
+          MONTHS: ${{ github.event.inputs.months || '12' }}
+        run: node scripts/fetch-tefas.mjs --months="$MONTHS"
 
+      # From here to the commit nothing may cost the day its fund prices, which
+      # are already on disk. Each source has a limit of its own, so one that hangs
+      # is given up on, and the ones that matter turn the run red after the commit.
       - name: Fetch benchmarks (BIST, FX, gold, money-market)
+        id: benchmarks
+        continue-on-error: true
+        timeout-minutes: 10
         run: node scripts/fetch-benchmarks.mjs
 
       # One request per market for the sector and the dividend yield of every
@@ -121,6 +135,7 @@ jobs:
       # away the history above.
       - name: Fetch sectors and dividend yields
         continue-on-error: true
+        timeout-minutes: 5
         run: node scripts/fetch-sectors.mjs
 
       # One scanner request for the whole exchange, then one Yahoo request per
@@ -136,6 +151,7 @@ jobs:
       - name: Fetch Borsa İstanbul shares and their history
         id: stocks
         continue-on-error: true
+        timeout-minutes: 20
         run: node scripts/fetch-stocks.mjs
 
       # After the shares, because it reads the logoid they bring back, and before
@@ -145,19 +161,40 @@ jobs:
       # prices in it.
       - name: Fetch company and manager logos
         continue-on-error: true
+        timeout-minutes: 10
         run: node scripts/fetch-logos.mjs
 
       - name: Build analytics
         run: node scripts/build-analytics.mjs
 
       - uses: ./.github/actions/commit-data
+        id: commit
         with:
           message: update fund prices and contents
+
+      # Its own step rather than the end of actions/cache, which saves only when
+      # the whole job succeeds. A run that is red because the shares lag committed
+      # its data and then threw its cache away, and one that died halfway through a
+      # throttled fetch left the next to start from nothing.
+      - name: Save the response cache
+        if: ${{ !cancelled() && steps.fetch.outcome != 'skipped' }}
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .cache
+            !.cache/kap
+          key: tefas-${{ github.run_id }}
 
       - name: Fail the run if the share refresh did not complete
         if: steps.stocks.outcome == 'failure'
         run: |
           echo "::error::the share refresh failed or lags its session; the fund data above was still committed"
+          exit 1
+
+      - name: Fail the run if the benchmarks did not refresh
+        if: steps.benchmarks.outcome == 'failure'
+        run: |
+          echo "::error::the benchmark refresh failed; the fund data above was still committed"
           exit 1
 
   # Finish the day that this run caught half-published.
@@ -181,15 +218,18 @@ jobs:
   heal:
     needs: prices
     # `github.event.inputs` is null on a scheduled run, so an absent attempt
-    # reads as zero. Three rounds of thirty minutes covers ninety minutes past
-    # the first run; publication on 2026-09-09 was complete inside a hundred.
-    # A run red only because of the shares still committed a partial fund day,
-    # so it still needs finishing.
+    # reads as zero. Twenty-four rounds is a little over twelve hours: a stop for
+    # a day that never completes, not an estimate of when one does. It was three,
+    # and six days from September to December were still incomplete when those ran
+    # out; on 2026-12-04 that left 246 funds a day old for eight hours.
+    #
+    # On the commit rather than the result: a run red because of the shares or the
+    # benchmarks still committed a partial fund day, so it still needs finishing.
     if: >-
       !cancelled() &&
-      (needs.prices.result == 'success' || needs.prices.outputs.stocks == 'failure') &&
+      needs.prices.outputs.committed == 'success' &&
       needs.prices.outputs.partial == 'true' &&
-      fromJSON(github.event.inputs.heal_attempt || '0') < 3
+      fromJSON(github.event.inputs.heal_attempt || '0') < 24
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
@@ -197,8 +237,10 @@ jobs:
 
     steps:
       - name: Wait for TEFAS to finish publishing
+        env:
+          LAGGING: ${{ needs.prices.outputs.lagging }}
         run: |
-          echo "day was incomplete: ${{ needs.prices.outputs.lagging }}"
+          echo "day was incomplete: $LAGGING"
           sleep 1800
 
       - name: Ask again
@@ -206,9 +248,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           # No checkout in this job, so gh has no git remote to infer from.
           GH_REPO: ${{ github.repository }}
+          ATTEMPT: ${{ fromJSON(github.event.inputs.heal_attempt || '0') }}
+          MONTHS: ${{ github.event.inputs.months || '12' }}
         run: |
-          next=$(( ${{ fromJSON(github.event.inputs.heal_attempt || '0') }} + 1 ))
-          echo "self-heal round $next of 3"
-          gh workflow run prices.yml \
-            -f heal_attempt="$next" \
-            -f months="${{ github.event.inputs.months || '12' }}"
+          next=$(( ATTEMPT + 1 ))
+          echo "self-heal round $next of 24"
+          gh workflow run prices.yml -f heal_attempt="$next" -f months="$MONTHS"

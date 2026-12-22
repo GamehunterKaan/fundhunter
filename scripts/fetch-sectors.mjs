@@ -26,6 +26,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { THEME_OF_INDUSTRY, THEME_OVERRIDES, POOLED_INDUSTRY } from './lib/taxonomy.mjs';
+import { COLLAPSE_FLOOR } from './lib/collapse.mjs';
 import { foreignTickers } from '../quotes.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -58,6 +59,7 @@ async function scan(market, tickers = null) {
 
   const res = await fetch(MARKETS[market].scan, {
     method: 'POST', headers: HEADERS, body: JSON.stringify(body),
+    signal: AbortSignal.timeout(60_000),
   });
   if (!res.ok) throw new Error(`${market}: HTTP ${res.status}`);
   const json = await res.json();
@@ -65,6 +67,31 @@ async function scan(market, tickers = null) {
     const [name, description, sector, industry, yieldPct, cap] = row.d;
     return { name, description, sector, industry, yieldPct, cap };
   });
+}
+
+/**
+ * Stop if the scanner left out listings it had last time.
+ *
+ * It answers HTTP 200 with whatever rows it has, and written down, a short
+ * answer takes the themes and dividend yields off every fund. Measured on the
+ * names both runs asked for, so a filing season that changes which foreign
+ * shares are held is not mistaken for one.
+ *
+ * @param {string} id market
+ * @param {Array<{name: string}>} rows this scan
+ * @param {object} before the last run's listings for the market
+ * @param {string[]|null} tickers what was asked for, or null for the whole market
+ */
+function assertNotCollapsed(id, rows, before, tickers) {
+  const got = new Set(rows.map((r) => r.name));
+  const known = (tickers ?? Object.keys(before)).filter((t) => before[t]);
+  const still = known.filter((t) => got.has(t)).length;
+  if (!rows.length || still < known.length * COLLAPSE_FLOOR) {
+    throw new Error(
+      `${id}: the scan returned ${rows.length} listings, ${still} of the ${known.length} already known. ` +
+      'Refusing to write; delete data/sectors.json if the drop is real.'
+    );
+  }
 }
 
 /** Every foreign ticker any filing lists, so the US scan asks for exactly those. */
@@ -108,12 +135,19 @@ async function main() {
   let pooled = 0;
   let unmapped = new Map();
   let market = null;
+  let previous = {};
+  try {
+    previous = JSON.parse(await fs.readFile(OUT, 'utf8')).listings ?? {};
+  } catch {
+    // First run: nothing to compare against.
+  }
 
   for (const id of Object.keys(MARKETS)) {
     const tickers = MARKETS[id].whole ? null : await foreignUniverse();
     if (!MARKETS[id].whole && !tickers.length) { listings[id] = {}; continue; }
     const rows = await scan(id, tickers);
     log(`  ${id}: ${rows.length} listings${tickers ? ` of ${tickers.length} asked for` : ''}`);
+    assertNotCollapsed(id, rows, previous[id] ?? {}, tickers);
 
     const out = {};
     for (const r of rows) {

@@ -22,9 +22,9 @@ import {
 } from './lib/tefas.mjs';
 import {
   staleCutoff, partitionUniverse, lastDate, isRealPrice, unambiguousCategories, officialReturns,
-  PRUNE_GRACE_DAYS,
+  latestPricedDate, newestAllocation, PRUNE_GRACE_DAYS,
 } from './lib/universe.mjs';
-import { ASSETS, ASSET_CODES, GROUPS, KINDS, CATEGORY_EN } from './lib/taxonomy.mjs';
+import { ASSETS, ASSET_CODES, GROUPS, KINDS, CATEGORY_EN, CATEGORY_ALIASES } from './lib/taxonomy.mjs';
 import { collapseReason } from './lib/collapse.mjs';
 import { planWindows } from './lib/chunks.mjs';
 import { implausibleMoves, massEventReason } from './lib/plausible.mjs';
@@ -144,6 +144,18 @@ async function emitGithubOutput(pairs) {
   const lines = Object.entries(pairs).map(([k, v]) => `${k}=${String(v).replace(/[\r\n]+/g, ' ')}`);
   await fs.appendFile(file, lines.join('\n') + '\n');
 }
+
+/**
+ * Write a whole file, or leave the old one as it was.
+ *
+ * An interrupted write otherwise leaves half a file, and half a history file
+ * reads as a short one: the lines that are missing are gone for good.
+ */
+async function writeAtomic(file, text) {
+  await fs.writeFile(`${file}.tmp`, text);
+  await fs.rename(`${file}.tmp`, file);
+}
+
 const pct = (n) => (n == null ? 0 : Math.round(n * 100) / 100);
 
 function tidyName(s) {
@@ -263,7 +275,8 @@ async function pruneHistory(keep) {
  * disk is dropped, so a daily cron only appends lines and the git delta stays
  * proportional to what actually changed rather than to the file size.
  *
- * @returns {Promise<number>} count of dates that were not previously on disk
+ * @returns {Promise<{added: number, alloc: object}>} count of dates that were not
+ *   previously on disk, and the newest allocation now held
  */
 async function writeHistory(code, prices, allocByDate) {
   const file = path.join(OUT_DIR, 'history', `${code}.jsonl`);
@@ -301,8 +314,8 @@ async function writeHistory(code, prices, allocByDate) {
   const lines = [...records.values()]
     .sort((x, y) => (x.d < y.d ? -1 : 1))
     .map((r) => JSON.stringify(r));
-  await fs.writeFile(file, lines.join('\n') + '\n');
-  return records.size - before;
+  await writeAtomic(file, lines.join('\n') + '\n');
+  return { added: records.size - before, alloc: newestAllocation(records.values()) };
 }
 
 // ---------------------------------------------------------------- fetch steps
@@ -368,16 +381,17 @@ const reduceDist = (rows) =>
     return [r.fonKodu, r.tarih, a];
   });
 
-/** Most recent date TEFAS has data for, probed over a trailing window. */
+/** Most recent date TEFAS has a price for, probed over a trailing window. */
 async function findLatestDate() {
   const today = new Date();
   const rows = await client.post(
     INFO_METHOD,
     requestBody({ fonTipi: 'YAT', basTarih: ymd(addDays(today, -10)), bitTarih: ymd(today) }),
-    { reduce: (r) => r.map((x) => [x.tarih]) }
+    { reduce: (r) => r.map((x) => [ymdDate(x.tarih), numeric(x.fiyat)]) }
   );
-  if (!rows.length) throw new Error('TEFAS returned no data for the last 10 days');
-  return rows.map((r) => r[0]).sort().at(-1);
+  const latest = latestPricedDate(rows);
+  if (!latest) throw new Error('TEFAS returned no prices for the last 10 days');
+  return latest;
 }
 
 /** fund code -> Turkish umbrella-category, built by querying each category in turn. */
@@ -483,9 +497,10 @@ function exportBody(listingType, fundType, islem = null) {
  *   and they differ — TEFAS reports 684.94% for TLY over one year where our series
  *   gives 779.65%.
  *
+ * @param {Map<string, object>} previous the last run's rows, by code
  * @returns {Promise<Map<string, object>>} fund code -> profile
  */
-async function fetchFundProfiles() {
+async function fetchFundProfiles(previous) {
   const profiles = new Map();
   const upsert = (code, patch) => {
     if (!code) return;
@@ -522,8 +537,19 @@ async function fetchFundProfiles() {
       }
     );
     const traded = new Set(tradedRows.map(([code]) => code));
-    for (const row of returns) {
-      upsert(row.fonKodu, { tefas: traded.has(row.fonKodu) });
+    // Not being in this set means "cannot be bought", so a short answer is not a
+    // harmless one: an empty set takes the whole market off sale. Unless it looks
+    // whole, nothing is said here and the last run's flags are carried.
+    const tradedBefore = [...previous.values()].filter((r) => r.k === kind && r.tefas).length;
+    if (collapseReason(traded.size, tradedBefore, { allowShrink: Boolean(args['allow-shrink']) })) {
+      log(
+        `  WARN ${kind}: ${traded.size} tradeable funds where the last run had ${tradedBefore} — ` +
+        'keeping the last known flags; pass --allow-shrink if the drop is real'
+      );
+    } else {
+      for (const row of returns) {
+        upsert(row.fonKodu, { tefas: traded.has(row.fonKodu) });
+      }
     }
 
     const fees = await client.postUrl(
@@ -642,7 +668,8 @@ async function main() {
   log(`  mapped ${categoryOf.size} funds into ${categories.length} categories`);
 
   log('Step 2/5 — official risk values and fees');
-  const profiles = await fetchFundProfiles();
+  const previous = await readPreviousIndex();
+  const profiles = await fetchFundProfiles(previous);
   log(`  ${profiles.size} fund profiles`);
 
   log('Step 3/5 — price history');
@@ -769,7 +796,6 @@ async function main() {
       + 'not an empty universe; check for throttling. Refusing to write.'
     );
   }
-  const previous = await readPreviousIndex();
   await assertNotCollapsed(active.length, previous.size);
 
   // Does any of this look like a price?
@@ -838,16 +864,17 @@ async function main() {
 
   await mapPool(active, 12, async ([code, f]) => {
     const prices = [...f.prices.values()].sort((a, b) => (a[0] < b[0] ? -1 : 1));
-    const allocDates = [...f.alloc.keys()].sort();
-    const latestAlloc = allocDates.length ? f.alloc.get(allocDates.at(-1)) : {};
-    if (!allocDates.length) allocMissing++;
+    const { added, alloc: latestAlloc } = await writeHistory(code, prices, f.alloc);
+    appended += added;
+    const hasAlloc = Object.keys(latestAlloc).length > 0;
+    if (!hasAlloc) allocMissing++;
 
     const founder = canonicalFounder.get(founderKey(deriveFounder(f.name)));
     founders.add(founder);
 
     // Sanity check: leaf percentages should total ~100 for a healthy row.
     const total = Object.values(latestAlloc).reduce((s, v) => s + v, 0);
-    if (allocDates.length && Math.abs(total - 100) > 2) sumWarnings++;
+    if (hasAlloc && Math.abs(total - 100) > 2) sumWarnings++;
 
     // Group-level mix, used for the list view's exposure bars and filters.
     // Repo can be reported negative (the fund is borrowing), so groups may net
@@ -862,12 +889,13 @@ async function main() {
     const priceSeries = prices.map(([d, p]) => [d, p]);
 
     const profile = profiles.get(code) ?? {};
+    const category = categoryOf.get(code) ?? profile.umbrella ?? null;
 
     const row = {
       c: code,
       n: f.name,
       k: f.kind,
-      cat: categoryOf.get(code) ?? profile.umbrella ?? null,
+      cat: CATEGORY_ALIASES[category] ?? category,
       f: founder,
       d: last[0],
       // TEFAS's official risk value (1–7). Risk 7 is restricted to qualified
@@ -929,8 +957,6 @@ async function main() {
     const { row: carriedRow, carried } = carryForward(row, previous.get(code), carriedFieldsFor(profile));
     for (const field of carried) carryCounts[field] = (carryCounts[field] ?? 0) + 1;
     index.push(carriedRow);
-
-    appended += await writeHistory(code, prices, f.alloc);
   });
 
   index.sort((a, b) => (b.sz ?? 0) - (a.sz ?? 0));
@@ -975,11 +1001,14 @@ async function main() {
     kinds: KINDS,
     groups: GROUPS,
     assets: ASSETS,
-    categories: categories.map((tr) => ({ tr, en: CATEGORY_EN[tr] ?? tr })),
+    // Every label a fund actually carries as well, or the filter cannot reach it.
+    categories: [...new Set([...categories, ...index.map((r) => r.cat).filter(Boolean)])]
+      .sort()
+      .map((tr) => ({ tr, en: CATEGORY_EN[tr] ?? tr })),
     founders: [...founders].sort((a, b) => a.localeCompare(b, 'tr')),
   };
 
-  await fs.writeFile(path.join(OUT_DIR, 'meta.json'), JSON.stringify(meta, null, 2));
+  await writeAtomic(path.join(OUT_DIR, 'meta.json'), JSON.stringify(meta, null, 2));
 
   // Did this run land inside TEFAS's publication window?
   //
@@ -1008,7 +1037,7 @@ async function main() {
   });
   // One fund per line: still valid JSON, but a daily refresh only rewrites the
   // lines that actually changed, which keeps git deltas small.
-  await fs.writeFile(
+  await writeAtomic(
     path.join(OUT_DIR, 'funds.json'),
     '[\n' + index.map((r) => JSON.stringify(r)).join(',\n') + '\n]\n'
   );

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { freshnessVerdict } from '../scripts/lib/freshness.mjs';
+import { freshnessVerdict, benchmarkVerdict, fallsVerdict } from '../scripts/lib/freshness.mjs';
+import { combineFreshnessVerdicts, stockFreshnessVerdict } from '../scripts/lib/stock-freshness.mjs';
 
 // The watchdog's whole job is to be right about two things: silent when the site
 // is current, including on every weekend and public holiday, and loud the moment
@@ -158,4 +159,127 @@ test('no lagging figure at all is not treated as a problem', () => {
     lastUpdated: hoursBefore(now.toISOString(), 1), now,
   });
   assert.equal(v.ok, true);
+});
+
+// ------------------------------------------------- has a re-run been tried
+//
+// Real times throughout. 32 of the 38 gaps replayed from September to December
+// opened an issue on the first look, saying a re-run had failed, before any had
+// been started: the evening's last run is always over six hours before the
+// morning's first price.
+
+const run = (createdAt, conclusion = 'success', updatedAt = createdAt) =>
+  ({ status: conclusion ? 'completed' : 'in_progress', conclusion, createdAt, updatedAt });
+const morning = (over = {}) => freshnessVerdict({
+  siteDate: '2026-12-21', tefasDate: '2026-12-22',
+  lastUpdated: '2026-12-21T23:12:17Z', now: at('2026-12-22T07:14:42Z'),
+  runs: [run('2026-12-21T23:10:03Z', 'success', '2026-12-21T23:12:30Z')],
+  ...over,
+});
+
+test('an ordinary overnight gap is a re-run, not an issue', () => {
+  const v = morning();
+  assert.equal(v.ok, false);
+  assert.equal(v.level, 'heal');
+  assert.equal(v.why, undefined);
+});
+
+test('a re-run that failed since the gap opened is an issue, and says which', () => {
+  const v = morning({ runs: [run('2026-12-22T04:15:08Z', 'failure')] });
+  assert.equal(v.level, 'alert');
+  assert.match(v.why, /2026-12-22T04:15:08Z \(failure\)/);
+});
+
+test('a re-run still going, cancelled, or only just finished has not failed yet', () => {
+  const now = at('2026-12-22T04:20:00Z');
+  for (const r of [
+    run('2026-12-22T04:15:08Z', ''),
+    run('2026-12-22T04:15:08Z', 'cancelled'),
+    run('2026-12-22T04:15:08Z', 'success', '2026-12-22T04:18:00Z'),
+  ]) assert.equal(morning({ now, runs: [r] }).level, 'heal');
+});
+
+test('but a re-run asked for hours ago with nothing to show is, whatever became of it', () => {
+  const now = at('2026-12-22T10:30:00Z');
+  for (const c of ['', 'cancelled', 'success']) {
+    assert.equal(morning({ now, runs: [run('2026-12-22T04:15:08Z', c)] }).level, 'alert');
+  }
+});
+
+test('a failure from before the missing day began was not an attempt at it', () => {
+  const v = morning({
+    lastUpdated: '2026-12-21T16:00:00Z', runs: [run('2026-12-21T19:00:00Z', 'failure')],
+  });
+  assert.equal(v.level, 'heal');
+});
+
+test('runs that succeed and never bring the day in still reach a person', () => {
+  // Every one of them moves lastUpdated, so the site looks alive throughout.
+  const v = morning({
+    now: at('2026-12-22T21:30:00Z'), lastUpdated: '2026-12-22T21:00:00Z', runs: [],
+  });
+  assert.equal(v.level, 'alert');
+  assert.match(v.why, /2026-12-22 is over/);
+});
+
+test('not knowing what was tried falls back to the louder reading', () => {
+  assert.equal(morning({ runs: null }).level, 'alert');
+});
+
+test('the stocks go by the same rule when the exchange opens', () => {
+  const at0714 = (runs) => stockFreshnessVerdict({
+    stockData: {
+      builtAt: '2026-12-21T23:12:20Z', stocks: [{ c: 'ASELS', qd: '2026-12-21', hd: '2026-12-21' }],
+    },
+    referenceQuoteDates: new Map([['ASELS', '2026-12-22']]),
+    now: at('2026-12-22T07:14:42Z'),
+    runs,
+  });
+  assert.equal(at0714([]).level, 'heal');
+  assert.equal(at0714([run('2026-12-22T04:15:08Z', 'failure')]).level, 'alert');
+});
+
+// ------------------------------------------------- BIST and the falls
+
+const bench = [
+  { d: '2026-12-17', bist100: 10891.5, mmf: 164.8 },
+  { d: '2026-12-18', bist100: 11010, mmf: 164.9 },
+  { d: '2026-12-21', mmf: 165.4 },
+  { d: '2026-12-22', mmf: 165.5, usdtry: 51.46 },
+];
+
+test('BIST a day behind the funds is every morning; a skipped day is not', () => {
+  assert.equal(benchmarkVerdict(bench.slice(0, 3), '2026-12-21').ok, true, 'Monday morning');
+  const v = benchmarkVerdict(bench, '2026-12-22');
+  assert.equal(v.level, 'heal');
+  assert.match(v.reason, /BIST stops at 2026-12-18, missing 2026-12-21/);
+  const two = benchmarkVerdict([...bench, { d: '2026-12-23', mmf: 165.7 }], '2026-12-23');
+  assert.equal(two.level, 'alert');
+});
+
+test('a benchmark file that was not rebuilt with the funds is stale', () => {
+  assert.equal(benchmarkVerdict(bench.slice(0, 2), '2026-12-21').ok, false);
+  assert.equal(benchmarkVerdict([], '2026-12-21').ok, false);
+});
+
+test('a fall measured over no funds is caught once a price after its low exists', () => {
+  const crashes = { episodes: [
+    { from: '2026-08-28', to: '2026-10-30', fall: -26.51, funds: 0 },
+    { from: '2026-06-18', to: '2026-07-30', fall: -10.35, funds: 1985 },
+  ] };
+  assert.equal(fallsVerdict(crashes, '2026-10-30').ok, true, 'the low itself has no price after it yet');
+  assert.equal(fallsVerdict(crashes, '2026-11-02').level, 'heal');
+  assert.equal(fallsVerdict(crashes, '2026-12-22').level, 'alert');
+  assert.equal(fallsVerdict({ episodes: crashes.episodes.slice(1) }, '2026-12-22').ok, true);
+  assert.equal(fallsVerdict({}, '2026-12-22').ok, false);
+});
+
+test('a failing extra check fails the whole verdict and a passing one stays quiet', () => {
+  const ok = { ok: true, level: 'none', reason: 'fine' };
+  const bad = { ok: false, level: 'alert', reason: 'BIST stops', why: 'days missing' };
+  const v = combineFreshnessVerdicts(ok, ok, ok, bad);
+  assert.equal(v.ok, false);
+  assert.equal(v.level, 'alert');
+  assert.equal(v.reason, 'fine; fine; BIST stops');
+  assert.equal(v.why, 'days missing');
 });

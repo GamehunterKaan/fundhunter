@@ -1,4 +1,5 @@
 import { isStockDate, yahooCacheContext } from './stock-dates.mjs';
+import { escalationReason } from './freshness.mjs';
 
 const newest = (dates) => dates.filter(isStockDate).sort().at(-1) ?? null;
 const oldest = (dates) => dates.filter(isStockDate).sort().at(0) ?? null;
@@ -47,6 +48,7 @@ export function stockFreshnessVerdict({
   stockData,
   referenceQuoteDates,
   now,
+  runs = null,
   alertAfterHoursStuck = 6,
 }) {
   const rows = stockData?.stocks;
@@ -128,12 +130,19 @@ export function stockFreshnessVerdict({
     };
   }
 
-  const level = invalidBuiltAt || builtAgeHours >= alertAfterHoursStuck ? 'alert' : 'heal';
+  const why = escalationReason({
+    updatedAt: stockData.builtAt,
+    gapDate: metrics.referenceQuoteDate,
+    runs,
+    now,
+    alertAfterHoursStuck,
+  });
   const examples = [...new Set([...staleQuoteCodes, ...staleHistoryCodes])].slice(0, 8);
   return {
     ...metrics,
     ok: false,
-    level,
+    level: why ? 'alert' : 'heal',
+    ...(why ? { why } : {}),
     reason:
       `stocks have ${staleQuotes} stale TradingView quote row${staleQuotes === 1 ? '' : 's'}, ` +
       `${staleHistory} stale Yahoo history row${staleHistory === 1 ? '' : 's'}, ` +
@@ -146,13 +155,17 @@ export function stockFreshnessVerdict({
 
 const rank = { none: 0, heal: 1, alert: 2 };
 
-export function combineFreshnessVerdicts(funds, stocks) {
-  const level = rank[funds.level] >= rank[stocks.level] ? funds.level : stocks.level;
+/** `others` are checks that only have something to say when they fail. */
+export function combineFreshnessVerdicts(funds, stocks, ...others) {
+  const failed = others.filter((v) => !v.ok);
+  const all = [funds, stocks, ...failed];
+  const level = all.map((v) => v.level).reduce((a, b) => (rank[a] >= rank[b] ? a : b));
   return {
     ...funds,
     ...Object.fromEntries(Object.entries(stocks).map(([key, value]) => [`stock_${key}`, value])),
-    ok: funds.ok && stocks.ok,
+    ok: all.every((v) => v.ok),
     level,
-    reason: `${funds.reason}; ${stocks.reason}`,
+    reason: all.map((v) => v.reason).join('; '),
+    why: all.map((v) => v.why).filter(Boolean).join('; '),
   };
 }

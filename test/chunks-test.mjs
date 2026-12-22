@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { isOpenWindow, windowKey, planWindows } from '../scripts/lib/chunks.mjs';
+import { TefasClient } from '../scripts/lib/tefas.mjs';
 
 // Two incidents and one silent weekly regression came out of this decision, and
 // all three look the same from here: an answer cached while it was still
@@ -139,4 +143,19 @@ test('with no latest date nothing is treated as final', () => {
   // permanent cache entries under it.
   const jobs = planWindows({ prefix: 'info-v2', kinds: ['YAT'], windows: GRID, latest: '' });
   assert.ok(jobs.every((j) => j.open));
+});
+
+test('an empty answer nobody expected is asked for again, not remembered', async (t) => {
+  // The falls job asked for the week after 2026-10-30 on 11-01, was told nothing,
+  // and replayed that for seven weeks.
+  const cacheDir = await fs.mkdtemp(path.join(os.tmpdir(), 'fundhunter-cache-'));
+  const answers = [[], [{ fonKodu: 'AAL' }], []];
+  t.mock.method(globalThis, 'fetch', async () =>
+    new Response(JSON.stringify({ resultList: answers.shift() })));
+  const client = new TefasClient({ cacheDir, minIntervalMs: 0 });
+  const ask = () => client.post('m', {}, { cacheKey: 'k', cacheEmpty: false });
+  assert.deepEqual(await ask(), []);
+  assert.equal((await ask()).length, 1, 'the empty answer was not cached');
+  assert.equal((await ask()).length, 1, 'and a real one is');
+  assert.equal(client.stats.requests, 2);
 });

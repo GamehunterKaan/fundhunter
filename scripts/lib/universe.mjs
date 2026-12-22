@@ -88,6 +88,21 @@ export function isRealPrice(p) {
 }
 
 /**
+ * The newest date on which any fund has a price, or null.
+ *
+ * Not the newest date with a row: the rows for a new day appear before the
+ * first price does. A run landing in between took that day as the latest, found
+ * no fund priced on it and failed, when the day before was complete and there.
+ *
+ * @param {Iterable<[string|null, number|null]>} rows [date, price]
+ */
+export function latestPricedDate(rows) {
+  let max = null;
+  for (const [d, p] of rows) if (d && isRealPrice(p) && (max === null || d > max)) max = d;
+  return max;
+}
+
+/**
  * TEFAS's official returns from one fund-returns export row, with a zero read
  * as unpublished.
  *
@@ -108,6 +123,25 @@ export function officialReturns(row) {
     y3: published(row.getiri3y),
     y5: published(row.getiri5y),
   };
+}
+
+/**
+ * The newest allocation in a fund's history, or `{}`.
+ *
+ * Read from the merged history rather than from this run's windows. Those are
+ * one per week, ending on a Monday, plus the latest day; so on a Monday whose
+ * allocations are not out yet there is nothing since the Monday before. A fund
+ * younger than that had no composition at all, and every other one went back a
+ * week, while the days in between were on disk the whole time.
+ *
+ * @param {Iterable<{d: string, a?: object}>} records in any order
+ */
+export function newestAllocation(records) {
+  let best = null;
+  for (const r of records) {
+    if (r.a && Object.keys(r.a).length && (!best || r.d > best.d)) best = r;
+  }
+  return best?.a ?? {};
 }
 
 /**

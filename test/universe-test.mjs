@@ -4,8 +4,11 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  staleCutoff, partitionUniverse, lastDate, isRealPrice, officialReturns, PRUNE_GRACE_DAYS, unambiguousCategories
+  staleCutoff, partitionUniverse, lastDate, isRealPrice, officialReturns, PRUNE_GRACE_DAYS, unambiguousCategories,
+  latestPricedDate, newestAllocation,
 } from '../scripts/lib/universe.mjs';
+import { CATEGORY_ALIASES, CATEGORY_EN } from '../scripts/lib/taxonomy.mjs';
+import { dateInZone } from '../scripts/lib/stock-dates.mjs';
 import { readJsonl } from '../scripts/lib/jsonl.mjs';
 
 // A fund that publishes an hour late and a fund that has wound up look the same
@@ -203,4 +206,32 @@ test('nothing to classify is not an error', () => {
   assert.equal(unambiguousCategories([]).map.size, 0);
   assert.equal(unambiguousCategories(undefined).map.size, 0);
   assert.equal(unambiguousCategories([{ code: '1', label: 'X' }]).map.size, 0);
+});
+
+test('the latest date is the latest one with a price, not with a row', () => {
+  const rows = [['2026-12-21', 3.76], ['2026-12-22', 0], ['2026-12-22', null], [null, 4]];
+  assert.equal(latestPricedDate(rows), '2026-12-21');
+  assert.equal(latestPricedDate([...rows, ['2026-12-22', 1.2]]), '2026-12-22', 'one price opens the day');
+  assert.equal(latestPricedDate([['2026-12-22', 0]]), null);
+});
+
+test('the composition is the newest on disk, and a blank one is not a composition', () => {
+  const records = [
+    { d: '2026-12-18', a: { hs: 90, tr: 10 } },
+    { d: '2026-12-14', a: { hs: 80, tr: 20 } },
+    { d: '2026-12-21', p: 1.2 },
+    { d: '2026-12-22', a: {} },
+  ];
+  assert.deepEqual(newestAllocation(records), { hs: 90, tr: 10 });
+  assert.deepEqual(newestAllocation([{ d: '2026-12-21', p: 1.2 }]), {});
+});
+
+test('an alias always lands on a category with an English name', () => {
+  for (const target of Object.values(CATEGORY_ALIASES)) assert.ok(CATEGORY_EN[target], target);
+});
+
+test('a summer FX bar belongs to the day it opens in London', () => {
+  // Yahoo stamps Monday 2026-07-06 as Sunday 23:00 UTC. In winter the two agree.
+  assert.equal(dateInZone('2026-07-05T23:00:00Z', 'Europe/London'), '2026-07-06');
+  assert.equal(dateInZone('2026-12-21T00:00:00Z', 'Europe/London'), '2026-12-21');
 });

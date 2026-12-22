@@ -12,11 +12,12 @@ name: Freshness
 # source. So is the fifth one, whatever it turns out to be.
 #
 # Two levels, from scripts/lib/freshness.mjs, and no third one that waits:
-#   heal   a fund or stock source is ahead. Re-run prices, whatever the hour.
-#          Most gaps are a run that did not fire and this ends them.
-#   alert  behind for hours, behind by more than a weekend, or unreadable.
-#          Re-running has already been tried and has not worked, so open an
-#          issue, which is the part that reaches a human.
+#   heal   a source is ahead, or a file is missing something it should have.
+#          Re-run the job that builds it, whatever the hour. Most gaps are a run
+#          that did not fire and this ends them.
+#   alert  the same, and it is not going away: a run since the gap opened has not
+#          closed it, a whole day went by, or the site cannot be read. Still
+#          re-run, and open an issue, which is the part that reaches a human.
 #
 # There used to be a "grace" level that forgave a gap before 09:00 UTC. It cost
 # a day: on 2026-09-03 this ran at 04:37, saw the site a day behind, called it
@@ -61,33 +62,53 @@ jobs:
         with:
           node-version: '22'
 
+      # Whether a re-run has been tried is what tells a gap from a failure. An
+      # unreadable list is passed on as such and judged on the site's age alone.
       - name: Compare the live site against TEFAS and TradingView
         id: check
-        run: node scripts/check-freshness.mjs --github-output
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs="$RUNNER_TEMP/prices-runs.json"
+          gh run list --workflow=prices.yml --limit 50 \
+            --json status,conclusion,createdAt,updatedAt > "$runs" || true
+          node scripts/check-freshness.mjs --github-output --runs="$runs"
 
       # Nothing below runs when the site is current, which is almost always.
 
-      - name: Is a prices run already dealing with it?
+      # Anything not completed, rather than a list of states: a run waiting for
+      # the data queue is "pending", which is neither queued nor in progress.
+      - name: Is a run already dealing with it?
         if: steps.check.outputs.ok == 'false'
         id: busy
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          n=$(gh run list --workflow=prices.yml --status in_progress --json databaseId --jq 'length')
-          q=$(gh run list --workflow=prices.yml --status queued --json databaseId --jq 'length')
-          echo "running=$(( n + q ))" >> "$GITHUB_OUTPUT"
-          echo "prices runs in flight: $(( n + q ))"
+          for w in prices crashes; do
+            n=$(gh run list --workflow=$w.yml --limit 50 --json status --jq '[.[] | select(.status != "completed")] | length')
+            echo "$w=$n" >> "$GITHUB_OUTPUT"
+            echo "$w runs in flight: $n"
+          done
 
       # One re-run, only when nothing is already in flight. The hourly cadence
       # is the rate limit: a job that cannot succeed gets retried once an hour,
       # not once a minute, and the alert below is what escalates it past that.
       - name: Re-run the prices job
-        if: steps.check.outputs.ok == 'false' && steps.busy.outputs.running == '0'
+        if: steps.check.outputs.rerun_prices == 'true' && steps.busy.outputs.prices == '0'
         env:
           GH_TOKEN: ${{ github.token }}
+          REASON: ${{ steps.check.outputs.reason }}
         run: |
-          echo "site is behind — ${{ steps.check.outputs.reason }}"
+          echo "site is behind — $REASON"
           gh workflow run prices.yml
+
+      # The falls are measured by their own weekly job, so a fall with no funds in
+      # it would otherwise wait for Sunday.
+      - name: Re-run the falls job
+        if: steps.check.outputs.rerun_falls == 'true' && steps.busy.outputs.crashes == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run crashes.yml
 
       # The part that reaches a person. One issue, reopened and updated rather
       # than a new one every hour, so a week of staleness is one thread and not
@@ -96,10 +117,12 @@ jobs:
         if: steps.check.outputs.level == 'alert'
         env:
           GH_TOKEN: ${{ github.token }}
+          REASON: ${{ steps.check.outputs.reason }}
+          WHY: ${{ steps.check.outputs.why }}
         run: |
           title="Data is stale: the live site is behind its sources"
           body=$(cat <<EOF
-          ${{ steps.check.outputs.reason }}
+          $REASON
 
           | | |
           |---|---|
@@ -114,9 +137,11 @@ jobs:
           | missing stock quote/history dates | ${{ steps.check.outputs.missing_stock_quotes }} / ${{ steps.check.outputs.missing_stock_history }} |
           | noticed by | [this run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) |
 
-          A re-run of \`prices.yml\` has already been attempted. This issue is open
-          because the site was still behind by the afternoon, so that attempt did not
-          work and the cause is not transient. Check the most recent \`prices.yml\` run.
+          This is an issue and not only a re-run because: $WHY.
+
+          The job that builds the stale data is started again on every check that finds
+          none in flight. Look at the most recent \`prices.yml\` run, or \`crashes.yml\`
+          if it is the falls that are wrong.
 
           Closes itself when the site catches up.
           EOF
@@ -136,9 +161,10 @@ jobs:
         if: steps.check.outputs.ok == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          REASON: ${{ steps.check.outputs.reason }}
         run: |
           title="Data is stale: the live site is behind its sources"
           for n in $(gh issue list --state open --search "$title in:title" --json number --jq '.[].number'); do
-            gh issue close "$n" --comment "The site is current again — ${{ steps.check.outputs.reason }}."
+            gh issue close "$n" --comment "The site is current again — $REASON."
             echo "closed #$n"
           done

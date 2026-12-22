@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  logMoves, moveScale, priceBand, implausibleMoves, massEventReason,
+  logMoves, moveScale, priceBand, implausibleMoves, massEventReason, nearMedian,
   IMPLAUSIBLE_FLOOR, MASS_EVENT_SHARE, MIN_MOVES,
 } from '../scripts/lib/plausible.mjs';
 
@@ -128,4 +128,15 @@ test('a zero or negative price never reaches the band as a number', () => {
   // would poison every scale it touched, so this must not depend on that.
   const moves = logMoves([['2026-01-01', 10], ['2026-01-02', 0], ['2026-01-05', -3], ['2026-01-06', 11]]);
   assert.ok(moves.every((m) => Number.isFinite(m.r)));
+});
+
+test('one collapsed money-market fund does not move the rate', () => {
+  // 2026-10-09: AC4, BPZ and PAB fell over 99% while the rest earned 0.104%.
+  const day = [0.00104, 0.00101, 0.00107, 0.00104, 0.0012, -0.99948, -0.99908, -0.99469]
+    .map((ret, i) => ({ ret, weight: i + 1 }));
+  assert.deepEqual(nearMedian(day), day.slice(0, 5), 'the objects come back whole, weights included');
+  // A weekend's three days of interest at once is still the rate.
+  const monday = [0.0030, 0.0028, 0.0034].map((ret) => ({ ret }));
+  assert.equal(nearMedian(monday).length, 3);
+  assert.deepEqual(nearMedian([]), []);
 });
