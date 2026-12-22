@@ -13,7 +13,7 @@ import {
   encodeShareView, decodeShareView, filterShares,
   OWNER_NONE, OWNER_STEPS, CROWD_THIN, CROWD_STEPS, FLOW_WAYS,
   CONVICTION_STEPS, GOOD_STEPS, FRESH_WAYS, MONEY_WAYS,
-  dataFreshness, marketClosureBound, fundLags, HEARTBEAT_HOURS,
+  dataFreshness, marketClosureBound, fundLags, HEARTBEAT_HOURS, CLOSURE_MAX_DAYS,
 } from './core.js';
 import {
   taxRatesFor, taxRateFor, scoreFund, qualityFlags, predictReturn,
@@ -37,7 +37,7 @@ import {
 import {
   QUOTE_SOURCE, QUOTE_REFRESH_MS, QUOTE_TIMEOUT_MS, MIN_COVERAGE,
   MARKETS, scanRequest, parseQuotes, quoteFor, estimateMove, sessionOpen, foreignTickers,
-  listingOf, intradaySeries, sessionOpenAt,
+  listingOf, intradaySeries, sessionOpenAt, usableFiling,
 } from './quotes.js';
 
 const DATA = 'data';
@@ -1455,8 +1455,7 @@ function dashPane(titleKey, rows, link) {
   );
 }
 
-const favouritePool = () =>
-  state.funds.filter((f) => state.favs.has(f.c)).slice(0, DASH_ROWS);
+const favouritePool = () => state.funds.filter((f) => state.favs.has(f.c));
 
 /** Starred shares, once the index they are named in has been loaded. */
 const favouriteShares = () =>
@@ -1466,7 +1465,10 @@ function renderDashboard() {
   state.page = 'dash';
   const flows = renderFlows();
   const popular = flowPool(false);
-  const favourites = favouritePool();
+  // Every starred fund answers the hurdle and the last visit; the first few are
+  // what there is room to list.
+  const allFavourites = favouritePool();
+  const favourites = allFavourites.slice(0, DASH_ROWS);
   // Shares are starred from the same list as funds — a three-letter code is a
   // fund and a four-letter one a share, so they never collide — and they join
   // the funds on the chart. The index they are named in is half a megabyte, so
@@ -1504,7 +1506,7 @@ function renderDashboard() {
     // The hurdle sits at the top of the funds you actually hold, because
     // that is the one place on the site where "did this beat doing nothing"
     // is a question about your own money rather than about a stranger's.
-    favourites.length ? vsCashStrip(favourites) : null,
+    favourites.length ? vsCashStrip(allFavourites) : null,
     favourites.length
       ? h('div', { class: 'dash-rows', id: 'dash-favs' }, dashHead(),
           ...favourites.map((f) => dashRow(f, f.f)))
@@ -1533,7 +1535,7 @@ function renderDashboard() {
   // What moved while you were away. Its own element, because the histories it
   // needs are a second round of requests and the rest of the page must not wait.
   const away = h('div', {});
-  renderSinceVisit(favourites, away);
+  renderSinceVisit(allFavourites, away);
 
   view.replaceChildren(...[
     h('div', { class: 'dash-grid' },
@@ -1695,17 +1697,19 @@ function renderOverlap(codes) {
       const rows = filings[i]?.holdings;
       // A filing whose weights do not reconcile is not published anywhere else
       // on this site and is not quietly used here either.
-      if (rows?.length) weights[code] = weightsOf(rows);
+      if (usableFiling(rows)) weights[code] = weightsOf(rows);
     });
 
+    // "Do not repeat each other" is a finding about filings that were read, so it
+    // needs two of them, and the ones that were not are counted beside it.
+    const read = Object.keys(weights).length;
     const pairs = overlappingPairs(weights);
-    if (!pairs.length) {
-      body.replaceChildren(h('p', { class: 'panel-note' }, T('overlapClean')));
-      return;
-    }
-    body.replaceChildren(...pairs.map((pair) => overlapRow(pair, weights)));
-  }).catch(() => {
-    body.replaceChildren(h('p', { class: 'panel-note' }, T('overlapClean')));
+    body.replaceChildren(...[
+      ...pairs.map((pair) => overlapRow(pair, weights)),
+      !pairs.length && read > 1 ? h('p', { class: 'panel-note' }, T('overlapClean')) : null,
+      read < codes.length
+        ? h('p', { class: 'panel-note' }, T('overlapUnread', { n: codes.length - read })) : null,
+    ].filter(Boolean));
   });
 
   return panel;
@@ -4072,7 +4076,10 @@ const FLAG_LABELS = {
 function renderQuality(fund) {
   const ctx = scoringContext();
   const peer = state.meta.peerStats?.[fund.peer];
-  const peerMedian = peer?.medianY1 ?? null;
+  // Over the window the page is set to. A build without the medians knows only
+  // the year's, and a year's median is no yardstick for a month.
+  const peerMedian = peer?.medians?.[ctx.horizon]
+    ?? (ctx.horizon === 'y1' ? peer?.medianY1 : null) ?? null;
   const flags = qualityFlags(fund, { ...ctx, peerMedian });
   const score = fund._score ?? scoreFund(fund, ctx);
   const peerName = label(state.meta.peerGroups?.find((g) => g.id === fund.peer), state.lang);
@@ -4147,7 +4154,7 @@ function renderComposition(fund, segments, latestAlloc, hasNegative) {
   }
 
   return h('section', { class: 'panel' },
-    h('h2', {}, T('portfolio')),
+    h('h2', {}, T('portfolioBreakdown')),
     h('p', { class: 'panel-note' }, T('asOf', { date: fmtDate(fund.d, state.lang) })),
     compBar(segments, 'comp-bar'),
     h('ul', { class: 'comp-legend' },
@@ -4333,6 +4340,9 @@ function holdingMark(position) {
     : monogramFor(key, key);
 }
 
+/** Absent from last month's filing, as opposed to there under a shared code. */
+const isNewPosition = (position) => position.prevWeight == null && !position.prevUnknown;
+
 /** Movement filters, which read the live quotes rather than the filing. */
 const MOVES = [
   { id: 'all', match: () => true },
@@ -4340,7 +4350,7 @@ const MOVES = [
   { id: 'down', match: (row) => (row.change ?? 0) < 0 },
   // "New" is about the filing, not the market: a position the fund did not hold
   // last month. Only offered when there is a previous month to compare against.
-  { id: 'new', match: (row) => row.position.prevWeight == null, needsPrevious: true },
+  { id: 'new', match: (row) => isNewPosition(row.position), needsPrevious: true },
 ];
 
 /**
@@ -4469,7 +4479,7 @@ function renderHoldings(data) {
                   ? h('a', { class: 'holding-ref', href: `#/fon/${position.ref}` },
                       T('holdingsOtherFund'))
                   : null,
-                position.prevWeight == null && hasPrevious
+                isNewPosition(position) && hasPrevious
                   ? h('span', { class: 'holding-new', title: T('holdingsNewTitle') }, T('move_new'))
                   : null),
               h('span', { class: 'holding-name', title: position.isin ?? '' },
@@ -5131,7 +5141,7 @@ function compareHoldings(picked, filings) {
   let filed = 0;
   for (const f of picked) {
     const rows = filings[f.c];
-    if (!rows?.length) continue;
+    if (!rows) continue;
     weights[f.c] = weightsOf(rows);
     filed++;
   }
@@ -6133,7 +6143,7 @@ function shareOwnership(stock) {
           h('td', { class: 'num' }, fmtMoney(row.v, state.lang)),
           h('td', { class: 'num' }, pct(row.w, 2)),
           h('td', { class: `num delta ${signOf(row.m)}` },
-            row.m == null ? '—' : fmtPct(row.m, state.lang, { signed: true, digits: 2 })));
+            row.m == null ? '—' : fmtPoints(row.m, state.lang, { signed: true, digits: 2 })));
       }))
     ))
   );
@@ -7213,7 +7223,8 @@ const round1 = (n) => (n == null ? null : Math.round(n * 10) / 10);
  *
  * A missing filing is not an error here. It is the answer for 1,182 of the 2,063
  * funds, and the panel reports the money it could not see into rather than
- * pretending the rest is everything.
+ * pretending the rest is everything. A filing whose weights do not add up to a
+ * portfolio counts as missing: GO6's sum to 781 million per cent.
  */
 async function loadPortfolioFilings(codes) {
   const funds = codes.filter((c) => !isShareCode(c));
@@ -7223,7 +7234,7 @@ async function loadPortfolioFilings(codes) {
   const take = async (code) => {
     if (filings[code] !== undefined) return;
     const data = await loadHoldings(code);
-    filings[code] = data?.holdings ? aggregateHoldings(data.holdings) : null;
+    filings[code] = usableFiling(data?.holdings) ? aggregateHoldings(data.holdings) : null;
   };
 
   await Promise.all(funds.map(take));
@@ -7587,16 +7598,21 @@ function renderFinancials(stock, fin) {
   function viewOf(key) {
     const yearly = period === 'y';
     const periods = yearly ? fin.y.p.map(String) : fin.q.p;
-    const raw = yearly
-      ? (fin.y[key] ?? [])
-      : (period === 'ttm' ? trailingTwelve(fin.q[key] ?? []) : (fin.q[key] ?? []));
+    const raw = (yearly ? fin.y : fin.q)[key] ?? [];
     const labels = yearly ? periods : fin.q.p.map(shortDate);
     const step = yearly ? 1 : 4;
+    const rolled = (values) => (period === 'ttm' ? trailingTwelve(values) : values);
     // `real` can be on before the file has arrived; until it does there is
     // nothing to deflate against and the nominal figures stand.
-    if (!real || !cpi) return { labels, values: raw, step, nominal: 0 };
+    if (!real || !cpi) return { labels, values: rolled(raw), step };
+    // Each quarter at its own year's index, THEN the sum: a window that ends in
+    // March holds three quarters of the year before. It is in real lira only when
+    // all four of them are.
     const out = deflateSeries(raw, periods, cpi);
-    return { labels, values: out.values, step, nominal: out.nominal, marks: out.real };
+    const marks = period === 'ttm'
+      ? out.real.map((_, i) => i > 2 && out.real.slice(i - 3, i + 1).every(Boolean))
+      : out.real;
+    return { labels, values: rolled(out.values), step, marks };
   }
 
   function draw() {
@@ -7631,7 +7647,10 @@ function renderFinancials(stock, fin) {
     // raise: how big is it now, is it growing, and how much of the top line
     // survives to this row.
     const lastAt = lastIndexOf(values);
-    const growth = yearOnYear(values, step);
+    // Against a period in other lira this would be the nominal growth again,
+    // under a button that says real.
+    const comparable = !view.marks || (view.marks[lastAt] && view.marks[lastAt - step]);
+    const growth = comparable ? yearOnYear(values, step) : [];
     const margins = spec.of ? ratioSeries(values, viewOf(spec.of).values) : null;
     statsSlot.replaceChildren(...[
       lastAt < 0 ? null : figureStat(T('latestPeriod'),
@@ -7654,7 +7673,7 @@ function renderFinancials(stock, fin) {
       : [T('financialsNote')];
     noteEl.replaceChildren(document.createTextNode(
       [period === 'ttm' ? T('ttmNote') : null, ...money].filter(Boolean).join(' ')));
-    tableSlot.replaceChildren(statementTable(fin, period, labels));
+    tableSlot.replaceChildren(statementTable(labels, (key) => viewOf(key).values));
   }
 
   draw();
@@ -7689,13 +7708,7 @@ function formatLine(spec, value) {
  * doing before" — putting the oldest column first would make every reader start
  * at the far end of a horizontal scroll.
  */
-function statementTable(fin, period, labels) {
-  const block = period === 'y' ? fin.y : fin.q;
-  const values = (key) => {
-    const raw = block?.[key] ?? [];
-    return period === 'ttm' ? trailingTwelve(raw) : raw;
-  };
-
+function statementTable(labels, values) {
   const cols = [];
   for (let i = labels.length - 1; i >= 0 && cols.length < STATEMENT_COLUMNS; i--) cols.push(i);
 
@@ -8488,9 +8501,13 @@ function renderChart({ raw, series: SERIES, emphasis = null, titleKey = 'chartPa
       const pts = raw[s.key].filter(([d]) => d >= from);
       if (pts.length >= 2) windowed.set(s.key, pts);
     }
+    // A series that begins well inside the window answers for a shorter period
+    // than the figures beside it, so it has none here. One closure is allowed.
+    const reaches = new Date(Date.parse(from) + CLOSURE_MAX_DAYS * 86400000)
+      .toISOString().slice(0, 10);
     const changeOf = (key) => {
       const pts = windowed.get(key);
-      return pts ? (pts.at(-1)[1] / pts[0][1] - 1) * 100 : null;
+      return pts && pts[0][0] <= reaches ? (pts.at(-1)[1] / pts[0][1] - 1) * 100 : null;
     };
 
     const sliced = {};

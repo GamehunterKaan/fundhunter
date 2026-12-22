@@ -813,6 +813,7 @@ export const STRINGS = {
     overlapPair: '%{n} aynı',
     overlapShared: 'İkisinde de',
     overlapClean: 'Takip ettiğiniz fonlar birbirini tekrar etmiyor.',
+    overlapUnread: '{n} fonun KAP bildirimi okunamadı.',
     // --- para piyasasına karşı ---
     vsCashHead: 'Para piyasasına karşı',
     vsCashMedian: 'Fonlarınızın ortancası',
@@ -1809,6 +1810,7 @@ export const STRINGS = {
     overlapPair: '{n}% the same',
     overlapShared: 'In both',
     overlapClean: 'The funds you follow do not repeat each other.',
+    overlapUnread: '{n} of them have no readable KAP filing.',
     // --- against cash ---
     vsCashHead: 'Against the money market',
     vsCashMedian: 'Median of your funds',
