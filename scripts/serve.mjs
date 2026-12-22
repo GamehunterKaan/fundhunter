@@ -29,7 +29,7 @@ const TYPES = {
   '.webmanifest': 'application/manifest+json',
 };
 
-const server = http.createServer(async (req, res) => {
+export const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://localhost:${PORT}`);
     let rel = decodeURIComponent(url.pathname);
@@ -37,7 +37,7 @@ const server = http.createServer(async (req, res) => {
 
     const file = path.join(ROOT, rel);
     // Refuse to serve anything outside the repo.
-    if (!file.startsWith(ROOT)) {
+    if (!file.startsWith(ROOT + path.sep)) {
       res.writeHead(403).end('Forbidden');
       return;
     }
@@ -53,12 +53,17 @@ const server = http.createServer(async (req, res) => {
       'Content-Length': stat.size,
       'Cache-Control': 'no-cache',
     });
-    fs.createReadStream(file).pipe(res);
+    // The headers have gone by now, so a file that turns out unreadable can only
+    // end the connection. Unhandled, the error would end the server instead.
+    fs.createReadStream(file).on('error', () => res.destroy()).pipe(res);
   } catch (e) {
     res.writeHead(500).end(String(e.message));
   }
 });
 
-server.listen(PORT, () => {
-  console.log(`FundHunter dev server → http://localhost:${PORT}/`);
-});
+// This machine only: the folder being served has `.git/` and `.cache/` in it.
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  server.listen(PORT, '127.0.0.1', () => {
+    console.log(`FundHunter dev server → http://localhost:${PORT}/`);
+  });
+}

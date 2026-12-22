@@ -101,21 +101,39 @@ function sniff(buf) {
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
   + '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
-/** A fetch that always comes back, so one dead host cannot hang the build. */
-async function get(url, { ms = 12000, accept = '*/*' } = {}) {
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), ms);
+/**
+ * A fetch that always comes back, so one dead host cannot hang the build.
+ *
+ * The body is read in here, under the same clock as the headers: a host that
+ * answers at once and then trickles is as dead as one that never answers. It is
+ * read only as far as `limit`, so a hero image costs its first 120 KB and not
+ * the whole of it.
+ *
+ * @returns {Promise<{body: Buffer, url: string, over: boolean}|null>} `over`
+ *   when there was more than `limit` and the rest was left unread
+ */
+export async function get(url, { ms = 12000, accept = '*/*', limit = MAX_BYTES } = {}) {
   try {
     const res = await fetch(url, {
-      signal: ac.signal,
+      signal: AbortSignal.timeout(ms),
       redirect: 'follow',
       headers: { 'user-agent': UA, accept },
     });
-    return res.ok ? res : null;
+    if (!res.ok) {
+      await res.body?.cancel();
+      return null;
+    }
+    const chunks = [];
+    let size = 0;
+    // Leaving the loop early cancels the download.
+    for await (const chunk of res.body ?? []) {
+      chunks.push(chunk);
+      size += chunk.length;
+      if (size > limit) break;
+    }
+    return { body: Buffer.concat(chunks).subarray(0, limit), url: res.url, over: size > limit };
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -127,15 +145,12 @@ async function get(url, { ms = 12000, accept = '*/*' } = {}) {
  * with an HTML login page. Both mistakes end with an unreadable file on disk and
  * a broken image on the page, and sniff() catches both.
  */
-async function grab(url) {
-  const res = await get(url, { accept: 'image/*,*/*' });
-  if (!res) return null;
+export async function grab(url, opts) {
+  const res = await get(url, { accept: 'image/*,*/*', ...opts });
+  if (!res || res.over) return null;
 
-  const body = Buffer.from(await res.arrayBuffer());
-  if (!body.length || body.length > MAX_BYTES) return null;
-
-  const ext = sniff(body);
-  return ext ? { body, ext } : null;
+  const ext = sniff(res.body);
+  return ext ? { body: res.body, ext } : null;
 }
 
 /** Every icon a page declares, best first. */
@@ -195,6 +210,14 @@ function iconsOf(html, base) {
 /** `AK` -> `ak`, `MARMARA CAPITAL` -> `marmara-capital`. */
 const slug = (brand) => brand.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
+/** Drop the manifest keys nobody lists any more: a delisted share, a closed manager. */
+export function dropDeparted(half, live) {
+  const keep = new Set(live);
+  const gone = Object.keys(half).filter((key) => !keep.has(key));
+  for (const key of gone) delete half[key];
+  return gone;
+}
+
 async function existing(dir) {
   try {
     return new Set(await fs.readdir(dir));
@@ -218,6 +241,9 @@ async function stocks(manifest) {
     console.warn('logos: no data/stocks.json yet — run fetch-stocks.mjs first');
     return { got: 0, kept: 0, missed: 0 };
   }
+
+  const gone = rows.length ? dropDeparted(manifest.stock, rows.map((r) => r.c)) : [];
+  if (gone.length) console.log(`  no longer listed: ${gone.join(', ')}`);
 
   await fs.mkdir(STOCK_DIR, { recursive: true });
   const have = await existing(STOCK_DIR);
@@ -261,6 +287,9 @@ async function stocks(manifest) {
  * one file rather than the UI having to know they are one company.
  */
 async function managers(manifest, founders) {
+  const gone = founders.length ? dropDeparted(manifest.manager, founders) : [];
+  if (gone.length) console.log(`  no longer on TEFAS: ${gone.join(', ')}`);
+
   await fs.mkdir(MANAGER_DIR, { recursive: true });
   const have = await existing(MANAGER_DIR);
   const byBrand = new Map();
@@ -298,9 +327,9 @@ async function managers(manifest, founders) {
 
       if (REFRESH || !already) {
         const site = MANAGER_SITES[brand];
-        const page = await get(site, { accept: 'text/html,*/*' });
+        const page = await get(site, { accept: 'text/html,*/*', limit: 200000 });
         if (!page) { missed++; console.warn(`  ${brand}: site unreachable`); return; }
-        const html = (await page.text()).slice(0, 200000);
+        const html = page.body.toString('utf8');
 
         let hit = null;
         for (const url of iconsOf(html, page.url)) {
@@ -333,7 +362,7 @@ async function main() {
   await fs.mkdir(OUT, { recursive: true });
 
   // Merged rather than rebuilt: a run limited to one half must not drop the
-  // other half's keys out of the manifest.
+  // other half's keys out of the manifest. Each half drops its own departed keys.
   let manifest = { stock: {}, manager: {} };
   try {
     const prev = JSON.parse(await fs.readFile(INDEX, 'utf8'));
@@ -382,4 +411,4 @@ async function main() {
     + `${Object.keys(manifest.manager).length} funds' managers`);
 }
 
-await main();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main();

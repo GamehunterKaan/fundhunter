@@ -43,7 +43,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { mergeJsonl, readJsonl } from './lib/jsonl.mjs';
+import { readJsonl, writeJsonl } from './lib/jsonl.mjs';
 import {
   historyResponseIsCurrent, quoteDateOf, yahooCacheContext, yahooCacheKey,
 } from './lib/stock-dates.mjs';
@@ -563,6 +563,7 @@ async function pruneFundamentals(live) {
 
 const stats = {
   requests: 0, cacheHits: 0, retries: 0, missing: [], failures: [], bytes: 0,
+  rescaled: [], jumps: [], newJumps: [],
 };
 let lastAt = 0;
 let gate = Promise.resolve();
@@ -652,6 +653,9 @@ async function chart(code, quoteDate) {
  * the last day and the only one that survives a bonus issue. Days when the
  * exchange was open but the share did not trade come back as nulls, and are
  * dropped rather than carried forward.
+ *
+ * `o` is the raw open. It is never stored: TradingView measures its returns from
+ * opens, so it is what tvAnchors() compares.
  */
 export function parseChart(json) {
   const res = json?.chart?.result?.[0];
@@ -669,9 +673,193 @@ export function parseChart(json) {
       d: fmt.format(new Date(res.timestamp[i] * 1000)),
       p: Math.round(price * 10000) / 10000,
       v: quote.volume?.[i] == null ? null : Math.round(quote.volume[i]),
+      o: quote.open?.[i] ?? null,
     });
   }
   return out.length ? out : null;
+}
+
+/** Borsa İstanbul lets a share move 10% a day, and 1/0.9 is 1.111. */
+const DAY_LIMIT = 1.12;
+
+/** Weekdays from one date to the next. Holidays count, which only errs lenient. */
+function sessionsBetween(from, to) {
+  let n = 0;
+  for (let t = Date.parse(from) + 86400000; t <= Date.parse(to); t += 86400000) {
+    if (new Date(t).getUTCDay() % 6) n++;
+  }
+  return Math.max(1, n);
+}
+
+/** Whether a price moved further than that many sessions of limit moves could take it. */
+const beyondLimit = (from, to, sessions = 1) =>
+  Math.abs(Math.log(to / from)) > sessions * Math.log(DAY_LIMIT);
+
+const round4 = (n) => Math.round(n * 10000) / 10000;
+
+/** Every move in a history too large for the sessions it took. */
+export function impossibleJumps(rows) {
+  const out = [];
+  for (let i = 1; i < rows.length; i++) {
+    const [a, b] = [rows[i - 1], rows[i]];
+    if (beyondLimit(a.p, b.p, sessionsBetween(a.d, b.d))) out.push({ from: a, to: b });
+  }
+  return out;
+}
+
+/**
+ * Untraded bars whose price the trading around them contradicts.
+ *
+ * A bar with no volume repeats an older price. For a halted share, or a thin one
+ * like ISBTR, that price is right and the bar stays: the share's last date is
+ * checked against the session, and a day without a trade is not a day behind.
+ * But Yahoo also fills with a price of its own — GMSTR at 47.85 between closes of
+ * 438 and 435.60, DUNYH a year at 109.10 while it fell to 10.53 — and leaves
+ * holiday bars on the basis from before a split. Those give themselves away at
+ * the edge, where the next price is out of a day's reach — a day's, however many
+ * are missing between, since losing an untraded bar loses nothing.
+ *
+ * Volume alone proves nothing: SASA has 150 bars with real, moving prices and a
+ * zero, so a run is only bars that repeat one price.
+ */
+export function dropPlaceholders(rows) {
+  const out = [];
+  for (let i = 0; i < rows.length;) {
+    let end = i + 1;
+    if (rows[i].v === 0) {
+      while (end < rows.length && rows[end].v === 0 && rows[end].p === rows[i].p) end++;
+      const edges = [out.at(-1), rows[end]].filter(Boolean);
+      if (!edges.some((r) => beyondLimit(r.p, rows[i].p))) out.push(...rows.slice(i, end));
+    } else {
+      out.push(rows[i]);
+    }
+    i = end;
+  }
+  return out;
+}
+
+const PERF_DAYS = { 'Perf.Y': 365, 'Perf.6M': 180, 'Perf.3M': 90, 'Perf.1M': 30, 'Perf.W': 7 };
+
+/**
+ * How far Yahoo's price stands above TradingView's on the days TradingView's
+ * returns are measured from: 1 where the two share a basis.
+ *
+ * Measured over the whole exchange on 2026-12-22: a return runs from the OPEN of
+ * the last session on or before the day it counts back to, or of the year's
+ * first session. On that footing 580 of 625 shares agree at every horizon, and a
+ * split Yahoo missed reads as one exact factor before it and 1.0000 after.
+ */
+export function tvAnchors(rows, quote) {
+  const day = quoteDateOf(quote.last_bar_update_time);
+  if (!day || !quote.close) return [];
+  const newYear = rows.findIndex((r) => r.d >= day.slice(0, 4));
+  const refs = Object.entries(PERF_DAYS).map(([key, days]) => {
+    const target = new Date(Date.parse(day) - days * 86400000).toISOString().slice(0, 10);
+    return [quote[key], rows.findLast((r) => r.d <= target)];
+  });
+  // Row zero would be the listing's first day, which is measured from its offer.
+  if (newYear > 0) refs.push([quote['Perf.YTD'], rows[newYear]]);
+  return refs
+    .filter(([perf, row]) => perf != null && row?.o)
+    .map(([perf, row]) => ({ d: row.d, f: row.o / (quote.close / (1 + perf / 100)) }));
+}
+
+/**
+ * Put a history Yahoo left on two bases onto one.
+ *
+ * Yahoo sometimes adjusts only the last few days before a split or a rights
+ * issue, and sometimes none: PKART closed at 82 and then at 5.83. Its split
+ * events do not help, being missing for nearly all of these. TradingView does:
+ * the days are rescaled when its returns name one factor for every date before
+ * the jump, none after it, and that factor leaves an ordinary day behind.
+ * Anything less is left alone, for impossibleJumps() to report.
+ *
+ * The factor already in the file is kept while it still fits, so the history is
+ * not rewritten each day over a last decimal and survives a day without returns.
+ * One split is settled at a time, since a second one blurs the first's factor.
+ *
+ * @param {object[]} rows Yahoo's answer
+ * @param {object} quote the scanner's row for the share
+ * @param {Map<string, object>} stored the file as it stands, by date
+ */
+export function repairSplit(rows, quote, stored = new Map()) {
+  const anchors = tvAnchors(rows, quote);
+  const near = (a, b, by) => Math.abs(a / b - 1) < by;
+  const found = [];
+  for (let i = 1; i < rows.length; i++) {
+    const [a, b] = [rows[i - 1], rows[i]];
+    if (!beyondLimit(a.p, b.p)) continue;
+    const fits = (k) => !near(k, 1, 0.02) && !beyondLimit(a.p * k, b.p, sessionsBetween(a.d, b.d));
+
+    const before = anchors.filter((x) => x.d < b.d).map((x) => x.f);
+    const after = anchors.filter((x) => x.d >= b.d).map((x) => x.f);
+    // The quote can be some minutes newer than the returns. That shifts every
+    // anchor alike, so the ones after the jump say by how much.
+    const base = after[0] ?? 1;
+    const agreed = before.length && before.every((f) => near(f, before[0], 0.01))
+      && after.every((f) => near(f, base, 0.01));
+    const told = agreed && fits(base / before[0]) ? base / before[0] : null;
+
+    const kept = (stored.get(a.d)?.p ?? NaN) / a.p;
+    const k = fits(kept) && (!told || near(kept, told, 0.002)) ? kept : told;
+    // From the rounded price, so that the next run reads the same factor back.
+    if (k) found.push({ i, d: b.d, k: round4(a.p * k) / a.p });
+  }
+  if (found.length !== 1) return { rows, factors: [] };
+  const [{ i, d, k }] = found;
+  const next = repairSplit(
+    rows.map((r, n) => (n < i ? { ...r, p: round4(r.p * k), o: r.o && r.o * k } : r)), quote, stored);
+  return { rows: next.rows, factors: [{ d, k }, ...next.factors] };
+}
+
+/**
+ * The stored history carried onto the basis of a new answer.
+ *
+ * Yahoo rescales its whole window after every split and dividend, and a day that
+ * has left the window keeps the basis it was written on. So the window is taken
+ * from the answer, and every stored day the answer lacks is multiplied by what
+ * the next day they share has changed by. On an unchanged basis that is 1, which
+ * is what makes this safe to run again.
+ *
+ * Not only days older than the window: Yahoo stops returning real ones too (all
+ * but 3 of GMSTR's 50), and a day it has stopped returning is still a day that
+ * happened.
+ * An untraded day it has withdrawn is not.
+ */
+export function rebaseHistory(stored, fetched) {
+  const now = new Map(fetched.map((r) => [r.d, r]));
+  const last = stored.at(-1);
+  // The newest stored close may have been taken mid-session, so it differs from
+  // today's for a reason that is not the basis.
+  const shared = stored.filter((r) => now.has(r.d) && r !== last);
+  const missing = stored.filter((r) => !now.has(r.d) && (r.v !== 0 || r.d < fetched[0].d));
+
+  if (!shared.length && missing.length) {
+    const next = fetched.find((r) => r.d >= last.d);
+    // Nothing to scale by. Kept only if the two plainly meet.
+    if (!next || beyondLimit(last.p, next.p, sessionsBetween(last.d, next.d))) return fetched;
+  }
+  const scaled = missing.map((r) => {
+    const ref = shared.find((s) => s.d > r.d) ?? shared.at(-1);
+    if (!ref) return r;
+    const p = now.get(ref.d).p;
+    // A last decimal is rounding, not a new basis.
+    if (Math.abs(p - ref.p) < 0.00015 || Math.abs(p / ref.p - 1) < 1e-6) return r;
+    return { ...r, p: round4(r.p * (p / ref.p)) };
+  });
+  return [...scaled, ...fetched].sort((a, b) => (a.d < b.d ? -1 : 1));
+}
+
+/** One share's file after a new answer from Yahoo, and what was done to it. */
+export function nextHistory(stored, bars, quote) {
+  const before = dropPlaceholders(stored);
+  const { rows: fetched, factors } = repairSplit(
+    dropPlaceholders(bars), quote, new Map(before.map((r) => [r.d, r])));
+  if (!fetched.length) return { rows: before, factors, jumps: [], newJumps: [] };
+  const rows = dropPlaceholders(rebaseHistory(before, fetched)).map(({ d, p, v }) => ({ d, p, v }));
+  const jumps = impossibleJumps(rows);
+  const known = new Set(impossibleJumps(stored).map((j) => j.to.d));
+  return { rows, factors, jumps, newJumps: jumps.filter((j) => !known.has(j.to.d)) };
 }
 
 /** Carry the true last record from the file when Yahoo has no answer today. */
@@ -738,6 +926,7 @@ async function main() {
   if (ONLY) rows = rows.filter((r) => ONLY.includes(r.name));
   if (LIMIT) rows = rows.slice(0, LIMIT);
 
+  const quotes = new Map(rows.map((r) => [r.name, r]));
   const stocks = rows.map(shape).sort((a, b) => (b.cap ?? 0) - (a.cap ?? 0));
   log(`  ${stocks.filter((s) => s.p != null).length} priced, ` +
     `${stocks.filter((s) => s.th).length} carry a theme, ` +
@@ -793,13 +982,23 @@ async function main() {
       return;
     }
     const file = path.join(HIST_DIR, `${stock.c}.jsonl`);
-    // Merged, not overwritten: the fetch window walks forward, and a day Yahoo
-    // has stopped returning is still a day that happened.
-    const { added, total, latest } = await mergeJsonl(file, window);
-    appended += added;
+    // Joined to what is there, not written over it: the fetch window walks
+    // forward, and a day that has left it is still a day that happened.
+    const stored = [...(await readJsonl(file)).values()].sort((a, b) => (a.d < b.d ? -1 : 1));
+    const next = nextHistory(stored, window, quotes.get(stock.c));
+    if (!next.rows.length) {
+      stats.missing.push(`${stock.c} (placeholders only)`);
+      return;
+    }
+    await writeJsonl(file, next.rows);
+    stats.rescaled.push(...next.factors.map((f) => `${stock.c} ×${f.k.toFixed(4)} before ${f.d}`));
+    for (const [list, jumps] of [[stats.jumps, next.jumps], [stats.newJumps, next.newJumps]]) {
+      list.push(...jumps.map((j) => `${stock.c} ${j.from.d} ${j.from.p} → ${j.to.d} ${j.to.p}`));
+    }
+    appended += Math.max(0, next.rows.length - stored.length);
     files++;
-    stock.days = total;
-    stock.hd = latest;
+    stock.days = next.rows.length;
+    stock.hd = next.rows.at(-1).d;
   });
 
   const live = new Set(stocks.map((s) => s.c));
@@ -811,6 +1010,12 @@ async function main() {
   // swallowed, letting the workflow stay green; make them fail after the
   // diagnostic file has been written. A settled quote/history mismatch does
   // the same, proving Yahoo published the target session before completion.
+  // A new impossible move fails the run the same way: the files are written and
+  // the workflow commits them, so no other share loses its day, and it is red
+  // once, on the run that brought it in, rather than for as long as it stands.
+  if (stats.newJumps.length) {
+    throw new Error(`${stats.newJumps.length} impossible price move(s) nothing explains: ${stats.newJumps.join(', ')}`);
+  }
   if (stats.failures.length) {
     throw new Error(`${stats.failures.length} Yahoo request(s) failed: ${stats.failures.slice(0, 8).join(', ')}`);
   }
@@ -896,6 +1101,12 @@ async function finish(stocks, dates, { appended, files, pruned }, t0) {
   if (stats.missing.length) {
     log(`  ${stats.missing.length} shares have no history: ` +
       stats.missing.slice(0, 12).join(', ') + (stats.missing.length > 12 ? ' …' : ''));
+  }
+  if (stats.rescaled.length) {
+    log(`  ${stats.rescaled.length} splits Yahoo left unadjusted, rescaled: ${stats.rescaled.join(', ')}`);
+  }
+  if (stats.jumps.length) {
+    log(`  WARN ${stats.jumps.length} impossible price moves in the histories: ${stats.jumps.join(', ')}`);
   }
   log(`Done in ${((Date.now() - t0) / 1000).toFixed(1)}s`);
 }

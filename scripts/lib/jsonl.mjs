@@ -28,6 +28,12 @@ export async function readJsonl(file, key = 'd') {
   return out;
 }
 
+/** Write `rows`, already in order, as the whole of `file`. */
+export async function writeJsonl(file, rows) {
+  await fs.mkdir(path.dirname(file), { recursive: true });
+  await fs.writeFile(file, rows.map((r) => JSON.stringify(r)).join('\n') + '\n');
+}
+
 /**
  * Merge `records` into `file`, keeping anything already on disk.
  *
@@ -52,10 +58,8 @@ export async function mergeJsonl(file, records, key = 'd') {
 
   const sorted = [...existing.values()]
     .sort((a, b) => (a[key] < b[key] ? -1 : a[key] > b[key] ? 1 : 0))
-  const lines = sorted.map((r) => JSON.stringify(r));
 
-  await fs.mkdir(path.dirname(file), { recursive: true });
-  await fs.writeFile(file, lines.join('\n') + '\n');
+  await writeJsonl(file, sorted);
   return {
     added: existing.size - before,
     total: existing.size,
