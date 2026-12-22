@@ -7076,7 +7076,10 @@ function portfolioSummary(valued, history) {
   const mmf = state.benchmarks.filter((r) => r.mmf != null).map((r) => [r.d, r.mmf]);
   const alternative = cashAlternative(valued, mmf);
   const cash = alternative?.pct ?? null;
-  const gap = totals.pct != null && cash != null ? round1(totals.pct - cash) : null;
+  // Against the same positions the cash figure covers, where it says what those
+  // returned; the total also holds the ones it had to leave out.
+  const own = alternative && 'ownPct' in alternative ? alternative.ownPct : totals.pct;
+  const gap = own != null && cash != null ? round1(own - cash) : null;
 
   return h('section', { class: 'panel port-summary' },
     h('dl', { class: 'stat-row' },
