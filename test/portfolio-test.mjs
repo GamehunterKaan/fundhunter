@@ -1,13 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 
 import {
   parseReport, check, numberStyle, parseNumber, joinWrapped, columnGuide,
   pctColumnAt, readPeriod, periodName,
 } from '../scripts/lib/portfolio.mjs';
 import {
-  parseAttachments, publishDay, unwrap, PORTFOLIO_SUBJECT, dueFor, KapClient,
+  parseAttachments, publishDay, unwrap, PORTFOLIO_SUBJECT, dueFor, KapClient, istanbulDay, reportPeriod,
 } from '../scripts/lib/kap.mjs';
 import { extractRows } from '../scripts/lib/pdf.mjs';
 
@@ -311,4 +313,227 @@ test('the month asked for can stand in for a period the filing does not print', 
   assert.equal(periodName('2026-12'), 'Aralık-2026');
   assert.equal(periodName('nonsense'), null);
   assert.equal(periodName(null), null);
+});
+
+/**
+ * A one-page Form B report, from rows of [x, text] cells.
+ *
+ * The real filings on this layout are half a megabyte each, so the tests below
+ * keep the part that matters: the positions, copied off the filing named.
+ */
+function formB(rows, portfolioValue) {
+  // Letters outside Latin-1 travel through a ToUnicode map, as in a real report.
+  const special = { 1: 'İ', 2: 'ı', 3: 'Ş', 4: 'Ğ', 5: 'ğ' };
+  const codes = Object.entries(special);
+  const encode = (t) => [...t].map((ch) => {
+    const hit = codes.find(([, c]) => c === ch);
+    return (hit ? Number(hit[0]) : ch.charCodeAt(0)).toString(16).padStart(2, '0');
+  }).join('');
+  const all = [
+    [[52, '3- FON PORTFÖY DEĞERİ TABLOSU']],
+    ...rows,
+    [[52, '4- FON TOPLAM DEĞERİ TABLOSU']],
+    [[57, 'A. FON PORTFÖY DEĞERİ'], [448, portfolioValue]],
+  ];
+  const content = all.flatMap((cells, i) => cells.map(([x, t]) =>
+    `BT /F1 6 Tf 1 0 0 1 ${x} ${800 - i * 12} Tm <${encode(t)}> Tj ET`)).join('\n');
+  const cmap = `begincmap 1 begincodespacerange <00> <ff> endcodespacerange beginbfrange
+<06> <ff> <0006> endbfrange beginbfchar
+${codes.map(([n, c]) => `<0${n}> <${c.charCodeAt(0).toString(16).padStart(4, '0')}>`).join('\n')} endbfchar endcmap`;
+  return Buffer.from([
+    '%PDF-1.4',
+    '1 0 obj << /Type /Pages /Kids [2 0 R] /Count 1 >> endobj',
+    '2 0 obj << /Type /Page /Parent 1 0 R /Contents 3 0 R /Resources << /Font << /F1 4 0 R >> >> >> endobj',
+    `3 0 obj << >> stream\n${content}\nendstream endobj`,
+    '4 0 obj << /Type /Font /ToUnicode 5 0 R >> endobj',
+    `5 0 obj << >> stream\n${cmap}\nendstream endobj`,
+    '%%EOF',
+  ].join('\n'), 'latin1');
+}
+
+test('on a narrow Form B every figure stays under its own heading', () => {
+  // ODG, July 2026. The headings are 40 to 45 apart, so the nominal was within
+  // reach of the value heading: 10,000 shares were published as a value of
+  // 10,000 and the value as a weight of 1,495,000%. The TOPLAM shifted with
+  // them, so every subtotal still agreed.
+  const report = parseReport(formB([
+    [[162, 'İhraççı'], [405, 'Nominal Değeri'], [450, 'Rayiç Değeri'], [490, '%']],
+    [[56, 'A) HİSSE SENETLERİ']],
+    [[61, 'GLRMK'], [162, 'GÜLERMAK A.Ş.'], [415, '10,000.00'], [451, '1,495,000.00'], [483, '59.87%']],
+    [[61, 'RGYAS'], [162, 'RÖNESANS GYO A.Ş.'], [417, '5,000.00'], [451, '1,002,000.00'], [483, '40.13%']],
+    [[61, 'TOPLAM:'], [414, '15,000.00'], [450, '2,497,000.00']],
+  ], '2,497,000.00'));
+  assert.equal(check(report).ok, true, check(report).problems.join('; '));
+  const [first] = report.holdings;
+  assert.deepEqual([first.nominal, first.value, first.weight], [10000, 1495000, 59.87]);
+  assert.equal(report.groups[0].value, 2497000);
+});
+
+test('repo rows set left of the headings are read by order', () => {
+  // SUB, June 2026: the repo value sits 41 left of its heading and the
+  // percentage only 29 right of it, so by distance the percentage was the value.
+  const report = parseReport(formB([
+    [[116, 'İhraççı'], [330, 'Nominal Değeri'], [407, 'Rayiç Değeri'], [463, '%']],
+    [[57, 'A) HİSSE SENETLERİ']],
+    [[64, 'AEFES'], [116, 'ANADOLU EFES'], [341, '130.000,00'], [407, '84.074.902,10'], [454, '82,35%']],
+    [[64, 'TOPLAM:'], [341, '130.000,00'], [404, '84.074.902,10']],
+    [[57, 'P) REPO / TERS REPO']],
+    [[64, 'TERS REPO -'], [122, 'Hazine ve Maliye Bakanlığı'], [245, '18019721,1'], [366, '18019721,1'], [436, '0,1765']],
+    [[64, 'TOPLAM:'], [370, '18.019.721,10'], [404, '18.019.721,10']],
+  ], '102.094.623,20'));
+  assert.equal(check(report).ok, true, check(report).problems.join('; '));
+  const repo = report.holdings[1];
+  assert.equal(repo.value, 18019721.1);
+  assert.equal(Math.round(repo.weight * 100) / 100, 17.65);
+});
+
+test('a figure is never taken for the issuer beside it', () => {
+  // YTY, YLB and 30 more: with an ISIN and a maturity column in the way the issuer
+  // heading is 42 from the nominal's, and a wide nominal starts close enough to
+  // both to have been read as the position's name.
+  const row = (nominal, x, value, pct, issuer) => [
+    [72, 'TRT030327F17'], [222, 'TRT030327F17'], [308, '03/03/27'],
+    ...(issuer ? [[381, issuer]] : []), [x, nominal], [489, value], [581, pct]];
+  const report = parseReport(formB([
+    [[222, 'Isin Kodu'], [308, 'Vade'], [381, 'İhraçcı'], [423, 'Nominal Değeri'], [493, 'Rayiç Değeri'], [581, '%']],
+    [[56, 'C) DEVLET TAHVİLİ VE BONOLAR']],
+    row('14,450,000.00', 425, '14,000,000.00', '70.00%', 'HAZİNE'),
+    row('6,000,000.00', 425, '6,000,000.00', '30.00%', null),
+    [[72, 'TOPLAM:'], [425, '20,450,000.00'], [489, '20,000,000.00']],
+  ], '20,000,000.00'));
+  assert.equal(check(report).ok, true, check(report).problems.join('; '));
+  assert.deepEqual(report.holdings.map((h) => h.name), ['HAZİNE', null]);
+  assert.deepEqual(report.holdings.map((h) => h.nominal), [14450000, 6000000]);
+});
+
+test('a Form B whose weights disagree with its own values is rejected', () => {
+  const holdings = [
+    { value: 10000, weight: 1495000 },
+    { value: 5000, weight: 1002000 },
+  ];
+  const report = {
+    form: 'B', problems: [], portfolioValue: 2497000, holdings,
+    groups: [{ group: 'HİSSE SENETLERİ', value: 15000, weight: null, members: 2 }],
+  };
+  // The subtotal reconciles; only the comparison with the portfolio does not.
+  const verdict = check(report);
+  assert.equal(verdict.ok, false);
+  assert.match(verdict.problems[0], /Weights sum to/);
+
+  // Far from 100 is not by itself wrong. RIA is short the shares it holds, at
+  // full notional, and its weights sum to 14% in the filing exactly as here.
+  const hedged = check({
+    ...report,
+    portfolioValue: 20706291.45,
+    holdings: [{ value: 20385275.59, weight: 98.45 }, { value: -17706800, weight: -85.51 }, { value: 321017.86, weight: 1.55 }],
+    groups: [{ group: 'x', value: 2999493.45, weight: null, members: 3 }],
+  });
+  assert.equal(hedged.ok, true, hedged.problems.join('; '));
+  assert.equal(hedged.warnings.length, 1);
+});
+
+test('fraction weights are recognised in a fund that does not sum to 100', () => {
+  // SUB, July 2026: a leveraged fund whose values come to 113% of the portfolio.
+  // Scaling its repo from 0.18 to 18% moves the total away from 100, so testing
+  // against 100 left the fund's second largest position at 0.18%.
+  const report = parseReport(formB([
+    [[124, 'İhraççı'], [365, 'Nominal Değeri'], [430, 'Rayiç Değeri'], [490, '%']],
+    [[57, 'A) HİSSE SENETLERİ']],
+    [[65, 'AEFES'], [124, 'ANADOLU EFES'], [377, '130.000,00'], [431, '95.000.000,00'], [478, '95,00%']],
+    [[65, 'TOPLAM:'], [377, '130.000,00'], [427, '95.000.000,00']],
+    [[57, 'P) REPO / TERS REPO']],
+    [[65, 'TERS REPO -'], [131, 'Hazine'], [267, '18000000,14'], [404, '18000000,14'], [462, '0,18']],
+    [[65, 'TOPLAM:'], [370, '18.000.000,14'], [427, '18.000.000,14']],
+  ], '100.000.000,00'));
+  assert.equal(report.holdings[1].weight, 18);
+});
+
+test('a listing says which month or week a report covers', () => {
+  assert.equal(reportPeriod({ year: 2026, period: 8, ruleType: '8. Ay' }), '2026-08');
+  // January filings are on December, and KAP dates them to December's year.
+  assert.equal(reportPeriod({ year: 2025, period: 12, ruleType: '12. Ay' }), '2025-12');
+  // `period` is the bare number for weeks too: week 1 must never read as January.
+  assert.equal(reportPeriod({ year: 2027, period: 1, ruleType: '1. Hafta' }), '2027-W01');
+  assert.equal(reportPeriod({ year: 2026, period: 0, ruleType: '0. Ay' }), null);
+  assert.equal(reportPeriod({}), null);
+});
+
+/** A client whose network is `answer(body)`, returning the rows for a query. */
+async function withKap(answer, run, opts = {}) {
+  const realFetch = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = async (url, init) => {
+    const body = JSON.parse(init.body);
+    asked.push(body);
+    return new Response(JSON.stringify(answer(body)));
+  };
+  try {
+    return await run(new KapClient({ minIntervalMs: 0, maxRetry: 1, ...opts }), asked);
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+const listed = (fundCode, publishDate, ruleType, disclosureIndex, attachmentCount = 1) => ({
+  subject: PORTFOLIO_SUBJECT, fundCode, publishDate, ruleType, year: 2026,
+  period: Number.parseInt(ruleType, 10), disclosureIndex, attachmentCount,
+});
+
+test('the month-end report wins, and a weekly one stands in where there is none', async () => {
+  const rows = [
+    // Newer weekly and wrong-month filings do not displace the month's own.
+    listed('KHJ', '16.09.2026 18:00:00', '36. Hafta', 3),
+    listed('KHJ', '08.09.2026 18:00:00', '8. Ay', 2),
+    listed('KHJ', '09.09.2026 18:00:00', '7. Ay', 1),
+    listed('RPD', '07.09.2026 18:00:00', '0. Ay', 5),
+    listed('RPD', '04.09.2026 18:00:00', '8. Ay', 4),
+    // Some 400 funds file weekly instead of monthly: the newest of those.
+    listed('YTY', '09.09.2026 18:00:00', '35. Hafta', 6),
+    listed('YTY', '16.09.2026 18:00:00', '36. Hafta', 7),
+    // Week 8 is not August.
+    listed('WKO', '16.09.2026 18:00:00', '36. Hafta', 9),
+    listed('WKO', '09.09.2026 18:00:00', '8. Hafta', 8),
+    // A late July report is not August's, even with nothing else to go on.
+    listed('GJH', '09.09.2026 18:00:00', '7. Ay', 10),
+  ];
+  const best = await withKap(() => rows, (kap) => kap.latestReports(['2026-09-16'], '2026-08'));
+  const got = Object.fromEntries([...best].map(([code, r]) => [code, r.disclosureIndex]));
+  assert.deepEqual(got, { KHJ: 2, RPD: 4, YTY: 7, WKO: 9 });
+});
+
+test('a list KAP cut short is refused, not taken for the whole day', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kap-'));
+  try {
+    const full = Array.from({ length: 2000 }, (_, i) => listed(`F${i}`, '08.07.2026 13:49:47', '6. Ay', i));
+    await withKap(() => full, async (kap, asked) => {
+      await assert.rejects(kap.portfolioReports('2026-07-08'), /short at 2000 rows/);
+      // One subject only, which is what keeps a real day well under the cap.
+      assert.equal(asked[0].subjectList.length, 1);
+    }, { cacheDir: dir });
+    // Nor is it cached, to be believed on the next run.
+    await withKap(() => full.slice(1), async (kap) => {
+      assert.equal((await kap.portfolioReports('2026-07-08')).length, 1999);
+    }, { cacheDir: dir });
+  } finally {
+    await fs.rm(dir, { recursive: true });
+  }
+});
+
+test('a day still in progress is asked about again', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'kap-'));
+  try {
+    const today = istanbulDay();
+    await withKap(() => [], async (kap, asked) => {
+      await kap.portfolioReports(today);
+      await kap.portfolioReports(today);
+      assert.equal(asked.length, 2, 'an unfinished day was cached');
+      await kap.portfolioReports('2026-07-05');
+      await kap.portfolioReports('2026-07-05');
+      assert.equal(asked.length, 3, 'a finished day was asked for twice');
+    }, { cacheDir: dir });
+  } finally {
+    await fs.rm(dir, { recursive: true });
+  }
+  // Half past ten at night UTC is already tomorrow in Istanbul.
+  assert.equal(istanbulDay(new Date('2026-12-31T22:30:00Z')), '2027-01-01');
 });

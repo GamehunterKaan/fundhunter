@@ -88,6 +88,21 @@ export function parseNumber(text, style = 'tr') {
 }
 
 /**
+ * What Form B's weights should add up to: the values as a share of the portfolio.
+ *
+ * Not simply 100. This template prints a futures position's weight against its
+ * full notional, so a fund that is short the index honestly sums to 14% and a
+ * leveraged one to 135%, and both agree with their own values to a point or two.
+ * (Form A gives futures a weight of zero, so there the values prove nothing.)
+ *
+ * @returns {number|null} per cent, or null with no portfolio value to divide by
+ */
+function valueShare(holdings, portfolioValue) {
+  if (!portfolioValue) return null;
+  return 100 * holdings.reduce((t, h) => t + (h.value ?? 0), 0) / portfolioValue;
+}
+
+/**
  * Put every weight on the same scale, whichever way the filer wrote them.
  *
  * Form B's percentage column is not consistent even inside one document: the
@@ -97,19 +112,19 @@ export function parseNumber(text, style = 'tr') {
  *
  * Deciding per cell would be wrong — a genuine 0.42% written without a sign
  * would be inflated to 42%. So the decision is made once, over the whole
- * document, and checked against the answer it has to produce: weights that
- * already sum to about 100 are per cent, and ones that sum to about 1 are
- * fractions. Only cells with no per-cent sign of their own are ever rescaled,
- * and if neither total is close enough to be convincing the figures are left
- * exactly as printed for the reconciliation to judge.
+ * document, and checked against the answer it has to produce: the total the
+ * values themselves come to (see `valueShare`). Only cells with no per-cent sign
+ * of their own are ever rescaled, and if rescaling gets no closer the figures
+ * are left exactly as printed for the reconciliation to judge.
  */
-function normaliseWeights(holdings) {
+function normaliseWeights(holdings, portfolioValue) {
   const loose = holdings.filter((h) => h.weight != null && !h.signed);
   if (loose.length) {
     const total = holdings.reduce((t, h) => t + (h.weight ?? 0), 0);
     const scaled = holdings.reduce(
       (t, h) => t + (h.weight == null ? 0 : h.signed ? h.weight : h.weight * 100), 0);
-    if (Math.abs(scaled - 100) < Math.abs(total - 100)) {
+    const expected = valueShare(holdings, portfolioValue) ?? 100;
+    if (Math.abs(scaled - expected) < Math.abs(total - expected)) {
       for (const h of loose) h.weight *= 100;
     }
   }
@@ -461,6 +476,25 @@ function readFormB(lines, table, fund, period) {
   const style = numberStyle(table.flatMap((r) => r.cells.map((c) => c.text)));
   const num = (t) => parseNumber(t, style);
   const near = (c, x) => x != null && Math.abs(c.x - x) < 45;
+  // The figure that belongs to a heading: in reach of it, and no nearer any
+  // other. Reach alone is not enough. These tables are laid out to fit their
+  // contents, and on a narrow one the headings are 40 apart: the nominal is then
+  // in reach of the value heading and the value in reach of the percentage, so
+  // taking the first match shifted every row and every TOPLAM by a column
+  // together, which reconciles perfectly.
+  const headings = [nominalX, valueX, pctX];
+  const figureAt = (figures, x) => figures
+    .filter((c) => near(c, x) && headings.every((o) => o == null || Math.abs(c.x - x) <= Math.abs(c.x - o)))
+    .sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0] ?? null;
+  // A complete row is read by order instead. Repo, money-market and deposit rows
+  // are set on columns of their own, up to 50 left of the headings, where the
+  // percentage can sit under the value's.
+  const figuresOf = (numeric) => {
+    const right = numeric.filter((c) => issuerX != null && c.x > issuerX + 10);
+    return right.length >= 3 && headings.every((x) => x != null)
+      ? right.slice(-3)
+      : headings.map((x) => figureAt(numeric, x));
+  };
 
   const holdings = [];
   const groups = [];
@@ -484,7 +518,7 @@ function readFormB(lines, table, fund, period) {
 
     if (/^\s*TOPLAM\b/i.test(text)) {
       flush();
-      const v = numeric.find((c) => near(c, valueX)) ?? numeric.at(-1);
+      const v = figureAt(numeric, valueX) ?? numeric.at(-1);
       groups.push({ group, subgroup: null, value: v ? num(v.text) : null, weight: null, members: pending });
       pending = 0;
       continue;
@@ -499,15 +533,13 @@ function readFormB(lines, table, fund, period) {
     }
     if (/^İhra..ı/i.test(text)) continue;
 
-    const value = numeric.find((c) => near(c, valueX));
+    const [nominalCell, value, pctCell] = figuresOf(numeric);
     if (value) {
       flush();
       const leadEnd = Math.min(issuerX ?? Infinity, isinX ?? Infinity);
       const lead = cells.filter((c) => !Number.isFinite(leadEnd) || c.x < leadEnd - 16);
       const code = lead.map((c) => c.text.trim()).join(' ').trim() || null;
       const isinCell = isinX != null ? cells.find((c) => near(c, isinX) && ISIN.test(c.text)) : null;
-      const pctCell = pctX != null ? numeric.find((c) => near(c, pctX)) : null;
-      const nominalCell = numeric.find((c) => near(c, nominalX));
       const isin = code && ISIN.test(code) ? ISIN.exec(code)[1] : null;
       current = {
         code,
@@ -526,7 +558,7 @@ function readFormB(lines, table, fund, period) {
         // Whether this row printed its own per-cent sign, which is what tells
         // a percentage from a fraction once the whole table is in.
         signed: pctCell ? /%\s*$/.test(pctCell.text) : false,
-        _name: cells.filter((c) => near(c, issuerX)).map((c) => c.text),
+        _name: cells.filter((c) => near(c, issuerX) && c !== nominalCell && c !== value).map((c) => c.text),
       };
       continue;
     }
@@ -547,7 +579,7 @@ function readFormB(lines, table, fund, period) {
     if (n != null) { portfolioValue = n; break; }
   }
 
-  return finish({ form: 'B', period, fund, portfolioValue, holdings: normaliseWeights(holdings), groups });
+  return finish({ form: 'B', period, fund, portfolioValue, holdings: normaliseWeights(holdings, portfolioValue), groups });
 }
 
 function finish({ form, period, fund, portfolioValue, holdings, groups }) {
@@ -708,6 +740,16 @@ export function check(report, { valueTolerance = 0.005 } = {}) {
   // Every portfolio weight together should be the whole portfolio. Once each
   // group has reconciled above, a shortfall here is the report's, not ours.
   const weightTotal = sum(report.holdings, (h) => h.weight);
+
+  // Subtotals cannot see a whole table read one column over: the rows and the
+  // TOPLAM shift together and still agree. In Form B the weights and the values
+  // are two readings of the same thing, so there they have to agree as well.
+  const expected = report.form === 'B' ? valueShare(report.holdings, report.portfolioValue) : null;
+  if (expected != null && Math.abs(weightTotal - expected) > 10) {
+    problems.push(
+      `Weights sum to ${weightTotal.toFixed(2)}% where the values come to ${expected.toFixed(2)}% of the portfolio`);
+  }
+
   if (report.holdings.length && Math.abs(weightTotal - 100) > 0.05 + 0.005 * report.holdings.length) {
     (problems.length ? problems : warnings).push(
       `Portfolio weights sum to ${weightTotal.toFixed(2)}%, not 100%`);

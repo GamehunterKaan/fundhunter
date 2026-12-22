@@ -26,11 +26,25 @@ import zlib from 'node:zlib';
 function indexObjects(buf) {
   const latin = buf.toString('latin1');
   const objs = new Map();
+  // The next occurrence of each keyword, remembered between objects. Most
+  // objects have no stream, so searching afresh from every one of them ran to
+  // the same distant keyword each time — quadratic in the size of the file, and
+  // the better part of a minute on the largest filings.
+  const next = (word) => {
+    let at = null;
+    return (from) => {
+      if (at === null || (at >= 0 && at < from)) at = latin.indexOf(word, from);
+      return at;
+    };
+  };
+  const nextEndobj = next('endobj');
+  const nextStream = next('stream');
+  const nextEndstream = next('endstream');
   for (const m of latin.matchAll(/(\d+)\s+0\s+obj\b/g)) {
     const num = Number(m[1]);
     const bodyAt = m.index + m[0].length;
-    const endAt = latin.indexOf('endobj', bodyAt);
-    const streamAt = latin.indexOf('stream', bodyAt);
+    const endAt = nextEndobj(bodyAt);
+    const streamAt = nextStream(bodyAt);
     const hasStream = streamAt >= 0 && (endAt < 0 || streamAt < endAt);
 
     const dict = latin.slice(bodyAt, hasStream ? streamAt : endAt < 0 ? bodyAt : endAt);
@@ -44,7 +58,7 @@ function indexObjects(buf) {
       // (or wrong, which happens) fall back to the endstream marker. The `\b`
       // matters: without it `/Length 123 0 R` backtracks into a literal 12.
       const len = /\/Length\s+(\d+)\b(?!\s+\d+\s+R)/.exec(dict);
-      const marker = latin.indexOf('endstream', start);
+      const marker = nextEndstream(start);
       let end = marker;
       if (len) {
         // A literal counts as right when endstream follows where it says the data
@@ -58,6 +72,18 @@ function indexObjects(buf) {
   }
   return objs;
 }
+
+/**
+ * The most a single stream may inflate to. The largest seen across two months of
+ * filings is 9MB, and deflate can expand a file a thousandfold.
+ */
+const MAX_STREAM_BYTES = 64 * 1024 * 1024;
+
+/**
+ * The most entries one character map may write. A two-byte code cannot name more
+ * characters than this, and the largest map seen has 384.
+ */
+const MAX_CMAP_ENTRIES = 0x10000;
 
 /**
  * An object's stream data, decoded according to its /Filter.
@@ -75,12 +101,14 @@ function decodeStream(obj) {
   const name = filter[1] ?? filter[2];
   if (name !== 'FlateDecode') return null;
   try {
-    return zlib.inflateSync(obj.stream);
+    return zlib.inflateSync(obj.stream, { maxOutputLength: MAX_STREAM_BYTES });
   } catch {
     // A truncated /Length is common enough to be worth retrying loosely: zlib
     // can still return what it decoded before running out.
     try {
-      return zlib.inflateSync(obj.stream, { finishFlush: zlib.constants.Z_SYNC_FLUSH });
+      return zlib.inflateSync(obj.stream, {
+        finishFlush: zlib.constants.Z_SYNC_FLUSH, maxOutputLength: MAX_STREAM_BYTES,
+      });
     } catch {
       return null;
     }
@@ -117,9 +145,14 @@ function parseCMap(text) {
   const first = range && /<([0-9A-Fa-f]+)>/.exec(range[1]);
   map.bytes = first ? Math.max(1, Math.ceil(first[1].length / 2)) : 1;
 
+  // Counted by writes rather than by size, so ranges that overlap cannot spend
+  // time without limit either.
+  let left = MAX_CMAP_ENTRIES;
+  const put = (code, text) => { if (left > 0) { left--; map.set(code, text); } };
+
   for (const block of text.matchAll(/beginbfchar([\s\S]*?)endbfchar/g)) {
     for (const e of block[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g)) {
-      map.set(hexToInt(e[1]), hexToString(e[2]));
+      put(hexToInt(e[1]), hexToString(e[2]));
     }
   }
   for (const block of text.matchAll(/beginbfrange([\s\S]*?)endbfrange/g)) {
@@ -130,13 +163,13 @@ function parseCMap(text) {
       const dst = hexToInt(e[3]);
       // A runaway range would balloon memory; real ones are small.
       if (hi - lo > 0xffff) continue;
-      for (let c = lo; c <= hi; c++) map.set(c, String.fromCharCode(dst + (c - lo)));
+      for (let c = lo; c <= hi && left > 0; c++) put(c, String.fromCharCode(dst + (c - lo)));
     }
     // <lo> <hi> [<d1> <d2> ...]
     for (const e of block[1].matchAll(/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[([\s\S]*?)\]/g)) {
       const lo = hexToInt(e[1]);
       let i = 0;
-      for (const d of e[3].matchAll(/<([0-9A-Fa-f]+)>/g)) map.set(lo + i++, hexToString(d[1]));
+      for (const d of e[3].matchAll(/<([0-9A-Fa-f]+)>/g)) put(lo + i++, hexToString(d[1]));
     }
   }
   return map;

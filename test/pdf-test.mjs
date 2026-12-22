@@ -140,3 +140,38 @@ test('streams are decoded by their filter, not by assumption', () => {
   assert.ok(maps.length >= 1);
   assert.ok(maps.every((m) => m.size > 0));
 });
+
+test('indexing a file with thousands of plain objects stays linear', () => {
+  // Every object without a stream used to be searched for one to the far end of
+  // the file. An 11MB filing took ten seconds and the worst ones minutes.
+  const plain = Array.from({ length: 40000 }, (_, i) => `${i + 10} 0 obj << /Kind /Plain /Pad (${'streaks '.repeat(8)}) >> endobj\n`);
+  const buf = Buffer.from('%PDF-1.4\n'
+    + '1 0 obj << /Type /Pages /Kids [2 0 R] /Count 1 >> endobj\n'
+    + '2 0 obj << /Type /Page /Parent 1 0 R /Contents 3 0 R >> endobj\n'
+    + plain.join('')
+    + '3 0 obj << >> stream\nBT /F1 12 Tf 72 700 Td (Still here) Tj ET\nendstream endobj\n%%EOF\n', 'latin1');
+  const started = performance.now();
+  assert.deepEqual(extractText(buf), ['Still here']);
+  // Took over a minute before; the limit is loose so a slow runner passes.
+  assert.ok(performance.now() - started < 3000, 'object scan is quadratic again');
+});
+
+test('a small file cannot expand without limit', () => {
+  const object = (n, dict, data) => Buffer.concat([
+    Buffer.from(`${n} 0 obj << ${dict} /Length ${data.length} >> stream\n`, 'latin1'),
+    data, Buffer.from('\nendstream endobj\n', 'latin1')]);
+
+  // Sixty ranges of 65,536 codes each: a few hundred bytes, 3.9M map entries.
+  const ranges = Array.from({ length: 60 }, (_, i) => {
+    const hi = (i + 1).toString(16).padStart(2, '0');
+    return `<${hi}0000> <${hi}ffff> <0000>`;
+  }).join('\n');
+  const cmap = zlib.deflateSync(`begincmap beginbfrange\n${ranges}\nendbfrange endcmap`);
+  const [map] = parseCMaps(Buffer.concat([Buffer.from('%PDF-1.4\n'), object(1, '/Filter /FlateDecode', cmap)]));
+  assert.ok(map.size <= 0x10000, `map grew to ${map.size} entries`);
+
+  // A stream that inflates past any real report is dropped, not decoded.
+  const bomb = zlib.deflateSync(Buffer.concat([Buffer.from('begincmap beginbfchar <41> <0041> endbfchar '), Buffer.alloc(65 * 1024 * 1024, 32)]));
+  assert.ok(bomb.length < 100000);
+  assert.deepEqual(parseCMaps(Buffer.concat([Buffer.from('%PDF-1.4\n'), object(1, '/Filter /FlateDecode', bomb)])), []);
+});

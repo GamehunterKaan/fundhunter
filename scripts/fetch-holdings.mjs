@@ -20,12 +20,13 @@
 // most days that is the whole universe skipped in a few seconds, which is what
 // makes this safe to run daily rather than by hand once a month.
 
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import process from 'node:process';
 
-import { KapClient, dueFor, RECHECK_AFTER_DAYS } from './lib/kap.mjs';
-import { parseReport, check, periodName } from './lib/portfolio.mjs';
+import { KapClient, dueFor, istanbulDay, reportPeriod, RECHECK_AFTER_DAYS } from './lib/kap.mjs';
+import { parseReport, check, periodMonth, periodName } from './lib/portfolio.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const DATA = path.join(ROOT, 'data');
@@ -43,18 +44,18 @@ const has = (name) => process.argv.includes(`--${name}`);
 /**
  * The days a month's reports were filed on.
  *
- * The deadline is the tenth of the following month and filings start a week or
- * so before it, so the window is walked day by day. That is not laziness: the
- * disclosure query caps at 2000 rows and its `page` field does nothing, so
- * narrowing by date is the only way to see everything.
+ * The deadline is the tenth of the following month, but reports keep arriving
+ * after it, so the whole of that month is walked — as far as it has happened.
+ * Day by day, because the disclosure query caps at 2000 rows and its `page`
+ * field does nothing, and so that each finished day is cached on its own.
  */
 function filingDays(month) {
   const [y, m] = month.split('-').map(Number);
-  const next = new Date(Date.UTC(y, m, 1));
+  const today = istanbulDay();
   const days = [];
-  for (let d = 1; d <= 20; d++) {
-    const at = new Date(next.getTime() + (d - 1) * 86400000);
-    days.push(at.toISOString().slice(0, 10));
+  for (let at = new Date(Date.UTC(y, m, 1)); at.getUTCMonth() === m % 12; at.setUTCDate(at.getUTCDate() + 1)) {
+    const day = at.toISOString().slice(0, 10);
+    if (day <= today) days.push(day);
   }
   return days;
 }
@@ -66,19 +67,72 @@ function kapDate(text) {
 }
 
 /**
- * What we already hold for a fund: which disclosure, and when it was filed.
+ * What we already hold: which disclosure each fund's file came from, and when it
+ * was filed.
  *
- * Read from the file the last run wrote rather than from a ledger kept beside
- * it. The filing IS the state — a second copy of it could go stale, and this one
- * cannot disagree with what the site is serving.
+ * Read from the files the last run wrote rather than from a ledger kept beside
+ * them. The filing IS the state — a second copy of it could go stale, and this
+ * one cannot disagree with what the site is serving.
+ *
+ * Exchange-traded funds are found under the ticker KAP lists them by as well as
+ * the TEFAS code their file is named for. Looking only for the file left every
+ * one of them unrecognised, and downloaded again on every run.
+ *
+ * @returns {Promise<Map<string, {disclosure: number|null, filedAt: Date|null}>>}
  */
-async function heldFiling(code) {
+async function heldFilings() {
+  const held = new Map();
+  const tickers = new Map();
+  let files = [];
   try {
-    const f = JSON.parse(await fs.readFile(path.join(OUT, `${code}.json`), 'utf8'));
-    return { disclosure: f.disclosure ?? null, filedAt: kapDate(f.publishedAt) };
+    files = (await fs.readdir(OUT)).filter((f) => f.endsWith('.json') && f !== 'index.json');
   } catch {
-    return null;
+    // Nothing written yet.
   }
+  for (const file of files) {
+    try {
+      const f = JSON.parse(await fs.readFile(path.join(OUT, file), 'utf8'));
+      const filing = { disclosure: f.disclosure ?? null, filedAt: kapDate(f.publishedAt) };
+      held.set(path.basename(file, '.json'), filing);
+      if (f.kapCode) tickers.set(f.kapCode, filing);
+    } catch {
+      // Unreadable is the same as not held: it is fetched again.
+    }
+  }
+  return new Map([...tickers, ...held]);
+}
+
+/**
+ * Which reader produced a result: a digest of the two files that do the reading.
+ *
+ * Computed rather than a number to remember to raise, so a fix to the parser
+ * always gets its second look at the filings the old one could not read.
+ */
+async function parserVersion() {
+  const hash = crypto.createHash('sha1');
+  for (const file of ['pdf.mjs', 'portfolio.mjs']) {
+    hash.update(await fs.readFile(path.join(import.meta.dirname, 'lib', file)));
+  }
+  return hash.digest('hex').slice(0, 12);
+}
+
+/**
+ * The filings of this month that this same parser has already failed to read,
+ * by disclosure id, with the reason.
+ *
+ * A filing never changes once published and neither does the outcome, yet with
+ * no file to show for it each one was downloaded again every day — some 400 of
+ * them, for hours. Only failures to READ are kept here; a download that failed
+ * is always worth another try.
+ */
+async function knownFailures(month, parser) {
+  try {
+    const { unreadable } = JSON.parse(await fs.readFile(path.join(OUT, 'index.json'), 'utf8'));
+    if (unreadable?.month === month && unreadable.parser === parser) return unreadable.disclosures;
+  } catch {
+    // No index yet.
+  }
+  return {};
 }
 
 /** The month before `month`, as YYYY-MM. */
@@ -112,7 +166,17 @@ const positionKey = (holding) =>
  */
 async function previousReader(kap, month, universe) {
   console.log(`Indexing ${month} filings to compare against…`);
-  const reports = await kap.latestReports(filingDays(month));
+  let reports;
+  try {
+    reports = await kap.latestReports(filingDays(month), month);
+  } catch (err) {
+    // Losing the comparison is not losing the run.
+    console.warn(`! could not list ${month} filings (${err.message}) — no comparison this run\n`);
+    return null;
+  }
+  // By now every fund has filed for this month, so an empty list means the query
+  // has stopped matching rather than that there is nothing to find.
+  if (!reports.size) console.warn(`! KAP lists no ${month} report at all — has PORTFOLIO_SUBJECT_ID changed?`);
   console.log(`  ${reports.size} funds filed one\n`);
 
   const cache = new Map();
@@ -135,7 +199,7 @@ async function previousReader(kap, month, universe) {
         if (earlier?.attachmentCount) {
           const pdf = await kap.reportPdf(earlier.disclosureIndex);
           const parsed = pdf ? parseReport(pdf) : null;
-          if (parsed && !parsed.empty && check(parsed).ok
+          if (parsed && !parsed.empty && check(parsed).ok && !wrongMonth(earlier, parsed, month)
             && resolveCode(earlier, parsed, universe) === code) {
             // Summed, not assigned: a filing splits one holding over several
             // rows and the fund's weight in it is the total.
@@ -192,7 +256,7 @@ async function main() {
   const previous = compare ? await previousReader(kap, compare, universe) : null;
 
   console.log(`Looking for ${month} portfolio reports…`);
-  const reports = await kap.latestReports(filingDays(month));
+  const reports = await kap.latestReports(filingDays(month), month);
   console.log(`  ${reports.size} funds filed one`);
 
   // KAP does not always use TEFAS's code. Exchange-traded funds are listed under
@@ -219,6 +283,10 @@ async function main() {
   const now = new Date();
   const reasons = new Map();
   const failures = [];
+  const held = await heldFilings();
+  const parser = await parserVersion();
+  const unreadable = await knownFailures(month, parser);
+  let remembered = 0;
   let done = 0;
 
   for (const r of targets) {
@@ -226,7 +294,7 @@ async function main() {
     try {
       // Before anything is downloaded: most of the universe has nothing new to
       // say on most days, and asking anyway is the whole cost of the run.
-      const why = force ? null : dueFor(await heldFiling(r.fundCode), r, now);
+      const why = force ? null : dueFor(held.get(r.fundCode), r, now);
       if (why) {
         stats.fresh++;
         if (++done % 50 === 0) console.log(`  …${done}/${targets.length}`);
@@ -234,6 +302,9 @@ async function main() {
       }
       if (!r.attachmentCount) {
         outcome = ['failed', 'Disclosure has no attachment'];
+      } else if (!force && unreadable[r.disclosureIndex]) {
+        remembered++;
+        outcome = ['failed', unreadable[r.disclosureIndex]];
       } else {
         const pdf = await kap.reportPdf(r.disclosureIndex);
         outcome = pdf ? await handle(r, pdf) : ['failed', 'Attachment could not be downloaded'];
@@ -251,7 +322,7 @@ async function main() {
     if (++done % 50 === 0) console.log(`  …${done}/${targets.length}`);
   }
 
-  if (!reportOnly) await writeIndex(month, stats);
+  if (!reportOnly) await writeIndex(month, stats, { month, parser, disclosures: unreadable });
 
   console.log(`\n=== ${month} ===`);
   console.log(`funds covered      : ${targets.length}`);
@@ -259,7 +330,8 @@ async function main() {
   console.log(`  flagged          : ${stats.flagged} — parsed cleanly, report's own totals disagree`);
   if (compare) console.log(`  compared to ${compare}: ${stats.compared} funds`);
   console.log(`not held           : ${stats.empty} funds hold nothing`);
-  console.log(`could not read     : ${stats.failed}`);
+  console.log(`could not read     : ${stats.failed}` +
+    (remembered ? ` (${remembered} known from an earlier run, not asked for again)` : ''));
   if (stats.fresh) {
     console.log(`up to date, not asked for: ${stats.fresh} of ${targets.length} ` +
       `(a filing is left alone for ${RECHECK_AFTER_DAYS} days)`);
@@ -279,7 +351,12 @@ async function main() {
     const parsed = parseReport(pdf);
     const verdict = check(parsed);
     if (parsed.empty) return ['empty', parsed.problems[0]];
-    if (!verdict.ok) return ['failed', verdict.problems[0]];
+    if (!verdict.ok) {
+      unreadable[row.disclosureIndex] = verdict.problems[0];
+      return ['failed', verdict.problems[0]];
+    }
+    delete unreadable[row.disclosureIndex];
+    if (wrongMonth(row, parsed, month)) return ['skipped', `Covers ${parsed.period}, not the month asked for`];
 
     const code = resolveCode(row, parsed, universe);
     if (!code) return ['skipped', 'Not a fund we cover'];
@@ -294,6 +371,17 @@ async function main() {
     }
     return ['ok', null];
   }
+}
+
+/**
+ * Whether a filing is on some month other than the one asked for.
+ *
+ * KAP's listing settles that before anything is downloaded, except for the odd
+ * filing it lists under no period. Those are taken at their own word, and given
+ * the benefit of the doubt when they do not say either.
+ */
+function wrongMonth(row, parsed, month) {
+  return !reportPeriod(row) && (periodMonth(parsed.period) ?? month) !== month;
 }
 
 /**
@@ -388,11 +476,12 @@ async function write(code, row, parsed, verdict, month, prior = null) {
 /**
  * A manifest of which funds have holdings, and what the run achieved.
  *
- * Nothing reads it yet — the fund page simply asks for its own file and copes
- * with a miss. It is written so coverage is visible in the repository rather
- * than only in a terminal that has since scrolled away.
+ * The site does not read it — the fund page simply asks for its own file and
+ * copes with a miss. It is written so coverage is visible in the repository
+ * rather than only in a terminal that has since scrolled away, and so the next
+ * run knows which filings this one could not read.
  */
-async function writeIndex(month, stats) {
+async function writeIndex(month, stats, unreadable) {
   let files = [];
   try {
     files = (await fs.readdir(OUT)).filter((f) => f.endsWith('.json') && f !== 'index.json');
@@ -402,7 +491,7 @@ async function writeIndex(month, stats) {
   const codes = files.map((f) => f.replace(/\.json$/, '')).sort();
   await fs.writeFile(
     path.join(OUT, 'index.json'),
-    JSON.stringify({ month, updated: new Date().toISOString().slice(0, 10), count: codes.length, stats, codes }, null, 1));
+    JSON.stringify({ month, updated: new Date().toISOString().slice(0, 10), count: codes.length, stats, codes, unreadable }, null, 1));
 }
 
 await main();
