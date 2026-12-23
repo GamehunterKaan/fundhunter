@@ -4,18 +4,18 @@
  "name": "GRL-QNB Portföy Agresif Serbest Fon",
  "period": "Aralık-2026",
  "prevPeriod": "2026-10",
- "publishedAt": "16.12.2026 11:46:04",
- "disclosure": 1712226,
+ "publishedAt": "23.12.2026 08:47:22",
+ "disclosure": 1715476,
  "form": "A",
- "portfolioValue": 70108976.59,
- "netAssetValue": 81869977.36,
+ "portfolioValue": 69460016.73,
+ "netAssetValue": 81219022.68,
  "warnings": [
-  "Portfolio weights sum to 68.60%, not 100%"
+  "Portfolio weights sum to 69.82%, not 100%"
  ],
  "holdings": [
   {
-   "code": "TRT081128T15",
-   "isin": "TRT081128T15",
+   "code": "TRT210427T18",
+   "isin": "TRT210427T18",
    "ref": null,
    "name": "HAZİNE",
    "currency": "TL",
@@ -23,7 +23,7 @@
    "subgroup": null,
    "nominal": 17054479.18,
    "value": 17054479.18,
-   "weight": 24.32,
+   "weight": 24.55,
    "prevWeight": null
   },
   {
@@ -34,10 +34,10 @@
    "currency": null,
    "group": "TPP",
    "subgroup": null,
-   "nominal": 19062.54,
-   "value": 19062.54,
-   "weight": 0.03,
-   "prevWeight": null
+   "nominal": 143463.08,
+   "value": 143463.08,
+   "weight": 0.21,
+   "prevWeight": 0.9
   },
   {
    "code": "F_XU0301226",
@@ -48,12 +48,25 @@
    "group": "Uzun",
    "subgroup": null,
    "nominal": 74,
-   "value": 10209780,
+   "value": 10411800,
    "weight": 0,
    "prevWeight": 0
   },
   {
-   "code": "MYMZ6",
+   "code": "F_XAUUSD1226",
+   "isin": "TRVXIST05OK7",
+   "ref": null,
+   "name": null,
+   "currency": "USD",
+   "group": "Uzun",
+   "subgroup": null,
+   "nominal": 26,
+   "value": 4853639.25,
+   "weight": 0,
+   "prevWeight": null
+  },
+  {
+   "code": "MYMH7",
    "isin": null,
    "ref": null,
    "name": null,
@@ -61,7 +74,7 @@
    "group": "Uzun",
    "subgroup": null,
    "nominal": 5,
-   "value": 0.03,
+   "value": 0.05,
    "weight": 0,
    "prevWeight": null
   },
@@ -92,7 +105,7 @@
    "prevWeight": null
   },
   {
-   "code": "ZNH7",
+   "code": "ZMF7",
    "isin": null,
    "ref": null,
    "name": null,
@@ -100,7 +113,46 @@
    "group": "Uzun",
    "subgroup": null,
    "nominal": 3,
-   "value": 0.15,
+   "value": 0.06,
+   "weight": 0,
+   "prevWeight": null
+  },
+  {
+   "code": "ZNH7",
+   "isin": null,
+   "ref": null,
+   "name": null,
+   "currency": "USD",
+   "group": "Uzun",
+   "subgroup": null,
+   "nominal": 5,
+   "value": 0.01,
+   "weight": 0,
+   "prevWeight": null
+  },
+  {
+   "code": "ZTH7",
+   "isin": null,
+   "ref": null,
+   "name": null,
+   "currency": "USD",
+   "group": "Uzun",
+   "subgroup": null,
+   "nominal": 1,
+   "value": 0.01,
+   "weight": 0,
+   "prevWeight": null
+  },
+  {
+   "code": "F_XAGUSD1226",
+   "isin": "TRVXIST05OI1",
+   "ref": null,
+   "name": null,
+   "currency": "USD",
+   "group": "Kısa",
+   "subgroup": null,
+   "nominal": 140,
+   "value": 3041119.65,
    "weight": 0,
    "prevWeight": null
   },
@@ -118,17 +170,43 @@
    "prevWeight": null
   },
   {
-   "code": "MNQZ6",
+   "code": "MNQH7",
+   "isin": null,
+   "ref": null,
+   "name": "KURUM",
+   "currency": "USD",
+   "group": "Kısa",
+   "subgroup": null,
+   "nominal": 2,
+   "value": 0.02,
+   "weight": 0,
+   "prevWeight": null
+  },
+  {
+   "code": "QIF7",
    "isin": null,
    "ref": null,
    "name": null,
    "currency": "USD",
    "group": "Kısa",
    "subgroup": null,
-   "nominal": 2,
-   "value": 0.1,
+   "nominal": 1,
+   "value": 0.02,
    "weight": 0,
-   "prevWeight": 0
+   "prevWeight": null
+  },
+  {
+   "code": "ZLF7",
+   "isin": null,
+   "ref": null,
+   "name": null,
+   "currency": "USD",
+   "group": "Kısa",
+   "subgroup": null,
+   "nominal": 3,
+   "value": 0.06,
+   "weight": 0,
+   "prevWeight": null
   },
   {
    "code": "VIOP Nakit Teminatı",
@@ -138,10 +216,10 @@
    "currency": null,
    "group": "VIOP Nakit Teminatı",
    "subgroup": null,
-   "nominal": 26428564.4,
-   "value": 26428564.4,
-   "weight": 37.7,
-   "prevWeight": 51.64
+   "nominal": 26773196.65,
+   "value": 26773196.65,
+   "weight": 38.54,
+   "prevWeight": 48.74
   },
   {
    "code": "VIOP USD Nakit",
@@ -151,10 +229,10 @@
    "currency": null,
    "group": "VIOP USD Nakit Teminatı",
    "subgroup": null,
-   "nominal": 440231.51,
-   "value": 22460083.36,
-   "weight": 0.63,
-   "prevWeight": 0.78
+   "nominal": 417230.07,
+   "value": 21375447.5,
+   "weight": 0.6,
+   "prevWeight": 0.9
   },
   {
    "code": "XLV",
@@ -165,7 +243,7 @@
    "group": "DİĞER",
    "subgroup": "Borsa Y.Fonu Yabancı",
    "nominal": 452,
-   "value": 4146787.11,
+   "value": 4113430.32,
    "weight": 5.92,
    "prevWeight": null
   },
@@ -177,8 +255,8 @@
    "currency": "USD",
    "group": "DİĞER",
    "subgroup": "Döviz",
-   "nominal": 675175.3,
-   "value": 34446633.6,
+   "nominal": 652173.86,
+   "value": 33412040.76,
    "weight": 0,
    "prevWeight": 0
   }
