@@ -80,6 +80,9 @@ data/               committed output of the daily cron
   holdings/<CODE>.json  individual positions, from the monthly KAP filing, each
                         with what it weighed the month before
   holdings/index.json   which funds have holdings, and the coverage figures
+  weights/<MONTH>.json  one compact copy of every filing period, to compare the
+                        next one against
+  logos/                a company's mark for a share, its manager's for a fund
 
 The universe is what a saver can actually buy: pension (EMK) funds were dropped
 because you cannot buy one directly — a BES contract with its provider is the only
@@ -97,6 +100,10 @@ scripts/
   fetch-stocks.mjs      every Borsa Istanbul share, its figures and a year of
                         prices → data/stocks.json + data/stocks/
   fetch-crashes.mjs     fund prices at both ends of every BIST fall → crashes.json
+  fetch-cpi.mjs         Turkish consumer prices → data/cpi.json
+  fetch-logos.mjs       the mark beside a code → data/logos/
+  archive-weights.mjs   keeps each filing period → data/weights/
+  check-freshness.mjs   is the live site as new as its sources
   serve.mjs             local static server
   lib/tefas.mjs         TEFAS API client (retry, throttle, disk cache)
   lib/kap.mjs           KAP disclosure client (finds and downloads the filings)
@@ -112,11 +119,11 @@ test/               node:test suites over core.js and analytics.js
 
 ```bash
 npm test              # 576 tests, no dependencies
-npm run build:data    # all five stages in order
+npm run build:data    # all eight stages in order
 npm run serve         # http://localhost:8080
 ```
 
-The five data stages must run in order — the falls need the benchmarks, the
+The eight data stages must run in order — the falls need the benchmarks, the
 sectors need the holdings, and analytics needs all of them. A cold `fetch-tefas`
 takes ~30 minutes; with `.cache/` warm it is seconds.
 
@@ -130,7 +137,7 @@ work out which positions grew, shrank or are new:
 ```bash
 npm run fetch:holdings              # last month, every fund
 node scripts/fetch-holdings.mjs --month 2026-07 --report   # coverage, writes nothing
-node scripts/fetch-holdings.mjs --codes TLY,HVZ            # a couple of funds
+node scripts/fetch-holdings.mjs --codes AK3,HVZ            # a couple of funds
 node scripts/fetch-holdings.mjs --no-previous               # skip the comparison month
 ```
 
@@ -201,7 +208,7 @@ Numbers there are Turkish-formatted strings — `"2,04"` means 2.04.
 
 TEFAS's published returns are preferred over ones computed from the price series,
 because they are what the site itself displays. They do differ: TEFAS reports
-684.94% for TLY over one year where our series gives 779.65%.
+−13.37% for ILK over one year where our series gives −3.62%.
 
 Things learned the hard way, all handled in the client:
 
@@ -339,7 +346,7 @@ upper-case one, which cost the net asset value across a whole template.
 
 ---
 
-## Three jobs, three cadences
+## Three jobs, three cadences, and a watchdog
 
 The data is refreshed by GitHub Actions and committed as JSON. Not by one job:
 the work divides on how often it can possibly change.
@@ -349,8 +356,9 @@ the work divides on how often it can possibly change.
 | `prices.yml` | 06:30 and 11:15 UTC Mon–Sat, 16:30 Mon–Fri | NAVs, what each fund holds by asset class, benchmarks, the share index |
 | `holdings.yml` | daily, 10:00 UTC | the KAP portfolio reports that are due — usually none |
 | `crashes.yml` | Sundays | what every fund did through BIST's falls, and the consumer price index |
+| `freshness.yml` | every 15 minutes | compares the live site with TEFAS and TradingView, and re-runs whichever job is behind |
 
-They share one `concurrency` group, because each ends with a `build-analytics`
+The three that build data share one `concurrency` group, because each ends with a `build-analytics`
 pass that rewrites `funds.json`. The group queues every waiting run
 (`queue: max`); by default a second arrival cancels the first, and prices runs
 were lost that way. The commit-and-push step is a composite action they all call.
@@ -381,7 +389,7 @@ a day spent re-learning the same past.
 ### Why the holdings job can run daily at all
 
 A KAP portfolio report is monthly, and the deadline is the tenth of the following
-month. Asking 880 funds for a PDF and parsing each one takes hours against KAP's
+month. Asking a thousand funds for a PDF and parsing each one takes hours against KAP's
 throttle, which is why this used to be run by hand.
 
 It is not run by hand any more, because **a fund is only asked for a report when
@@ -476,8 +484,8 @@ colour with an arrow glyph so colour is never the only carrier of meaning.
 
 ## Quality scoring
 
-Only **349 of 1,991 funds (17.5%) beat cash** over the past year, after tax. The
-median equity fund returned 28.2% and the median bond fund 23.6%, against 47.8%
+Only **201 of 1,891 funds (10.6%) beat cash** over the past year, after tax. The
+median equity fund returned 5.3% and the median bond fund 21.4%, against 44.6%
 for money-market funds. Any ranking that does not put that hurdle front and
 centre would be flattering nonsense, so the money market is the benchmark
 everything is measured against.
@@ -490,8 +498,8 @@ beats peers, contained drawdown, short history, small fund.
 Two rules keep that comparison honest, and both started as bugs:
 
 - **The hurdle matches the horizon.** `meta.cashReturns` holds a money-market
-  return per window — 3.48% over a month, 10.45% over three, 47.80% over a year.
-  Subtracting the annual figure from a three-month fund return is a 37-point
+  return per window — 2.80% over a month, 8.73% over three, 44.64% over a year.
+  Subtracting the annual figure from a three-month fund return is a 36-point
   error on every row, so `cashReturnFor` returns null rather than substitute the
   wrong window, and the ranking blanks instead of lying.
 - **The gap is in percentage points, not per cent.** A fund on 52% against a
@@ -502,23 +510,23 @@ The horizon control drives all of it at once: the return column, the hurdle, the
 ranking and the sort. `HORIZONS` in `core.js` is the only list of windows, and a
 test asserts each one has a label, a sort string and a matching sort accessor.
 
-### Three and five years, from a one-year price series
+### Three and five years, from a shorter price series
 
 Seven windows are offered, and the last two do not come from our own data. The
-history on disk is a year deep, so `returnForHorizon` refuses a three-year
+history on disk starts in August 2025, so `returnForHorizon` refuses a three-year
 question asked of it — but TEFAS publishes 3y and 5y returns per fund, and those
 were already sitting in `funds.json` unused.
 
-They are reported for **1,187 and 622 funds** of 2,068; TEFAS returns null for
+They are reported for **1,215 and 671 funds** of 2,016; TEFAS returns null for
 the rest, and that null is the honest signal that a fund was not there for the
 window. Those funds show nothing, sort last rather than at zero, and are not
 ranked at all — `scoreFund` returns null rather than invent an excess.
 
 The hurdle needed a second source. The money-market index the shorter windows use
-is chained from the same year-deep history, so it cannot reach three years. For
+is chained from the same short history, so it cannot reach three years. For
 the long windows the hurdle is instead the **median published return of the
-money-market funds themselves** — 254.4% over three years across 47 of them,
-420.6% over five across 33.
+money-market funds themselves** — 253.1% over three years across 46 of them,
+457.4% over five across 36.
 
 That is a different measurement of the same quantity, not one window's figure
 standing in for another's, which is the line `cashReturnFor` holds. It is only
@@ -526,19 +534,18 @@ reasonable because the two agree where they overlap:
 
 | | m1 | m3 | m6 | ytd | y1 |
 |---|---|---|---|---|---|
-| size-weighted index | 3.40 | 10.93 | 21.73 | 29.21 | 47.86 |
-| median of published | 3.38 | 9.91 | 20.78 | 28.13 | 46.70 |
+| size-weighted index | 2.80 | 8.73 | 19.60 | 44.34 | 44.64 |
+| median of published | 2.99 | 9.10 | 19.92 | 43.89 | 44.46 |
 
-At most 1.16 points apart, the median running consistently under because the
-index is weighted toward the largest and cheapest funds. `meta.cashBasis` records
+At most 0.45 points apart, and on neither side consistently. `meta.cashBasis` records
 which source each window used and over how many funds, and the preferences panel
 says so on screen rather than leaving the reader to assume one method throughout.
 
 Below ten money-market funds a median is not a hurdle worth quoting, and the
 window simply has none.
 
-One thing the long windows do **not** buy: a longer chart. The price series is
-still a year deep, so a five-year *return* is available and a five-year *line* is
+One thing the long windows do **not** buy: a longer chart. The price series
+starts in August 2025, so a five-year *return* is available and a five-year *line* is
 not.
 
 Peers are derived from **what a fund actually holds**, not TEFAS's umbrella
@@ -551,8 +558,8 @@ them as assumptions and lets you override them.
 
 ### Leverage
 
-**82 of 2,062 funds hold more than they own**, 14 of them past 2× and the largest
-at 10.6×. There is a filter for them and a chip on the fund page carrying the
+**11 of 2,014 funds hold more than they own**, none of them past 2× and the
+largest at 1.86×. There is a filter for them and a chip on the fund page carrying the
 multiple, because leverage multiplies the losses as well as the gains and a saver
 comparing returns deserves to know which ones came geared.
 
@@ -565,15 +572,15 @@ exposure.
 Two things about that choice:
 
 - **TEFAS rather than the KAP filings**, even though the filings are richer. The
-  composition covers all 2,062 funds instead of the 874 whose filing could be
-  read, and a filing lists gross buys and sells rather than a netted position —
+  composition covers 2,014 of the 2,016 funds instead of the 979 whose filing
+  could be read, and a filing lists gross buys and sells rather than a netted position —
   summing its positive weights counts a share bought and sold twice, reading one
   fund as 389% gross against 106% here.
 - **Derivative leverage is not in the figure**, and the tooltip says so. A futures
   position's weight is stated against the portfolio's value rather than the
   contract's size, so a fund can run large index exposure through VİOP and still
-  report 1.0×. The filings do show the cash posted as margin — 6 funds have more
-  than half their portfolio sitting at the derivatives exchange as collateral —
+  report 1.0×. The cash posted as margin does show — TEFAS puts
+  26 funds at more than half their portfolio in futures collateral —
   which is a signal but not a multiple, and inferring one from a margin rate would
   be guessing.
 
@@ -597,26 +604,25 @@ the last three years. Ten of them:
 
 | From | To | Days | BIST 100 | Money market | Funds priced |
 |---|---|---|---|---|---|
-| 3 Oct 2023 | 20 Oct 2023 | 17 | −11.8% | +1.8% | 1,180 |
-| 27 Nov 2023 | 27 Dec 2023 | 30 | −10.5% | +3.3% | 1,218 |
-| 22 Jul 2024 | 26 Aug 2024 | 35 | −14.4% | +4.8% | 1,413 |
-| 2 Sep 2024 | 5 Nov 2024 | 64 | −14.8% | +8.8% | 1,451 |
-| 17 Mar 2025 | 21 Mar 2025 | 4 | −16.7% | +0.6% | 1,615 |
-| 26 Aug 2025 | 12 Sep 2025 | 17 | −10.0% | +2.1% | 1,803 |
-| 22 Sep 2025 | 17 Oct 2025 | 25 | −11.0% | +3.0% | 1,820 |
-| 16 Feb 2026 | 30 Mar 2026 | 42 | −12.0% | +4.2% | 1,945 |
-| 11 May 2026 | 21 May 2026 | 10 | −13.0% | +1.0% | 1,972 |
-| 18 Jun 2026 | 30 Jul 2026 | 42 | −10.4% | +4.6% | 1,986 |
+| 22 Jul 2024 | 26 Aug 2024 | 35 | −14.4% | +4.8% | 1,394 |
+| 2 Sep 2024 | 5 Nov 2024 | 64 | −14.8% | +8.8% | 1,432 |
+| 17 Mar 2025 | 21 Mar 2025 | 4 | −16.7% | +0.6% | 1,595 |
+| 26 Aug 2025 | 12 Sep 2025 | 17 | −10.0% | +2.1% | 1,781 |
+| 22 Sep 2025 | 17 Oct 2025 | 25 | −11.0% | +3.0% | 1,801 |
+| 16 Feb 2026 | 30 Mar 2026 | 42 | −12.0% | +4.2% | 1,927 |
+| 11 May 2026 | 21 May 2026 | 10 | −13.0% | +1.0% | 1,956 |
+| 18 Jun 2026 | 30 Jul 2026 | 42 | −10.4% | +4.6% | 1,972 |
+| 28 Aug 2026 | 30 Oct 2026 | 63 | −26.5% | +6.3% | 1,947 |
+| 13 Nov 2026 | 25 Nov 2026 | 12 | −10.0% | +0.9% | 1,841 |
 
 This is **not** the textbook drawdown, which runs from a peak until that peak is
 regained. That definition merges separate crashes into one long underwater
 stretch: BIST's July 2024 high was not reclaimed until August 2025, which
-swallows the March 2025 crash — the deepest of the three years, and the one
-everybody remembers — whole. Here a fall ends when the index rebounds 5% off its
+swallows the March 2025 crash — 17% in four days — whole. Here a fall ends when the index rebounds 5% off its
 low, and the next high is measured from there.
 
-Three years rather than five because coverage is what limits it: 1,184 of 2,063
-funds have three years of history and only 620 have five, so a longer window
+Three years rather than five because coverage is what limits it: 1,215 of 2,016
+funds have three years of history and only 671 have five, so a longer window
 would score most funds on the recent falls anyway while making the few old funds'
 figures incomparable with everyone else's.
 
@@ -639,8 +645,8 @@ aligning on the next print 0.9.
 whole scale is readable: 100 means they came through no worse off than if the
 money had sat in a money-market fund, 0 means they took the index's hit in full,
 above 100 means the fund made money the market did not, below 0 means it fell
-further. Six BIST 30 index trackers land at 1, 2, 2, 3, 4 and 5 — which is the
-calibration check, since tracking the index is exactly what avoiding none of its
+further. The eight BIST 30 index trackers that lived through all ten land at 1, 2,
+2, 3, 4, 5, 6 and 8 — which is the calibration check, since tracking the index is exactly what avoiding none of its
 fall looks like.
 
 Two choices carry the measure.
@@ -649,25 +655,26 @@ Two choices carry the measure.
   refinement. These windows run up to two months and deposit rates alone add
   several per cent over one, so on raw returns a fund holding nothing but repo
   reads as having defended the portfolio brilliantly. İş Portföy's money-market
-  fund scores 129 on raw returns and exactly 100 once the rate is off — and 100
+  fund scores 126 on raw returns and exactly 100 once the rate is off — and 100
   is the right answer, because holding a money-market fund is precisely what it
   did. Each fall carries its own rate: the median of what TRY money-market
   funds returned between the same two prices, since the `mmf` series in
   `benchmarks.jsonl` only spans the year of daily history the site publishes.
 - **The headline is the median fall, not the compounded one.** Compounding lets a
-  single extraordinary window carry the score. Hedef Portföy Doğu gained 160%
-  across the ten falls taken together, which divided into the index's loss reads
-  as 297 — a fund that looks like it defended superbly. It fell in six of the
-  ten, by as much as 21%, and its median fall is 65: below the 88 the median fund
-  managed. The median says what a fund usually does when the market falls.
+  single extraordinary window carry the score. AES, an oil fund, gained
+  130% across the ten falls taken together, which divided into the index's loss
+  reads as 172 — a fund that looks like it defended superbly. Two of the ten did
+  that, +54% and +32%; it fell in three others, and its median fall is 103. The
+  median says what a fund usually does when the market falls.
 
 Two things it does not say, both of which the page states rather than buries:
 
 - It **rewards not being in the market almost as much as it rewards defending
-  well**. A money-market fund scores exactly 100 every time, because it does. The
-  top of the ranking is gold funds and money-market funds, and it should be.
-- A median says **nothing about the worst case**. A fund can sit at 172 and still
-  have lost 23% in a single fall — Tera Portföy Birinci does — so the worst fall
+  well**. A money-market fund scores exactly 100 every time, because it does. Three
+  quarters of the funds at 100 or above are cash and conservative funds, and they
+  should be.
+- A median says **nothing about the worst case**. A fund can sit at 134 and still
+  have lost 96% in a single fall — Atlas Portföy Serbest does — so the worst fall
   is returned beside the score and shown in the same row, everywhere.
 
 ### Two ways the data lies, and what is done about it
@@ -689,9 +696,9 @@ Two things it does not say, both of which the page states rather than buries:
 
 ### Coverage
 
-**2,008 of 2,063 funds are measured**, 99.7% of the industry's money, and 1,116
-of them lived through all ten falls. The median fund was spared 88% of the fall;
-367 came through without losing value at all, which is what the "held their value
+**1,974 of 2,016 funds are measured**, 99.5% of the industry's money, and 1,242
+of them lived through all ten falls. The median fund was spared 85% of the fall;
+321 came through without losing value at all, which is what the "held their value
 through the falls" filter selects — the threshold is 100 because that is exactly
 where the fund's own return crosses zero, not a taste dressed up as a number.
 
@@ -719,11 +726,11 @@ read.
 same feed [quotes.js](quotes.js) already prices these shares from — for the
 sector, the industry and the trailing dividend yield of every listing. One
 request covers the whole Turkish market; the foreign names are asked for by
-ticker, read out of the filings. 1,415 listings, 58KB, and the browser never
+ticker, read out of the filings. 1,497 listings, 62KB, and the browser never
 downloads it.
 
-**The grouping into themes is ours.** 102 industries appear in Turkish funds'
-holdings and a filter with 102 entries is not a filter, so
+**The grouping into themes is ours.** 130 industries are mapped for what Turkish
+funds hold and a filter with 130 entries is not a filter, so
 [taxonomy.mjs](scripts/lib/taxonomy.mjs) maps them onto nineteen. Every industry
 belongs to exactly one theme — overlapping themes would let a fund's exposures
 add up past its own equity sleeve, and "40% banks, 55% finance" invites the
@@ -736,12 +743,12 @@ riot-control vehicles, and both are filed under road transport. Somebody
 filtering for savunma sanayi and not finding Otokar would conclude the filter is
 broken. Every other assignment is the exchange's own.
 
-**Exchange-traded funds carry no theme.** An ETF is not a company; there are 180
+**Exchange-traded funds carry no theme.** An ETF is not a company; there are 190
 distinct ones in the holdings, and guessing which is which would be curation
-dressed as data. Nine tenths of that money is in precious-metal ETFs — SLV, GLD,
-GMSTR — which the asset-class composition already shows as metals.
+dressed as data. Three quarters of that money is in precious-metal ETFs — GMSTR,
+GLD, ISGLK, SLV — which the asset-class composition already shows as metals.
 
-97.5% of the share weight in a readable filing resolves to a theme.
+97.3% of the share weight in a readable filing resolves to a theme.
 
 ### What the numbers mean
 
@@ -757,7 +764,7 @@ times what the fund has in it. Two things it is not:
 - It is **not the yield of the shares.** A fund that is 30% equity in companies
   yielding 5% shows 1.5%, because that is what the fund earns.
 
-The reference beside it is BIST 100's own cap-weighted yield, **1.49%**, and it
+The reference beside it is BIST 100's own cap-weighted yield, **2.24%**, and it
 is offered as one of the filter's steps because "more than the market pays" is
 the only threshold here that is not somebody's taste.
 
@@ -768,26 +775,26 @@ after a theme are the test:
 
 | Fund | Named | Measured |
 |---|---|---|
-| IJC | İş Portföy **Yarı İletken** Teknolojileri | 60.8% semiconductors — top of the list |
-| IEV | İş Portföy **Havacılık ve Savunma** Teknolojileri | 62.9% defence — top of the list |
-| SSS | Yapı Kredi **Savunma Sanayii** Şirketleri Endeksi | 25.3% defence |
-| YLY | Yapı Kredi **Kar Payı Ödeyen** Hisse Senedi | 6.65% yield — top of the list |
-| PTO | Pardus **Temettü Ödeyen** Şirketler | 3.98% yield |
+| IJC | İş Portföy **Yarı İletken** Teknolojileri | 65.5% semiconductors — top of the list |
+| IEV | İş Portföy **Havacılık ve Savunma** Teknolojileri | 79.4% defence — top of the list |
+| SSS | Yapı Kredi **Savunma Sanayii** Şirketleri Endeksi | 26.7% defence |
+| YLY | Yapı Kredi **Kar Payı Ödeyen** Hisse Senedi | 6.72% yield — second on the list |
+| PTO | Pardus **Temettü Ödeyen** Şirketler | 4.41% yield — seventh |
 
-Every dividend-named fund whose filing can be read is in the top handful by
-yield, and no fund is named for a theme it does not hold.
+Twelve of the thirteen dividend-named funds whose filing can be read are in the
+top sixth of the 542 by yield.
 
 The share threshold matters and the control exposes it: **defence at 10% returns
-34 funds**, most of them BIST 30 trackers — ASELS is around a tenth of that index,
-so they hold it whether they meant to or not. At 50% it returns one, and that one
+58 funds**, seven of them BIST 30 trackers — ASELS is around a seventh of that
+index, so they hold it whether they meant to or not. At 50% it returns one, and that one
 has "Havacılık ve Savunma" in its name.
 
 ### Coverage, which is the real limit
 
-**438 funds get themes and 508 get a dividend figure**, out of 881 filings and
-2,063 funds. The gap is not shyness about the data — it is that 1,182 funds have
-no readable filing, and of the 881 that do, most are bond and money-market funds
-with no shares to classify. 25 more are dropped by the same reconciliation gate
+**464 funds get themes and 542 get a dividend figure**, out of 979 filings and
+2,016 funds. The gap is not shyness about the data — it is that 1,037 funds have
+no readable filing, and many of the 979 that do are bond and money-market funds
+with no shares to classify. 16 more are dropped by the same reconciliation gate
 the live estimate uses: their weights parse into totals of millions of per cent,
 and a theme weight taken off one of those is a percentage of nothing.
 
@@ -805,8 +812,8 @@ and the cash index; the betas, R² and residual σ are stored at build time. The
 browser applies them to the moves the fund has not yet priced in.
 
 Estimates are **withheld below R² 0.5** and the explainability figure is always
-shown. A BIST-30 index fund fits at R² 0.967 with beta 1.05; a hedge fund fits at
-0.08 and gets no estimate rather than a confident-looking guess.
+shown. A BIST-30 index fund fits at R² 0.973 with beta 0.99; a hedge fund fits at
+0.07 and gets no estimate rather than a confident-looking guess.
 
 Two bugs here would have silently ruined the feature, and both are now
 regression-tested: an *absolute* ridge penalty swamped daily-return-scale data
@@ -834,8 +841,8 @@ in that session.
 
 The money-market index on the tape is deliberately *not* live and cannot be — it
 is derived from TEFAS fund NAVs, which are daily and a day behind. It rides the
-tape anyway, marked *ölçüt*: it is not a market, it is the thing that beat four
-fifths of the funds in the table.
+tape anyway, marked *ölçüt*: it is not a market, it is the thing that beat nine
+tenths of the funds in the table.
 
 Filters live behind a button, but their **state does not** — every active filter
 is a named, removable chip in the toolbar with a count on the button, so a
@@ -847,20 +854,20 @@ narrowed list can never be mistaken for the full universe.
 the dashboard is where you go to see what the ones you already care about are
 doing. The list moved to `#/fonlar` with everything it had.
 
-Three panes across the top, one question each, and three more below them:
+Each pane answers one question:
 
 | | |
 |---|---|
 | **Money in this week** | the seven-day net flow ranking, in either direction |
 | **What you follow** | a month of each starred fund, one chart per fund |
 | **Your funds** | the same funds as rows, over the money-market hurdle |
-| **Portfolio overlap** | whether two funds you hold are the same fund |
+| **Since you last looked** | what your funds did since your last visit, and which funds are new |
 | **Themes today** | what each line of business did, weighted by market value |
 | **Movers today** | the best and worst of the BIST 100 |
 | **Trending** | the sectors and shares that have been going up over the past week |
 
-The three below are the ones a fund page cannot answer, because each needs more
-than one fund — or more than one company — at a time.
+The last three are the ones a fund page cannot answer, because each needs more
+than one company at a time.
 
 It carries **no page heading and no standing prose**. A title reading
 "Dashboard" over a paragraph explaining what a dashboard is spends the top third
@@ -930,7 +937,7 @@ switching does not go back to the exchange.
 
 The risk floor that already governs this rail is doing real work here: money-market
 funds hold the bulk of the industry's cash and therefore dominate both ends of
-any weekly flow ranking — ₺51.6bn left one of them in a week — which says
+any weekly flow ranking — ₺14.1bn left one of them in a week — which says
 something about the treasury and nothing about the fund.
 
 ### Against the money market
@@ -948,45 +955,13 @@ It is equal-weighted and has to be: the site knows which funds you follow, not
 how much of each you hold. That is why it says "median of your funds" rather
 than "your return", which would be a number nobody could act on.
 
-### Portfolio overlap
-
-**The panel no fund page can ever draw**, because it needs every fund's filing at
-once.
-
-Two funds sharing most of their portfolio are one position wearing two names, and
-someone holding both believes they have diversified. Index trackers aside, the
-worst pair among the equity funds that file is:
-
-```
-YCP + DDA   86% the same
-in both:  AKBNK 26.9%   YKBNK 18.7%   GARAN 15.8%   ISCTR 13.4%  …
-```
-
-The measure is the **sum of the smaller weight wherever both hold the same
-thing** — two funds each 40% in a share overlap 40 points there; one at 40% and
-one at 5% overlap 5. That is the amount of the pair which is not a second
-position at all, and it runs 0 to 100 the way a reader expects. Not correlation,
-which two funds holding entirely different banks would score high on and which
-says nothing about owning the same shares twice.
-
-The median pair of equity funds overlaps **under 5%**, so on most watchlists this
-draws one line saying the funds do not repeat each other — which is itself worth
-reading once. A filing that could not be read is counted beside it, never taken
-for "no overlap". It is checked only against your own funds: two strangers in the popular
-rail overlapping is not your problem.
-
-Positions match on ISIN, then on ticker. Rows with neither are left out rather
-than matched by name, so every figure is a floor. Cash posted as margin and the
-bonds standing behind a repo are left out too: neither is something the fund owns
-a view on.
-
 ### Themes today, and the movers
 
 Both come out of the scan the dashboard **already makes** — it asks the scanner
 for the whole exchange to price the rails — so this row costs no network at all.
 What the browser was missing was only which ticker belongs to what, and that now
-travels in `meta.json`: 608 companies with their weight inside a theme, and the
-100 index members. Together about 4.5KB gzipped, against the 900KB of
+travels in `meta.json`: 611 companies with their weight inside a theme, and the
+100 index members. Together about 4KB gzipped, against the 950KB of
 `stocks.json` it saves the home page from fetching.
 
 A theme's move is **weighted by market value**, not averaged. An equal-weighted
@@ -995,7 +970,7 @@ largest. Weights are renormalised over the members that actually have a quote, s
 a suspended share shrinks the theme rather than dragging it toward zero, and a
 theme with less than half of itself priced reports nothing.
 
-Worth knowing when reading it: some themes are one company. ASELS is 96% of
+Worth knowing when reading it: some themes are one company. ASELS is 97% of
 defence by market value, so "defence today" is very nearly "ASELS today" — which
 is true of the sector itself, not an artefact of the measure.
 
@@ -1017,8 +992,8 @@ So the share half runs over **the half of the exchange that trades at least as
 much as the typical listed company**, by average daily turnover. A median rather
 than a number somebody picked: it moves with the exchange, and what it excludes
 is the half that could not absorb an order rather than the half below an
-arbitrary line. Today it sits at ₺71m a day, keeps 307 of 615 companies, and
-drops a listing up 33% on a turnover of zero.
+arbitrary line. Today it sits at ₺22m a day, keeps 309 of 618 companies, and
+drops a listing up 37% on a turnover of ₺1m a day.
 
 **Only what is actually up.** Over a week the whole market fell, the least bad
 company is not trending, and a green heading over a red list would be the panel
@@ -1027,7 +1002,7 @@ lying about its own subject.
 Three of today's eight carry the **[speculative-board](#speculative-boards)
 mark**, and that is the point of carrying it through. A list of what is running
 is exactly where a name that is running for the wrong reasons turns up, and a
-site that flags GUNDG on its own page and then prints it here unmarked would be
+site that flags RTALB on its own page and then prints it here unmarked would be
 contradicting itself.
 
 The movers list is deliberately **confined to the BIST 100**. The biggest movers
@@ -1075,8 +1050,8 @@ and flattens the session beside it. The figure above the chart is the day's
 change, measured against that close, so nothing is lost.
 
 The windows on offer are the fund chart's — 1 month, 3, 6, a year — plus a day
-for shares, and minus its "all", since the history files are a year long and it
-would be the 1Y option under a second name. Changing one is a redraw and not a
+for shares, and minus its "all", since the history files are little more than a year long and it
+would nearly be the 1Y option under a second name. Changing one is a redraw and not a
 fetch; the daily histories are already in hand.
 
 The grid is **sized against the pane, not the window** — a container query, since
@@ -1094,8 +1069,9 @@ later.
 Borsa İstanbul, 624 companies, read the other way through the same filings.
 
 Any share page can tell you what ASELS costs. **What none of them can tell you is
-that 197 Turkish funds hold it, that between them they own 0.61% of the company,
-and that 91 of the 145 who filed a comparable position last month added to it.**
+that 205 Turkish funds hold it, that between them they own 0.63% of the company,
+and that of the 196 who filed a comparable position last month 63 added to it and
+65 trimmed it.**
 That takes every fund's KAP filing at once, which is the one thing this project
 already has. So the ownership half comes from us, and the rest comes from the
 same feeds the fund side already uses.
@@ -1168,7 +1144,7 @@ request**. TradingView's scanner takes a `_h` suffix on its fundamental columns
 and answers with the whole history as an array — so the same one call that
 already prices the exchange now also returns revenue, gross profit, EBITDA, net
 income, earnings per share, free cash flow, capital spending, total assets and
-total debt, quarter by quarter, for 602 of the 624 companies.
+total debt, quarter by quarter, for 606 of the 648 listings.
 
 The panel is one set of controls over one dataset: pick **quarterly, trailing
 twelve months or annual**, pick a line, and the chart, the three figures under it
@@ -1212,7 +1188,7 @@ so the build cross-checks the derived dates against it every run and reports wha
 it found:
 
 ```
-dating check over 1349 labelled quarters: 698 match on date, 66 one quarter back, 108 one forward
+dating check over 1388 labelled quarters: 715 match on date, 68 one quarter back, 113 one forward
 ```
 
 Not "do they agree" but "**which shift agrees best**". Turkish inflation
@@ -1235,7 +1211,7 @@ answers it in words.
 
 ### Forecast against reported
 
-91 companies have broker revenue forecasts on file, quarter by quarter, going
+106 companies have broker revenue forecasts on file, quarter by quarter, going
 back to 2021 — and the next unreported quarter's forecast sits at the top of the
 table, which is the row a reader is looking for.
 
@@ -1255,7 +1231,7 @@ it is not one.
 | Panel | What it is for |
 |---|---|
 | **balance sheet** | assets, liabilities, equity, cash, short and long-term debt, net debt and book value per share. A company with more cash than borrowings is described as holding **net cash**, not as owing a negative amount — and it gets no net-debt-to-EBITDA row, because "minus 1.2 years to repay" is not a sentence |
-| **what analysts expect** | the target as the middle of a range with the price marked in it, and a buy/hold/sell bar. The count leads: one broker's number and the middle of eleven are different objects, and only the spread says which you are looking at. 78 companies have coverage |
+| **what analysts expect** | the target as the middle of a range with the price marked in it, and a buy/hold/sell bar. The count leads: one broker's number and the middle of eleven are different objects, and only the spread says which you are looking at. 74 companies have coverage |
 | **financial strength** | Altman Z and Piotroski F, each with its band named beside it. A score whose scale a reader has to look up elsewhere is not information |
 | **companies in the same line** | the largest others in the same **industry** — not sector, because "Finance" holds both a bank and a property trust — with the industry median on its own row. A P/E of 14 is cheap for a bank and dear for a steel mill, and a multiple with no neighbours beside it is not a judgement |
 
@@ -1274,7 +1250,7 @@ about it needs supervising, and that belongs above the P/E rather than nowhere.
 
 One figure got dropped on the way in. The scanner reports a payout ratio of
 **exactly zero for 179 companies that also report a positive dividend yield** —
-Ford Otosan yields 12% and is filed as paying out none of its earnings. The yield
+Ford Otosan yields 11% and is filed as paying out none of its earnings. The yield
 is the half that can be checked against a price, so the ratio is dropped rather
 than printed as a fact.
 
@@ -1294,7 +1270,7 @@ on.
 
 ### Two searches
 
-The **masthead** field covers everything — 2,063 funds and 624 shares — and takes
+The **masthead** field covers everything — 2,016 funds and 624 shares — and takes
 you to a page. Type `ASELS`, press Enter, you are on it; arrow keys move through
 the eight suggestions. Each **list** has its own field that narrows the table in
 front of you.
@@ -1334,9 +1310,9 @@ did not exist. They are marked `kind` and kept out of the share **list**, which
 has a P/E column an ETF can never fill.
 
 **A row only links to a code the exchange actually lists.** The share index is
-half a megabyte and a fund page has no other use for it, so `meta.json` — which
-every visitor loads anyway — carries the bare list of 648 codes, about 5KB. Eight
-tickers across the 882 filings are not on it (ZPX30 and APLIB among them: small
+close to a megabyte and a fund page has no other use for it, so `meta.json` — which
+every visitor loads anyway — carries the bare list of 648 codes, about 5KB. Fourteen
+Turkish tickers across the 994 filings are not on it (ZPX30 and APLIB among them: small
 ETFs and delisted names the scanner has never carried), and those rows stay plain
 text rather than promising a page that does not exist.
 
@@ -1355,9 +1331,9 @@ hold something you have no interest in watching — so the star and the portfoli
 are two lists in two storage keys:
 
 ```
-fh-favs       ["TLY", "ASELS"]
-fh-positions  { TLY: [ { at: "2026-08-22", units: 12.5, price: 8000 },
-                       { at: "2026-09-01", units: -5,   price: 8400 } ] }
+fh-favs       ["AK3", "ASELS"]
+fh-positions  { AK3: [ { at: "2026-08-21", units: 1250, price: 53.51 },
+                       { at: "2026-09-01", units: -500, price: 53.85 } ] }
 ```
 
 **A position is a list of lots, not a number.** You buy the same fund twice at
@@ -1560,38 +1536,38 @@ threshold sits at roughly the top decile of Borsa İstanbul — so a flag means
 | **One fund holds a large stake** | a single fund holds ≥5% of the whole company |
 | **No earnings behind the price** | the company loses money, or P/E ≥ 100 |
 | **Far above book value** | P/B ≥ 10 |
-| **Violent daily moves** | monthly volatility ≥ 8%, twice the exchange's median |
+| **Violent daily moves** | monthly volatility ≥ 8%, close to twice the exchange's median |
 
-**The run-up is required.** A thin, loss-making, closely-held company whose price
-has not moved is an illiquid company, not a board being worked — and saying
-otherwise about a real business would be both wrong and unfair. Three conditions
-including that one is the bar; **25 of 624 companies** clear it.
+**Any three is the bar**, and **16 of 624 companies** clear it. The run-up used to
+be required on top of two others, and that excluded the clearest cases: DSTKF, a
+quarter-float company at 134× earnings, had run hard just outside both windows.
+At two conditions 116 companies qualify, at which point the flag says nothing
+except that the exchange is expensive.
 
 A test that cannot run is never counted as passed or failed, and exchange-traded
 funds are excluded outright: a tracker has no float, no earnings and no book
 value, so it would score two out of two and be called speculative for doing its
 job.
 
-The strongest example currently on file hits all six:
+All sixteen currently on file meet exactly three. One of them:
 
 ```
-GUNDG   +2,080% over a year · 21.9% float · one fund holds 7.8% of it
-        loses money · 87.6× book · 9.7% daily volatility
+BIGEN   20.0% float · loses money · 12.0% monthly volatility
 ```
 
 ### The half that matters: which funds are in them
 
-A share page can show the conditions. **Only this project can tell you that two
-thirds of a fund you might buy is in shares like that**, because that needs every
+A share page can show the conditions. **Only this project can tell you that a
+tenth of a fund you might buy is in shares like that**, because that needs every
 fund's KAP filing at once.
 
 ```
-PBR   66.9% of the portfolio — 84.9% of its equity — across 8 shares
-PHE   65.7%
-TLY   54.8%
+DJA   10.6% of the portfolio — 10.8% of its equity — across 2 shares
+GIH    3.1%
+TAR    1.7%
 ```
 
-77 funds hold at least one; 9 hold a quarter or more of themselves in them. Two
+16 funds hold at least one; none holds a quarter or more of itself in them. Two
 figures rather than one, because either alone misleads: 30% of a portfolio is a
 very different sentence when the fund is 35% shares than when it is 95%.
 
@@ -1612,8 +1588,8 @@ one question:
 
 | | |
 |---|---|
-| **Holds none** | 352 funds — read, holding shares, and none of them flagged |
-| **At least 5 / 10 / 25 / 50%** | 30 · 20 · 9 · 3 funds |
+| **Holds none** | 344 funds — read, holding shares, and none of them flagged |
+| **At least 5 / 10 / 25 / 50%** | 1 · 1 · 0 · 0 funds |
 
 The steps read "at least", not "over", because 25% is the same line the fund
 page draws in red: picking that step returns the funds whose own panel calls the
@@ -1625,8 +1601,8 @@ filing could not be read is not clean, it is unknown, and it drops out of both
 directions rather than passing unchecked — the same rule the fee cap follows,
 where an unknown fee is not a cheap one.
 
-It also needs the fund to hold shares. Without a floor the answer was 397 funds,
-most of them bond and money-market funds carrying a rounding error's worth of
+It also needs the fund to hold shares. Without a floor the answer is 377 funds,
+the extra ones bond and money-market funds carrying a rounding error's worth of
 equity: a fund that is 2% shares has not avoided these companies, it has avoided
 the stock market. Five per cent of the portfolio is the floor.
 
@@ -1636,12 +1612,11 @@ same way the dashboard says when the funds you follow do not repeat each other.
 ### What this deliberately does not claim
 
 The exchange keeps its own **Watchlist Market** for companies that need
-supervising, and 17 companies are on it. **None of them is flagged here** — the
+supervising, and 25 companies are on it. **None of them is flagged here** — the
 two lists are looking at different problems. The exchange watchlists distress:
-companies that have already collapsed, or failed to file. This looks for a live
-run-up. An earlier version without the run-up requirement did line up with the
-watchlist — those companies scored a median of 32 against 19 for the market — and
-that version was measuring susceptibility rather than the thing being asked for.
+companies that have already collapsed, or failed to file. This looks at how easily
+a price could be moved and how little anchors it, and the median watchlisted
+company meets one of the six conditions, the same as the market.
 
 The concentration test sees **funds only**. A company controlled by one family
 shows up here as a thin float and not as concentration, because KAP filings are
@@ -1658,9 +1633,9 @@ it is the one line on the chart you can hold without taking any risk at all.
 Indexed to 100 at the window's start, on the same chart component the fund pages
 use, so the comparison is a year's worth of "which of these actually kept up".
 
-Over the last year that reads: gold +59.8%, money market +48.8%, BIST 100
-+31.1%, euro +18.3%, dollar +17.7%. A saver who did nothing but roll a
-money-market fund beat the index by seventeen points.
+Over the last year that reads: money market +44.6%, dollar +20.4%, euro
++8.7%, BIST 100 +2.9%, gold −1.4%. A saver who did nothing but roll a
+money-market fund beat the index by forty-two points.
 
 ### The map
 
@@ -1768,9 +1743,9 @@ heading that agreed only with what is on screen would misstate the fund.
 
 **One row per position, not per filed line.** Managers split a single holding
 across several lines — a long and a short leg, lots bought on different dates, a
-slice lent out — and TLY files ALKLC, ANELE, MANAS, SELEC and TEHOL twice each.
+slice lent out — and LPH files AEFES, AKBNK, AKSEN, ALARK and ARCLK more than once.
 A table that repeats them is answering a bookkeeping question rather than "what
-does this fund own", so lines are summed by ISIN into 41 positions from 291 rows.
+does this fund own", so lines are summed by ISIN: PRY's 811 rows are 101 positions.
 
 **The groups are ours, not the filings'.** Filers use around sixty different group
 labels for the same dozen kinds of thing: `BORÇLANMA SENETLERİ`, `FİNANSMAN
@@ -1812,7 +1787,7 @@ heading. A position going from 14.17% to 32.59% of a portfolio did not move "by
 percentages, and the commercial sites all print it with a percent sign.
 
 Only the earlier month's **weights** are kept, one number per position. Holding
-two months of positions for 1,300 funds to show two extra columns would double the
+two months of positions for a thousand funds to show two extra columns would double the
 data directory for a comparison.
 
 A fund whose earlier filing could not be read shows no comparison at all rather
@@ -1862,31 +1837,31 @@ gram. The group has to agree the row is a shareholding, and the allow-list is
 deliberate: a group nobody has catalogued yet goes unpriced rather than being
 priced on a guess.
 
-Coverage above 100% is left alone rather than clamped. Twelve funds borrow to hold
+Coverage above 100% is left alone rather than clamped. Nine funds borrow to hold
 more shares than they have net assets, and a fund with 175% of itself in shares
 really does move 1.75 times what the market does — the page names the leverage
 instead of hiding it.
 
-Of the 874 funds with a filing, 501 hold at least one position on a market this
-prices and 439 clear the coverage floor — 7.5% of the industry's money. 137 funds
-hold at least one US name, and the second scan is what takes 40 of them past the
-floor; 32 of them hold nothing Turkish at all and would otherwise show no price
-anywhere. 768 distinct US tickers are needed and 709 still resolve, the rest
+Of the 979 funds with a filing, 554 hold at least one position on a market this
+prices and 485 clear the coverage floor — 3.5% of the industry's money. 142 funds
+hold at least one US name, and the second scan is what takes 46 of them past the
+floor; 31 of them hold nothing Turkish at all and would otherwise show no price
+anywhere. 906 distinct US tickers are needed and 845 still resolve, the rest
 having been delisted or renamed since the filing.
 
-Only 7.5% of the industry's money is the honest shape of this market rather than a
+Only 3.5% of the industry's money is the honest shape of this market rather than a
 gap in the feature: most Turkish fund money sits in money-market and debt funds
 that own nothing an exchange quotes.
 
-The other ten exchanges in the filings — London, Frankfurt, Paris, Zurich, Tokyo,
-Hong Kong, Copenhagen, Stockholm, Oslo, Toronto, Warsaw — are 0.5% of all holdings
-weight between them, against 7.3% for the US. They stay unpriced and are counted
+The other exchanges in the filings — London, Frankfurt, Paris, Zurich, Tokyo,
+Hong Kong, Copenhagen, Stockholm, Oslo, Toronto, Warsaw — are 1.0% of all holdings
+weight between them, against 4.5% for the US. They stay unpriced and are counted
 as unpriced, rather than each getting a scanner, a session and a currency leg.
 
 ### Where the share prices come from
 
-`POST https://scanner.tradingview.com/turkey/scan` returns all 646 symbols the
-exchange lists — 621 shares, 21 exchange-traded funds, 4 closed-end funds — for
+`POST https://scanner.tradingview.com/turkey/scan` returns all 648 symbols the
+exchange lists — 624 shares, 20 exchange-traded funds, 4 closed-end funds — for
 16KB gzipped. One request serves every fund on the site, so switching funds costs
 nothing and the whole page makes one call a minute while a holdings table is open.
 
@@ -1944,6 +1919,38 @@ positions your money is really spread over. Reported twice, over everything and
 over the shares alone, because forty government bonds are not diversification in
 any sense worth printing.
 
+### Portfolio overlap
+
+**The panel no fund page can ever draw**, because it needs every fund's filing at
+once.
+
+Two funds sharing most of their portfolio are one position wearing two names, and
+someone holding both believes they have diversified. Index trackers aside, the
+worst pair among the equity funds that file is:
+
+```
+YCP + DDA   86% the same
+in both:  AKBNK 28.0%   YKBNK 19.0%   GARAN 15.2%   ISCTR 13.6%  …
+```
+
+The measure is the **sum of the smaller weight wherever both hold the same
+thing** — two funds each 40% in a share overlap 40 points there; one at 40% and
+one at 5% overlap 5. That is the amount of the pair which is not a second
+position at all, and it runs 0 to 100 the way a reader expects. Not correlation,
+which two funds holding entirely different banks would score high on and which
+says nothing about owning the same shares twice.
+
+The median pair of equity funds overlaps **about 5%**, so on most watchlists this
+draws one line saying the funds do not repeat each other — which is itself worth
+reading once. A filing that could not be read is counted beside it, never taken
+for "no overlap". It is checked only against your own funds: two strangers in the popular
+rail overlapping is not your problem.
+
+Positions match on ISIN, then on ticker. Rows with neither are left out rather
+than matched by name, so every figure is a floor. Cash posted as margin and the
+bonds standing behind a repo are left out too: neither is something the fund owns
+a view on.
+
 ### Are those funds different bets
 
 A second panel answers the other half, and they are genuinely different
@@ -1975,11 +1982,11 @@ Nothing is inferred about which applies. A **hisse senedi yoğun fon** is a
 designation the fund holds, and TEFAS states it in the fund's official title:
 
 ```
-PUSULA PORTFÖY HİSSE SENEDİ FONU (HİSSE SENEDİ YOĞUN FON)
+HSBC PORTFÖY HİSSE SENEDİ (TL) FONU (HİSSE SENEDİ YOĞUN FON)
 ```
 
 Gains on one of those are exempt **outright** — no holding period, no conditions.
-Bought this morning and sold this afternoon, the gain is untaxed. **469 of 2,017
+Bought this morning and sold this afternoon, the gain is untaxed. **469 of 2,016
 funds** carry the designation, and the title was already in `funds.json`, so
 reading it costs nothing.
 
@@ -1989,7 +1996,7 @@ re-derive a legal status from data that only describes a portfolio:
 1. **Requiring the gain to be held a year.** That is a different exemption. An
    HSYF needs no holding period, and demanding one billed funds that owe nothing.
 2. **Deriving the designation from composition** — "an equity-umbrella fund at
-   80% equity every week". Wrong twice over. **264 of the 469 designated funds
+   80% equity every week". Wrong twice over. **263 of the 469 designated funds
    sit under the *Serbest* umbrella**, not the equity one, so a category test
    drops them outright; and PHE files one week at 62% and THF one at 66% in the
    middle of years spent above 90%, because funds park cash before redemptions
@@ -1999,9 +2006,9 @@ re-derive a legal status from data that only describes a portfolio:
 
 | | designated | rate |
 |---|---|---|
-| PHE, THF, TTE, GAF | yes | **0%** |
-| AFA — 96.9% equity, all American | no | 17.5% |
-| TLY — serbest | no | 17.5% |
+| HVS, TTE, GAF | yes | **0%** |
+| AFA — 97.6% equity, all American | no | 17.5% |
+| DFI — serbest | no | 17.5% |
 
 What is **not** modelled: the izahname clause under which a fund committing to at
 least 51% Borsa İstanbul equity is exempt on units held over a year. It is real,
@@ -2046,7 +2053,7 @@ one enormous fortnight prints the same figure as a fund that was ahead the whole
 way.
 
 So every fund page also asks the question at every start date. **AFA finished
-ahead of cash in 4 of 28 six-month windows** — with a positive trailing return.
+ahead of cash in 14 of 46 six-month windows** — with a positive trailing return.
 Windows overlap, so the count is not a count of independent trials and nothing
 is dressed up as a significance test; the denominator is printed beside every
 percentage, which is what lets it be read as the hit rate it is. The median
@@ -2077,7 +2084,7 @@ one year's lira throughout, they would be equal.
 ## Roadmap
 
 "Tahta" detection landed with the KAP holdings. What is left: individual holdings
-still cover 881 funds of 2,063, which is the ceiling on the look-through, the
+still cover 979 funds of 2,016, which is the ceiling on the look-through, the
 themes and the overlap panels alike — every one of them gets better the same way,
 by reading more filings. Monthly CPI would sharpen the deflator if TÜİK or EVDS
 ever serves plain JSON.
