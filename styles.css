@@ -2971,7 +2971,8 @@ a.dash-row:hover {
   stroke: var(--hairline);
   stroke-width: 1;
 }
-.chart .axis text {
+.chart .axis text,
+.chart .grid text {
   fill: var(--ink-muted);
   font-size: 10px;
   font-family: var(--font-mono);
