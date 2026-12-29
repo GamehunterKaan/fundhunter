@@ -4,7 +4,11 @@ Every investment fund in Türkiye, and what they actually hold.
 
 **[fundhunter.kaangultekin.net](https://fundhunter.kaangultekin.net/)**
 
-A static, serverless site over the buyable TEFAS universe — **2,063 funds**,
+[![Watch the FundHunter film (70 seconds, with sound)](.github/film.webp)](https://kaangultekin.net/assets/videos/fundhunter-film.mp4)
+
+▶ [Watch the film](https://kaangultekin.net/assets/videos/fundhunter-film.mp4) (70 seconds, with sound)
+
+A static, serverless site over the buyable TEFAS universe — **2,016 funds**,
 mutual (YAT) and exchange-traded (BYF) — and all **648 Borsa İstanbul listings**
 alongside them, showing each fund's portfolio composition, price history,
 returns and risk, and each company's statements and who owns it — with
