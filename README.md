@@ -631,7 +631,7 @@ figures incomparable with everyone else's.
 A fund's return over a fall needs two prices, not a daily series, so
 [fetch-crashes.mjs](scripts/fetch-crashes.mjs) asks TEFAS for the NAV at the two
 ends of each one — around 40 small requests, cached by date, so a past fall is
-only ever fetched once. That is what keeps `data/history/` at twelve months while
+only ever fetched once. That is what keeps `data/history/` short while
 the falls reach back three years.
 
 **Prices are read one business day after the market date**, on both ends, because
@@ -1311,8 +1311,8 @@ has a P/E column an ETF can never fill.
 
 **A row only links to a code the exchange actually lists.** The share index is
 close to a megabyte and a fund page has no other use for it, so `meta.json` — which
-every visitor loads anyway — carries the bare list of 648 codes, about 5KB. Fourteen
-Turkish tickers across the 994 filings are not on it (ZPX30 and APLIB among them: small
+every visitor loads anyway — carries the bare list of 648 codes, about 5KB. About
+fifteen Turkish tickers across the 994 filings are not on it (ZPX30 and APLIB among them: small
 ETFs and delisted names the scanner has never carried), and those rows stay plain
 text rather than promising a page that does not exist.
 
@@ -1607,7 +1607,7 @@ equity: a fund that is 2% shares has not avoided these companies, it has avoided
 the stock market. Five per cent of the portfolio is the floor.
 
 A fund that clears it and holds none of them gets told so on its own page, the
-same way the dashboard says when the funds you follow do not repeat each other.
+same way the overlap panel says when the funds you hold do not repeat each other.
 
 ### What this deliberately does not claim
 
@@ -1846,7 +1846,7 @@ Of the 979 funds with a filing, 554 hold at least one position on a market this
 prices and 485 clear the coverage floor — 3.5% of the industry's money. 142 funds
 hold at least one US name, and the second scan is what takes 46 of them past the
 floor; 31 of them hold nothing Turkish at all and would otherwise show no price
-anywhere. 906 distinct US tickers are needed and 845 still resolve, the rest
+anywhere. 910 distinct US tickers are needed and 849 still resolve, the rest
 having been delisted or renamed since the filing.
 
 Only 3.5% of the industry's money is the honest shape of this market rather than a
@@ -1940,7 +1940,7 @@ position at all, and it runs 0 to 100 the way a reader expects. Not correlation,
 which two funds holding entirely different banks would score high on and which
 says nothing about owning the same shares twice.
 
-The median pair of equity funds overlaps **about 5%**, so on most watchlists this
+The median pair of equity funds overlaps **about 5%**, so for most portfolios this
 draws one line saying the funds do not repeat each other — which is itself worth
 reading once. A filing that could not be read is counted beside it, never taken
 for "no overlap". It is checked only against your own funds: two strangers in the popular
