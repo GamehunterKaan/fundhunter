@@ -1,15 +1,15 @@
 {
-  "lastUpdated": "2026-12-30T01:28:19.499Z",
-  "latestDate": "2026-12-29",
+  "lastUpdated": "2026-12-30T08:28:16.688Z",
+  "latestDate": "2026-12-30",
   "lastWideRead": "2026-12-29T00:44:15.315Z",
-  "rangeStart": "2025-12-29",
+  "rangeStart": "2025-12-30",
   "months": 12,
   "source": "https://www.tefas.gov.tr",
   "counts": {
     "funds": 2016,
-    "priced": 2012,
-    "lagging": 4,
-    "implausible": 1,
+    "priced": 2004,
+    "lagging": 12,
+    "implausible": 9,
     "carried": 73,
     "byKind": {
       "YAT": 1979,
@@ -3494,23 +3494,23 @@
     "tourism": [
       [
         "DOCO",
-        0.4709
+        0.47
       ],
       [
         "TABGD",
-        0.14
+        0.1402
       ],
       [
         "GRSEL",
-        0.0714
+        0.0715
       ],
       [
         "SSAAT",
-        0.0423
+        0.0424
       ],
       [
         "NTHOL",
-        0.0384
+        0.0385
       ],
       [
         "FENER",
@@ -3518,7 +3518,7 @@
       ],
       [
         "GSRAY",
-        0.0285
+        0.0286
       ],
       [
         "AYCES",
@@ -3538,11 +3538,11 @@
       ],
       [
         "TSPOR",
-        0.0163
+        0.0164
       ],
       [
         "BJKAS",
-        0.014
+        0.0141
       ],
       [
         "MERIT",
@@ -3550,7 +3550,7 @@
       ],
       [
         "ATATR",
-        0.009
+        0.0091
       ],
       [
         "PKENT",
@@ -3846,155 +3846,155 @@
     "over": "w1",
     "sectors": [
       {
-        "id": "defence",
-        "move": 10.62,
-        "of": 5
-      },
-      {
-        "id": "banks",
-        "move": 5.06,
-        "of": 12
-      },
-      {
-        "id": "energy",
-        "move": 3.54,
-        "of": 44
-      },
-      {
-        "id": "realEstate",
-        "move": 3.3,
-        "of": 63
-      },
-      {
-        "id": "health",
-        "move": 3.08,
-        "of": 16
-      },
-      {
-        "id": "tourism",
-        "move": 2.77,
-        "of": 28
-      },
-      {
-        "id": "retail",
-        "move": 2.31,
-        "of": 27
-      },
-      {
-        "id": "finance",
-        "move": 2.19,
-        "of": 59
-      },
-      {
-        "id": "metals",
-        "move": 2.18,
-        "of": 37
-      },
-      {
         "id": "semis",
-        "move": 1.84,
+        "move": 9.65,
         "of": 4
       },
       {
-        "id": "chemicals",
-        "move": 1.05,
+        "id": "defence",
+        "move": 8.61,
+        "of": 5
+      },
+      {
+        "id": "industrial",
+        "move": 7.21,
+        "of": 105
+      },
+      {
+        "id": "finance",
+        "move": 7.13,
+        "of": 59
+      },
+      {
+        "id": "health",
+        "move": 6.94,
+        "of": 16
+      },
+      {
+        "id": "realEstate",
+        "move": 6.58,
+        "of": 63
+      },
+      {
+        "id": "banks",
+        "move": 5.75,
         "of": 12
       },
       {
         "id": "tech",
-        "move": 1.03,
+        "move": 5.66,
+        "of": 28
+      },
+      {
+        "id": "chemicals",
+        "move": 4.96,
+        "of": 12
+      },
+      {
+        "id": "energy",
+        "move": 4.41,
+        "of": 44
+      },
+      {
+        "id": "retail",
+        "move": 4.34,
+        "of": 27
+      },
+      {
+        "id": "food",
+        "move": 3.98,
+        "of": 67
+      },
+      {
+        "id": "metals",
+        "move": 3.98,
+        "of": 37
+      },
+      {
+        "id": "textile",
+        "move": 3.81,
+        "of": 33
+      },
+      {
+        "id": "telecom",
+        "move": 3.7,
+        "of": 9
+      },
+      {
+        "id": "tourism",
+        "move": 3.41,
         "of": 28
       },
       {
         "id": "construction",
-        "move": 0.92,
+        "move": 2.94,
         "of": 35
       },
       {
-        "id": "food",
-        "move": 0.74,
-        "of": 67
-      },
-      {
-        "id": "telecom",
-        "move": 0.2,
-        "of": 9
-      },
-      {
-        "id": "textile",
-        "move": -0.39,
-        "of": 33
-      },
-      {
-        "id": "industrial",
-        "move": -0.4,
-        "of": 105
-      },
-      {
         "id": "autos",
-        "move": -0.48,
+        "move": 2.19,
         "of": 14
       },
       {
         "id": "transport",
-        "move": -1.81,
+        "move": 1.29,
         "of": 13
       }
     ],
     "shares": [
       {
-        "c": "RTALB",
-        "n": "RTA Laboratuvarlari Biyolojik Urunler Ilac ve Makina Sanayi Ticaret A.S.",
-        "move": 62.8,
-        "th": "health",
-        "spec": 1
-      },
-      {
         "c": "KARTN",
         "n": "Kartonsan Karton Sanayi ve Ticaret Anonim Sirketi",
-        "move": 39.7,
+        "move": 65.6,
         "th": "industrial",
         "spec": 1
       },
       {
-        "c": "GLRYH",
-        "n": "Guler Yatirim Holding A.S.",
-        "move": 37.5,
-        "th": "finance"
-      },
-      {
-        "c": "ANGEN",
-        "n": "Anatolia Tani ve Biyoteknoloji Urunleri Arastirma Gelistirme Sanayi ve Ticaret AS",
-        "move": 35.2,
+        "c": "RTALB",
+        "n": "RTA Laboratuvarlari Biyolojik Urunler Ilac ve Makina Sanayi Ticaret A.S.",
+        "move": 64.7,
         "th": "health"
       },
       {
-        "c": "DGNMO",
-        "n": "Doganlar Mobilya Grubu Imalat Sanayi ve Ticaret A.S.",
-        "move": 34.5,
-        "th": "retail",
-        "spec": 1
-      },
-      {
-        "c": "MHRGY",
-        "n": "MHR Gayrimenkul Yatirim Ortakligi Anonim Sirketi",
-        "move": 27.8,
-        "th": "realEstate"
-      },
-      {
-        "c": "DZGYO",
-        "n": "Deniz Gayrimenkul Yatirim Ortakligi A.S.",
-        "move": 27,
-        "th": "realEstate"
+        "c": "GLRYH",
+        "n": "Guler Yatirim Holding A.S.",
+        "move": 53.9,
+        "th": "finance"
       },
       {
         "c": "ONCSM",
         "n": "ONCOSEM ONKOLOJIK SISTEMLER SANAYI VE TICARET A.S.",
-        "move": 26.8,
+        "move": 39.4,
         "th": "health"
+      },
+      {
+        "c": "ANGEN",
+        "n": "Anatolia Tani ve Biyoteknoloji Urunleri Arastirma Gelistirme Sanayi ve Ticaret AS",
+        "move": 36.7,
+        "th": "health"
+      },
+      {
+        "c": "LYDHO",
+        "n": "Lydia Holding A.S.",
+        "move": 33.6,
+        "th": "energy",
+        "spec": 1
+      },
+      {
+        "c": "DGNMO",
+        "n": "Doganlar Mobilya Grubu Imalat Sanayi ve Ticaret A.S.",
+        "move": 32.4,
+        "th": "retail",
+        "spec": 1
+      },
+      {
+        "c": "DZGYO",
+        "n": "Deniz Gayrimenkul Yatirim Ortakligi A.S.",
+        "move": 30.9,
+        "th": "realEstate"
       }
     ],
-    "floor": 21766279,
+    "floor": 20594616,
     "of": 309
   },
   "archived": {
@@ -4049,127 +4049,127 @@
   ],
   "peerStats": {
     "equity": {
-      "count": 587,
-      "medianY1": 5.3340499999999995,
-      "medianVol": 23.9,
+      "count": 595,
+      "medianY1": 10.113150000000001,
+      "medianVol": 23.939999999999998,
       "medians": {
-        "m1": 0.0559,
-        "m3": -10.76765,
-        "m6": -14.1186,
-        "ytd": 5.6163,
-        "y1": 5.3340499999999995,
-        "y3": 88.0305,
-        "y5": 609.7524
+        "m1": 2.5793999999999997,
+        "m3": -6.7469,
+        "m6": -11.0033,
+        "ytd": 9.1549,
+        "y1": 10.113150000000001,
+        "y3": 91.2736,
+        "y5": 621.74155
       }
     },
     "metals": {
-      "count": 55,
-      "medianY1": -5.9195,
-      "medianVol": 24.66,
+      "count": 56,
+      "medianY1": -4.59435,
+      "medianVol": 24.64,
       "medians": {
-        "m1": -1.0203,
-        "m3": -7.9489,
-        "m6": -1.5693000000000001,
-        "ytd": -3.4157,
-        "y1": -5.9195,
-        "y3": 190.2527,
-        "y5": 701.6256
+        "m1": -0.7222500000000001,
+        "m3": -7.699400000000001,
+        "m6": -1.8234,
+        "ytd": -3.1606,
+        "y1": -4.59435,
+        "y3": 188.96820000000002,
+        "y5": 671.56965
       }
     },
     "foreign": {
       "count": 35,
-      "medianY1": 17.846,
-      "medianVol": 18.93,
+      "medianY1": 18.0391,
+      "medianVol": 18.94,
       "medians": {
-        "m1": 0.6601,
-        "m3": -8.4142,
-        "m6": 0.8061,
-        "ytd": 17.8211,
-        "y1": 17.846,
-        "y3": 120.497,
-        "y5": 430.6949
+        "m1": 1.0446,
+        "m3": -7.9056,
+        "m6": -0.1276,
+        "ytd": 17.8493,
+        "y1": 18.0391,
+        "y3": 120.1351,
+        "y5": 410.5973
       }
     },
     "bonds": {
-      "count": 520,
-      "medianY1": 21.4326,
+      "count": 524,
+      "medianY1": 21.2388,
       "medianVol": 3.09,
       "medians": {
-        "m1": 1.6816,
-        "m3": 5.4018,
-        "m6": 10.350750000000001,
-        "ytd": 21.1391,
-        "y1": 21.4326,
-        "y3": 109.47954999999999,
-        "y5": 472.9108
+        "m1": 1.7265,
+        "m3": 5.4729,
+        "m6": 10.1286,
+        "ytd": 21.22985,
+        "y1": 21.2388,
+        "y3": 108.6514,
+        "y5": 467.5045
       }
     },
     "cash": {
-      "count": 346,
-      "medianY1": 28.1916,
-      "medianVol": 3.36,
+      "count": 343,
+      "medianY1": 26.9345,
+      "medianVol": 4.25,
       "medians": {
-        "m1": 2.8970000000000002,
-        "m3": 6.4818999999999996,
-        "m6": 12.93265,
-        "ytd": 27.880049999999997,
-        "y1": 28.1916,
-        "y3": 201.405,
-        "y5": 449.4168
+        "m1": 2.9997,
+        "m3": 6.3977,
+        "m6": 12.7081,
+        "ytd": 26.7689,
+        "y1": 26.9345,
+        "y3": 196.697,
+        "y5": 449.49285
       }
     },
     "fundOfFunds": {
-      "count": 145,
-      "medianY1": 19.8039,
-      "medianVol": 11.37,
+      "count": 148,
+      "medianY1": 20.2576,
+      "medianVol": 11.355,
       "medians": {
-        "m1": 1.9795,
-        "m3": 0.08815,
-        "m6": 3.3507,
-        "ytd": 19.1148,
-        "y1": 19.8039,
-        "y3": 138.14815,
-        "y5": 530.8972
+        "m1": 2.5573,
+        "m3": 1.0132,
+        "m6": 4.5947499999999994,
+        "ytd": 19.829700000000003,
+        "y1": 20.2576,
+        "y3": 138.66770000000002,
+        "y5": 522.2381
       }
     },
     "balanced": {
-      "count": 118,
-      "medianY1": 18.755,
-      "medianVol": 14.81,
+      "count": 116,
+      "medianY1": 21.3182,
+      "medianVol": 14.13,
       "medians": {
-        "m1": 1.5811,
-        "m3": -2.9277,
-        "m6": 1.2336,
-        "ytd": 18.8611,
-        "y1": 18.755,
-        "y3": 119.9242,
-        "y5": 533.2961
+        "m1": 2.7581,
+        "m3": -0.26854999999999996,
+        "m6": 3.2056,
+        "ytd": 19.6485,
+        "y1": 21.3182,
+        "y3": 127.7506,
+        "y5": 573.46975
       }
     },
     "conservative": {
-      "count": 210,
-      "medianY1": 33.0938,
-      "medianVol": 3.4850000000000003,
+      "count": 199,
+      "medianY1": 35.5943,
+      "medianVol": 3.38,
       "medians": {
-        "m1": 2.62155,
-        "m3": 6.331300000000001,
-        "m6": 14.8686,
-        "ytd": 32.6118,
-        "y1": 33.0938,
-        "y3": 197.39815,
-        "y5": 476.76695
+        "m1": 2.8978,
+        "m3": 6.4268,
+        "m6": 15.0159,
+        "ytd": 34.9367,
+        "y1": 35.5943,
+        "y3": 196.882,
+        "y5": 467.3308
       }
     }
   },
   "cashReturn": 44.64,
   "cashReturns": {
-    "m1": 2.8,
-    "m3": 8.73,
-    "m6": 19.6,
-    "ytd": 44.34,
+    "m1": 2.91,
+    "m3": 8.74,
+    "m6": 19.58,
+    "ytd": 44.49,
     "y1": 44.64,
-    "y3": 253.07,
-    "y5": 457.41
+    "y3": 251.91,
+    "y5": 457.77
   },
   "cashBasis": {
     "m1": {
@@ -4206,5 +4206,5 @@
     "usdtry",
     "mmf"
   ],
-  "analyticsBuiltAt": "2026-12-30T01:28:28.292Z"
+  "analyticsBuiltAt": "2026-12-30T08:29:23.560Z"
 }
