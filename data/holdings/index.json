@@ -1,17 +1,17 @@
 {
  "month": "2026-11",
- "updated": "2026-12-30",
+ "updated": "2026-12-31",
  "count": 994,
  "stats": {
-  "ok": 103,
-  "flagged": 3,
+  "ok": 1,
+  "flagged": 0,
   "empty": 1,
-  "failed": 415,
+  "failed": 414,
   "skipped": 4,
-  "holdings": 2666,
-  "written": 103,
-  "compared": 99,
-  "fresh": 644
+  "holdings": 15,
+  "written": 1,
+  "compared": 1,
+  "fresh": 747
  },
  "codes": [
   "AAL",
@@ -1565,6 +1565,7 @@
    "1719150": "Holdings table header not recognised",
    "1719210": "8 holdings have no portfolio weight",
    "1719215": "1 holdings have no portfolio weight",
+   "1719216": "1 holdings have no portfolio weight",
    "1719221": "90 holdings have no portfolio weight",
    "1719316": "1 holdings have no portfolio weight",
    "1719329": "1 holdings have no portfolio weight",
@@ -1595,7 +1596,10 @@
    "1719679": "No text in the PDF (likely a scanned or image-only report)",
    "1719680": "No text in the PDF (likely a scanned or image-only report)",
    "1719681": "No text in the PDF (likely a scanned or image-only report)",
-   "1719736": "2 holdings have no portfolio weight"
+   "1719736": "2 holdings have no portfolio weight",
+   "1719792": "Holdings table header not recognised",
+   "1719793": "Holdings table header not recognised",
+   "1719794": "Holdings table header not recognised"
   }
  }
 }
